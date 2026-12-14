@@ -511,16 +511,18 @@ function withConversion(row, firstDay) {
 async function getStats(db, csv, start) {
   // Use the same events for totals and the daily breakdown, but deduplicate
   // across the full period for the totals. Only count senders who opened a form that day.
+  // Combine both products first so the events UNION stays within D1's compound SELECT limit.
   const events = `
-    WITH events(day, visits, trees, messages, revenue_fen, participant, payer,
+    WITH purchases AS (
+      SELECT tree_id, settled_at, amount_fen FROM payments
+      UNION ALL SELECT tree_id, settled_at, amount_fen FROM album_purchases
+    ), events(day, visits, trees, messages, revenue_fen, participant, payer,
                 browser, guest, sender, qr, posters) AS (
       SELECT day, count, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, 0 FROM visits
       UNION ALL SELECT date(created_at, '+8 hours'), 0, 1, 0, 0, visitor_id, NULL, NULL, NULL, NULL, NULL, 0 FROM trees
       UNION ALL SELECT date(created_at, '+8 hours'), 0, 0, 1, 0, visitor_id, NULL, NULL, NULL, NULL, NULL, 0 FROM messages
       UNION ALL SELECT date(settled_at, '+8 hours'), 0, 0, 0, amount_fen, visitor_id, visitor_id, NULL, NULL, NULL, NULL, 0
-        FROM payments JOIN trees ON tree_id = trees.id
-      UNION ALL SELECT date(settled_at, '+8 hours'), 0, 0, 0, amount_fen, visitor_id, visitor_id, NULL, NULL, NULL, NULL, 0
-        FROM album_purchases JOIN trees ON tree_id = trees.id
+        FROM purchases JOIN trees ON tree_id = trees.id
       UNION ALL SELECT day, 0, 0, 0, 0, NULL, NULL, a.visitor_id,
         CASE WHEN guest THEN a.visitor_id END,
         CASE WHEN guest AND EXISTS (
