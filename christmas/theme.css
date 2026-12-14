@@ -30,6 +30,7 @@
 }
 
 body[data-christmas-branch] {
+  isolation: isolate;
   color-scheme: dark;
   color: var(--postal-white);
   background: var(--postal-snow), radial-gradient(ellipse at 38% 26%, var(--postal-blue), var(--postal-night) 54%, var(--postal-deep));
@@ -61,12 +62,12 @@ body[data-christmas-branch] .back {
 }
 body[data-christmas-branch] .detail-wrap > div:first-child,
 body[data-christmas-branch] .use-panel {
-  background: var(--postal-surface);
+  background: #15223bd6;
   border: 1px solid var(--postal-line);
   box-shadow: none;
 }
 body[data-christmas-branch] .detail-wrap > .christmas-branch-hero:first-child {
-  background: var(--postal-snow), radial-gradient(ellipse at 55% 67%, var(--postal-blue), var(--postal-surface) 68%, var(--postal-night));
+  background: radial-gradient(ellipse at 55% 67%, #26395b38, #15213872 68%, #10182e91);
 }
 body[data-christmas-branch] .detail-title { font-family: var(--postal-serif); color: var(--postal-white); }
 body[data-christmas-branch] .detail-problem { color: var(--postal-muted); }
@@ -275,15 +276,35 @@ body[data-christmas-branch] .christmas-branch-painting { max-height: 37dvh; obje
 /* Both entry points share the same lights and quiet falling snow. */
 .christmas-branch-hero { position: relative; isolation: isolate; }
 .postal-page { isolation: isolate; }
-.postal-snowfall {
-  position: absolute;
-  inset: 0;
+postal-sky {
+  position: fixed;
+  inset: 0 0 calc(41px + env(safe-area-inset-bottom, 0px));
   z-index: -1;
-  border-radius: inherit;
-  pointer-events: none;
   overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+  background: radial-gradient(ellipse at 60% 125%, #40567f85, transparent 54%);
 }
-.postal-page > .postal-snowfall { position: fixed; }
+postal-sky canvas { display: block; width: 100%; height: 100%; position: relative; }
+postal-sky::before, postal-sky::after {
+  content: "";
+  position: absolute;
+  inset: -15%;
+  background:
+    radial-gradient(ellipse 57% 22% at 23% 27%, #619fc457, transparent 95%),
+    radial-gradient(ellipse 47% 24% at 90% 64%, #8879b74d, transparent 95%);
+  transform: rotate(-13deg);
+}
+postal-sky::after {
+  background:
+    radial-gradient(ellipse 52% 11% at 74% 30%, #5bc9be38, transparent 95%),
+    radial-gradient(ellipse 68% 15% at 24% 75%, #a584cb33, transparent 96%);
+  transform: rotate(18deg);
+}
+body[data-christmas-branch] .detail-wrap > .christmas-branch-hero:first-child {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
 .postal-tree {
   display: block;
   aspect-ratio: 3 / 4;
@@ -337,26 +358,12 @@ body[data-christmas-branch] .christmas-branch-painting { max-height: 37dvh; obje
 :is(.postal-page, [data-christmas-branch]) button[aria-busy=true] { cursor: wait; opacity: .88; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .postal-snowfall::before, .postal-snowfall::after {
-    content: "";
-    position: absolute;
-    inset: -280px -32px 0;
-    background-image: var(--postal-snow);
-    background-size: 320px 280px;
-    opacity: .6;
-    animation: postal-snow 16s linear infinite;
-  }
-  .postal-snowfall::after {
-    background-position: 105px 50px;
-    background-size: 275px 280px;
-    opacity: .33;
-    animation-duration: 27s;
-    animation-delay: -12s;
-  }
-  @keyframes postal-snow {
-    0% { transform: translate3d(-6px, 0, 0); }
-    50% { transform: translate3d(14px, 140px, 0); }
-    100% { transform: translate3d(-6px, 280px, 0); }
+  postal-sky::before { animation: polar-drift 12s ease-in-out infinite alternate; }
+  postal-sky::after { animation: polar-drift 16s -8s ease-in-out infinite alternate-reverse; }
+  @keyframes polar-drift {
+    0% { transform: translate3d(-7%, -8%, 0) rotate(-18deg); opacity: .6; }
+    55% { opacity: 1; }
+    100% { transform: translate3d(9%, 11%, 0) rotate(13deg); opacity: .78; }
   }
   .postal-bulb { animation: postal-glimmer 4.4s ease-in-out var(--phase) infinite; }
   .postal-star { animation-duration: 3.2s; }
@@ -372,11 +379,8 @@ body[data-christmas-branch] .christmas-branch-painting { max-height: 37dvh; obje
     65% { opacity: 1; }
     100% { opacity: .55; }
   }
-  :is(.postal-page, [data-christmas-branch]):has(:is(textarea,input):focus, dialog[open]) .postal-snowfall,
-  .postal-page:has(#poster-editor:not([hidden]), #tree-inbox:not([hidden])) .postal-snowfall {
-    opacity: .12;
-  }
-  .postal-snowfall { transition: opacity .35s ease; }
+  postal-sky canvas { transition: opacity .4s ease; }
+  :is(.postal-page, [data-christmas-branch]):has(:is(textarea,input):focus) postal-sky canvas { opacity: .62; }
   :is(.postal-page, [data-christmas-branch]) :is(button:not(.postal-tree), .button, .poster-trees label, summary, textarea, input) {
     transition: transform .2s ease, filter .16s ease, border-color .22s ease, background-color .22s ease, box-shadow .22s ease;
   }
@@ -396,4 +400,33 @@ body[data-christmas-branch] .christmas-branch-painting { max-height: 37dvh; obje
   @keyframes postal-arrive { from { opacity: 0; transform: translateY(7px); } }
   body[data-christmas-branch] #branchForm[data-named] .btn-primary,
   #message-form.has-words .button { box-shadow: 0 0 20px #f0bb5b33; }
+}
+
+:is(.postal-page, [data-christmas-branch]) button[aria-busy=true] {
+  position: relative;
+  overflow: hidden;
+}
+:is(.postal-page, [data-christmas-branch]) button[aria-busy=true]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 2px;
+  height: 3px;
+  background: currentColor;
+  opacity: .5;
+  transform-origin: left;
+  transform: scaleX(.42);
+}
+body[data-christmas-branch] button[data-step="2"]::after { transform: scaleX(1); }
+@media (prefers-reduced-motion: no-preference) {
+  :is(.postal-page, [data-christmas-branch]) button[aria-busy=true]:not([data-step="2"])::after {
+    animation: postal-sending 1.35s ease-in-out infinite;
+  }
+  @keyframes postal-sending {
+    from { transform: translateX(-48%) scaleX(.46); }
+    to { transform: translateX(100%) scaleX(.46); }
+  }
+}
+@media (max-width: 360px) {
+  body[data-christmas-branch] .use-actions .btn-primary { padding-inline: 5px; gap: 3px; }
+  body[data-christmas-branch] .use-actions .btn-primary span { display: none; }
 }

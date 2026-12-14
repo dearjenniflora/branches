@@ -2875,7 +2875,7 @@
     @media (max-width: 620px) { .goal-entry .btn { width: 100%; } .goal-card-open { min-height: 170px; } .nav-links { gap: 2px; } }
     @media (prefers-reduced-motion: reduce) { .goal-card { transition: none; } .goal-card:hover { transform: none; } }
   </style>
-  <link rel="stylesheet" href="christmas/theme.css?v=5">
+  <link rel="stylesheet" href="christmas/theme.css?v=6">
 </head>
 
 <body>
@@ -2921,7 +2921,7 @@
         type: "Link Branch",
         typeZh: "链接枝",
         name: "圣诞邮局",
-        problem: "种下你的圣诞树，邀请好友留言，用私人管理链接免费读完每一条祝福。",
+        problem: "写下名字，一键种树。好友扫码就能留言，收到的祝福都能免费读。",
         keywords: ["圣诞邮局", "圣诞树", "圣诞留言", "圣诞祝福", "Christmas tree"],
         color: "rgba(138,166,139,.44)"
       },
@@ -3833,8 +3833,7 @@
 
                 ${branch.slug === "friends-anon-question-box" ? "" : `<p class="detail-problem">${escapeHTML(branch.problem)}</p>`}
 
-                ${isChristmas ? `<span class="postal-snowfall" aria-hidden="true"></span>
-                <button type="button" class="christmas-branch-painting postal-tree" aria-label="让树灯闪一闪">
+                ${isChristmas ? `<button type="button" class="christmas-branch-painting postal-tree" aria-label="让树灯闪一闪">
                   <img src="christmas/assets/tree-classic-small.webp" alt="" fetchpriority="high">
                 </button>` : ""}
 
@@ -3879,7 +3878,7 @@
                       type="submit"
                       class="btn btn-primary tactile"
                     >
-                      ${isChristmas ? "创建我的圣诞树" : branch.slug === "friends-anon-question-box" ? "创建提问箱" : branch.slug === "audio-to-everywhere" ? "3 · 生成三种文案" : branch.slug === "studio-transcriber" ? "确认转写稿" : branch.slug === "studio-copywriter" ? "生成三种文案" : branch.slug === "studio-video" ? "生成配音与视频" : branch.slug === "studio-notifier" ? "发送站内通知" : "生成结果"} <span aria-hidden="true">→</span>
+                      ${isChristmas ? "一键创建我的圣诞树" : branch.slug === "friends-anon-question-box" ? "创建提问箱" : branch.slug === "audio-to-everywhere" ? "3 · 生成三种文案" : branch.slug === "studio-transcriber" ? "确认转写稿" : branch.slug === "studio-copywriter" ? "生成三种文案" : branch.slug === "studio-video" ? "生成配音与视频" : branch.slug === "studio-notifier" ? "发送站内通知" : "生成结果"} <span aria-hidden="true">→</span>
                     </button>`}
 
                     <button
@@ -3935,7 +3934,8 @@
 
           </div>
         </main>
-        ${isChristmas ? `<footer class="postal-create-footer">
+        ${isChristmas ? `<postal-sky aria-hidden="true"></postal-sky>
+        <footer class="postal-create-footer">
           <a href="${isChristmasFile ? CHRISTMAS_LIVE_URL : "#branch/" + CHRISTMAS_BRANCH}"
             ${isChristmasFile ? "" : 'onclick="focusChristmasCreation(event)"'}>创建我的圣诞树</a>
         </footer>` : ""}
@@ -3985,17 +3985,20 @@
       function restore() {
         controls.forEach(control => { control.disabled = false; });
         button.removeAttribute("aria-busy");
+        delete button.dataset.step;
         button.replaceChildren(...label);
       }
       controls.forEach(control => { control.disabled = true; });
       button.setAttribute("aria-busy", "true");
       button.textContent = "正在种树…";
+      button.dataset.step = "1";
       status.textContent = "";
       try {
         const client = await loadChristmasClient();
         const ownerLink = await client.createTree(data);
         if (!form.isConnected) return;
-        button.textContent = "已种好，正在打开…";
+        button.textContent = "正在点亮树灯…";
+        button.dataset.step = "2";
         window.addEventListener("pageshow", restore, { once: true });
         location.assign(ownerLink);
       } catch (error) {
@@ -5387,7 +5390,10 @@
 
       installTactileListeners();
       const christmasSaved = app.querySelector("#christmasSaved");
-      if (christmasSaved) showChristmasTrees(christmasSaved, !christmasAlreadyOpen);
+      if (christmasSaved) {
+        import("./christmas/sky.js?v=1").catch(() => {});
+        showChristmasTrees(christmasSaved, !christmasAlreadyOpen);
+      }
     }
 
     routeFromHash();

@@ -265,7 +265,7 @@ export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, savePr
       <canvas hidden aria-label="实时分享海报预览" role="img" width="${width * scale}" height="${height * scale}"></canvas>
       <img id="poster-output" alt="带好友留言二维码的分享海报" hidden>
       <div class="poster-progress">
-        <p id="poster-status" role="status">正在生成海报…</p>
+        <p id="poster-status" role="status">2 / 4　加载树和头像…</p>
         <button class="button" type="button" id="poster-retry" hidden>重新生成</button>
       </div>
     </div>
@@ -278,7 +278,7 @@ export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, savePr
       </div>
       <div id="poster-share">
         <div id="poster-trees" class="poster-trees" role="radiogroup" aria-label="圣诞树样式"></div>
-        <a id="poster-save" class="button" download="枝间圣诞邮局-分享海报.png" hidden>下载高清海报</a>
+        <a id="poster-save" class="button" download="枝间圣诞邮局-分享海报.png" hidden>一键下载高清海报</a>
         <p class="muted" id="poster-tip" hidden>在微信里长按上方图片即可保存</p>
       </div>
     </div>
@@ -312,7 +312,8 @@ export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, savePr
     // Keep the current canvas visible while typing, without flashing a loader.
     progress.hidden = editing && !canvas.hidden;
     status.setAttribute("aria-busy", "true");
-    status.textContent = "正在生成海报…";
+    status.dataset.step = "2";
+    status.textContent = "2 / 4　加载树和头像…";
     if (nextFrame) cancelAnimationFrame(nextFrame);
     nextFrame = requestAnimationFrame(async () => {
       const nickname = state.nickname.trim() || profile.name;
@@ -330,12 +331,15 @@ export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, savePr
           progress.hidden = true;
           return;
         }
-        status.textContent = "正在生成高清图片…";
+        status.dataset.step = "3";
+        status.textContent = "3 / 4　绘制高清海报…";
         const src = await exportPng(canvas);
         if (revision !== version) {
           if (src.startsWith("blob:")) URL.revokeObjectURL(src);
           return;
         }
+        status.dataset.step = "4";
+        status.textContent = "4 / 4　打开成品…";
         output.src = src;
         if (output.decode) await withTimeout(output.decode(), 4000);
         if (revision !== version) return;

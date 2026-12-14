@@ -106,7 +106,7 @@ async function guest(id) {
             <input id="author" name="author" maxlength="24" placeholder="匿名的朋友">
             <label class="check"><input type="checkbox" name="share"><span>如果树主人公开分享灯树，我愿意显示这条留言和署名。</span></label>
           </details>
-          <button type="submit" class="button">送出祝福 <span aria-hidden="true">✦</span></button>
+          <button type="submit" class="button">一键送出祝福 <span aria-hidden="true">✦</span></button>
           <p class="form-status" role="status"></p>
         </form>
         <div id="sent" hidden>
@@ -132,7 +132,7 @@ async function guest(id) {
         <path class="delivery-stars" fill="#fff0bc" d="M26 28q1 10 10 11-9 1-10 11-1-10-10-11 9-1 10-11M163 7q1 9 9 10-8 1-9 10-1-9-9-10 8-1 9-10M58 4l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/>
       </svg>
       <h2 id="gift-success-title">祝福已送达</h2>
-      <a class="button" href="${createTreeHref}">创建我的圣诞树</a>
+      <a class="button" href="${createTreeHref}">一键创建我的圣诞树</a>
       <button type="button" class="plain" id="gift-close">留在这棵树</button>
     </dialog>
   `, treeTitle(tree));
@@ -290,10 +290,10 @@ async function owner(id) {
       </button>
       <div class="share-actions">
         <button type="button" class="button" id="open-poster" data-open="poster-editor">生成我的分享海报</button>
-        <p class="muted">推荐发到朋友圈，好友扫码即可送祝福</p>
+        <p class="muted">海报自带二维码，好友一扫就能写祝福</p>
         <div class="copy-row">
           <input id="invite-link" type="url" aria-label="好友留言链接" readonly hidden>
-          <button type="button" class="button secondary" id="invite-copy">复制留言链接</button>
+          <button type="button" class="button secondary" id="invite-copy">一键复制留言链接</button>
         </div>
         <p class="copy-status" role="status"></p>
       </div>
@@ -373,10 +373,10 @@ async function owner(id) {
     loading = true;
     $("#poster-entry-status").setAttribute("aria-busy", "true");
     reload.hidden = true;
-    setText("#poster-entry-status", "正在打开海报…");
+    setText("#poster-entry-status", "1 / 4　准备专属二维码…");
     let timer;
     try {
-      const poster = new URL("./poster.js?v=5", import.meta.url);
+      const poster = new URL("./poster.js?v=6", import.meta.url);
       const qr = new URL("./vendor/qrcodegen.js", import.meta.url);
       if (attempts++) {
         for (const url of [poster, qr]) url.searchParams.set("retry", Date.now());
@@ -563,7 +563,7 @@ function admin() {
 
 async function start() {
   if (params.has("admin")) {
-    $(".postal-snowfall").hidden = true;
+    $("postal-sky")?.remove();
     return admin();
   }
   if (params.has("preview")) return lights();
