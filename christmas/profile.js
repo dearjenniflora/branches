@@ -1,6 +1,6 @@
-import { lightTree } from "./feedback.js?v=1";
+import { lightTree } from "./feedback.js?v=2";
 import { avatarSize, isEmoji, jpegPrefix, maxAvatarLength } from "./avatar-format.js";
-import { legacyAvatars } from "./poster-config.js?v=3";
+import { legacyAvatars } from "./poster-config.js?v=4";
 
 export function treeTitle(tree) {
   return tree.avatar && !tree.name.endsWith("圣诞树") ? tree.name + "的圣诞树" : tree.name;
@@ -70,7 +70,7 @@ export function mountAvatarPicker(container, { name, value, submit, onChange }) 
     <div class="avatar-actions">
       <button type="button" class="tree-profile-avatar" aria-label="选择头像"></button>
       <input type="hidden" name="avatar">
-      <button type="button" data-emoji>选 emoji</button>
+      <button type="button" data-emoji>选择 emoji</button>
       <button type="button" data-photo>上传图片</button>
       <input type="file" accept="image/*" aria-label="上传头像" hidden>
     </div>
@@ -167,13 +167,9 @@ export function mountTreeCustomization(form) {
   if (!container || container.firstElementChild) return;
   container.innerHTML = `
     <div class="tree-customization">
-      <input id="christmasName" aria-label="名字" name="name" maxlength="30" required placeholder="输入你的名字" autocomplete="nickname">
       <div data-avatar-picker></div>
+      <input id="christmasName" aria-label="名字" name="name" maxlength="30" required placeholder="输入你的名字" autocomplete="nickname">
       <div class="profile-note">名字和头像会显示在海报和好友留言页。</div>
-      <details>
-        <summary>给朋友的邀请语（选填）</summary>
-        <textarea aria-label="给朋友的邀请语" name="greeting" rows="2" maxlength="140" placeholder="今年想收到你的一句祝福。"></textarea>
-      </details>
     </div>
   `;
   const spark = lightTree(document.querySelector(".christmas-branch-hero .postal-tree"));

@@ -1,14 +1,8 @@
 # 圣诞邮局素材
 
-- 两款独立透明 PNG 用内置 ImageGen 生成。海报背景、文字、头像和二维码由页面单独绘制。
-- 树款、旧树头像兼容层在 `../poster-config.js`。用户填写名字，可选 emoji 或照片。头像选择和裁切在 `../profile.js`，前后端共用 `../avatar-format.js` 中的格式限制。
+当前页面和海报仅使用星光树。透明树图取自枝间 `wish-tree/index.html` 松绿金主题的粒子绘制代码，保留星顶、灯带、挂饰和礼物。背景、文字、头像和二维码独立绘制。
+
+- `tree-stardust.png` 为 1250 × 1450 高清透明原图。海报优先加载同尺寸的 `tree-stardust.webp`，页面使用 500 × 580 的 `tree-stardust-small.webp`。旧树图仅保留给历史版本。
+- 导出时画布逻辑尺寸为 1000 × 1160，树高为 1000，中心横坐标为 500，起点纵坐标为 100，旋转角为 2.2 弧度，时间为 2.8 秒。关闭背景、照片和落雪，使用透明画布。替换图时请同步调整 `../feedback.js` 中灯带的坐标。
+- 海报配置见 `../poster-config.js`。头像选择和裁切在 `../profile.js`，前后端共用 `../avatar-format.js` 中的格式限制。
 - 页面与海报使用 `../theme.css` 的配色。标题优先读取设备的华文宋体，缺少时使用自托管的 Noto Serif SC 字形子集。许可证见 `postal-serif.OFL.txt`。
-
-海报优先使用高度 1050 px 的同名 WebP（质量 90%），与 2 倍画布上的树等高。页面和样式选择器使用高度 480 px 的 `-small.webp`（质量 78%）。若高清树图加载失败，海报会依次尝试小图和原版 PNG。替换素材时请同步更新这三份文件。
-
-## 生成提示
-
-Use case: illustration-story. Asset: isolated Christmas tree cutout with actual transparent background for a fine-art postcard. Paint like a misty Claude Monet Impressionist oil study at winter twilight: broken patches of non-contoured color, short loose scumbled strokes, soft focus from paint handling (not Gaussian blur), layered atmospheric light, approximate ribbon and ornaments as suggestions of color. Shapes dissolve into broken brush strokes at the edges. No crisp needles, sharp outline, hard shading, fine ornament engraving, photoreal rendering, 3D, heavy impasto, or graphic icon. One recognizably full, broad, slightly asymmetrical natural Christmas fir, centered portrait, with whole star and bottom in frame and 6% clear margin. This is a real alpha cutout: leave completely transparent pixels beyond the painted tree; preserve feathered edges at foliage, but no painted atmosphere, ground, shadow or vignette outside the outline. No words or extra objects.
-
-- `tree-classic.png` — Colorway: shadowy blue-green and deep pine color dapples with dulled ruby scarlet silk-ribbon gestures, dispersed ocher-gold bauble marks and tiny butter-yellow lights, a loose softly luminous antique gold star. Quiet, nocturnal and hazy. Restrained contrast, in the spirit of Monet's misty Water Lilies and winter twilight paintings.
-- `tree-frost.png` — Colorway: smoky indigo, misted pale lilac, bleu-gris and snow-white touches over muted teal fir, icy blue ornaments hinted through dabs, silver-white ribbon expressed in loose sweeps of paint, pearl and faint honey lights, a soft silvery star. Quiet, nocturnal and hazy, in the spirit of Monet's misty Water Lilies and winter paintings.

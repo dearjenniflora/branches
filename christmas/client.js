@@ -1,4 +1,4 @@
-export { mountTreeCustomization, treeTitle } from "./profile.js?v=3";
+export { mountTreeCustomization, treeTitle } from "./profile.js?v=4";
 
 const local = ["localhost", "127.0.0.1"].includes(location.hostname);
 const apiBase = local
@@ -97,17 +97,16 @@ export function savedTrees() {
 
 export async function createTree(data) {
   const name = String(data.get("name") || "").trim();
-  const greeting = String(data.get("greeting") || "").trim();
   if (!name) throw new Error("请输入你的名字。");
   const avatar = String(data.get("avatar") || "initial");
-  const options = JSON.stringify([name, greeting, avatar]);
+  const options = JSON.stringify([name, avatar]);
 
   if (!pendingTree) {
     try { pendingTree = JSON.parse(sessionStorage.getItem(storage + "pending-tree")); } catch {}
   }
   if (!pendingTree || pendingTree.options !== options) {
     const payload = {
-      id: randomUuid(), ownerKey: secret(), name, greeting, visitorId, avatar
+      id: randomUuid(), ownerKey: secret(), name, visitorId, avatar
     };
     pendingTree = { options, payload };
   }

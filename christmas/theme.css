@@ -93,7 +93,7 @@ body[data-christmas-branch] ::placeholder { color: var(--postal-muted); }
 body[data-christmas-branch] :is(.detail-section, .christmas-status) { color: var(--postal-gold); }
 .christmas-branch-painting {
   display: block;
-  width: min(61%, 238px);
+  width: min(68%, 306px);
   height: auto;
   margin: 18px auto 0;
 }
@@ -110,7 +110,7 @@ body[data-christmas-branch] :is(.detail-section, .christmas-status) { color: var
   box-shadow: none;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  background-image: linear-gradient(0deg, #0a1021e8, transparent 57%), url("./assets/tree-classic-small.webp"), var(--postal-snow);
+  background-image: linear-gradient(0deg, #0a1021e8, transparent 57%), url("./assets/tree-stardust-small.webp"), var(--postal-snow);
   background-size: auto, auto 92%, auto;
   background-position: center, center 32%, center;
   background-repeat: no-repeat;
@@ -145,10 +145,7 @@ body[data-christmas-branch] { padding-bottom: calc(52px + env(safe-area-inset-bo
   margin-bottom: 12px;
   color: var(--postal-muted);
 }
-.tree-customization summary { color: var(--postal-gold); cursor: pointer; font-size: .88rem; }
-.tree-customization details { margin-top: 8px; }
-.tree-customization textarea { margin-top: 6px; }
-.tree-customization :is(input, textarea) {
+.tree-customization input {
   width: 100%;
   border: 1px solid var(--postal-line);
   border-radius: 6px;
@@ -168,7 +165,35 @@ body[data-christmas-branch] { padding-bottom: calc(52px + env(safe-area-inset-bo
   border-radius: 22px;
   cursor: pointer;
 }
-.avatar-actions { display: grid; grid-template-columns: auto 1fr 1fr; gap: 9px; align-items: center; margin-top: 9px; }
+.avatar-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 9px;
+  margin: 0 auto 10px;
+}
+.avatar-actions button.tree-profile-avatar {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: 60px;
+  font-size: 1.7rem;
+  border: 1px solid var(--postal-gold);
+  box-shadow: 0 0 0 3px #edc78418, 0 0 20px #edc78414;
+}
+.tree-customization .profile-note { text-align: center; }
+body[data-christmas-branch] .use-actions { grid-template-columns: 1fr; gap: 5px; margin-top: 0; }
+body[data-christmas-branch] .use-actions .btn-secondary {
+  justify-self: center;
+  width: auto;
+  padding: 5px 22px;
+  min-height: 36px;
+  background: transparent;
+  border-color: transparent;
+  color: var(--postal-gold);
+}
+body[data-christmas-branch] .use-actions .btn-secondary[aria-pressed=true] { background: #edc78418; }
+body[data-christmas-branch] .use-actions .btn-primary { font-size: 16px; }
+
 .avatar-actions input[hidden] { display: none !important; }
 .avatar-status:not(:empty), .profile-note { margin-top: 6px; font-size: .8rem; line-height: 1.45; color: var(--postal-gold); }
 .profile-note { color: var(--postal-muted); }
@@ -218,59 +243,61 @@ body[data-christmas-branch] #app { min-height: 0; }
 body[data-christmas-branch] .page { min-height: auto; padding: 24px 0; }
 body[data-christmas-branch] .back { margin-bottom: 16px; }
 body[data-christmas-branch] .nav-link { white-space: nowrap; }
-body[data-christmas-branch] .christmas-branch-painting { max-height: 37dvh; object-fit: contain; }
+body[data-christmas-branch] .christmas-branch-painting { max-height: 41dvh; object-fit: contain; }
 #christmasSaved { margin-top: 14px; padding-top: 10px; }
 #christmasSaved summary { cursor: pointer; font-size: .92rem; }
 #christmasSaved ul { max-height: 22vh; overflow: auto; list-style: none; padding: 0; }
 #christmasSaved a { display: block; padding-block: 8px; overflow-wrap: anywhere; }
 @media (max-width: 880px) {
-  body[data-christmas-branch] .page { padding: 14px 0 0; }
-  body[data-christmas-branch] .back { margin-bottom: 12px; }
-  body[data-christmas-branch] .detail-wrap { gap: 12px; max-width: 480px; margin-inline: auto; }
+  body[data-christmas-branch] .page { padding: 8px 0 0; }
+  body[data-christmas-branch] .back { margin-bottom: 7px; min-height: 36px; padding: 6px 13px; }
+  body[data-christmas-branch] .detail-wrap { gap: 10px; max-width: 480px; margin-inline: auto; }
   body[data-christmas-branch] .nav-link { padding: 8px; }
-  body[data-christmas-branch] .christmas-branch-hero .detail-title { font-size: clamp(2rem, 8vw, 3.4rem); }
-  body[data-christmas-branch] .christmas-branch-painting {
-    position: absolute;
-    top: 15px;
-    right: 10px;
-    width: 18%;
-    max-width: 82px;
-    margin: 0;
-  }
   body[data-christmas-branch] .detail-wrap > .christmas-branch-hero:first-child {
     position: relative;
-    padding: 18px min(29%, 100px) 18px 18px;
-  }
-  body[data-christmas-branch] .detail-title { margin-bottom: 8px; }
-  body[data-christmas-branch] .detail-problem { margin: 0; font-size: 14px; line-height: 1.55; }
-  body[data-christmas-branch] .use-panel { padding: 16px; }
-  body[data-christmas-branch] .use-actions { grid-template-columns: 1fr auto; margin: 0; }
-  body[data-christmas-branch] .use-actions .btn { padding-inline: 10px; font-size: 14px; }
-  body[data-christmas-branch] .tree-customization :is(input,textarea) { font-size: 16px; }
-  body[data-christmas-branch] .detail-wrap:has(.tree-customization details[open]) .christmas-branch-hero { display: none; }
-  body[data-christmas-branch] .detail-wrap:has(#christmasSaved[open]) .detail-problem { display: none; }
-}
-
-@media (max-width: 880px) and (min-height: 700px) {
-  body[data-christmas-branch] .detail-wrap > .christmas-branch-hero:first-child {
     text-align: center;
-    padding: 18px 22px;
+    padding: 12px 18px 8px;
   }
+  body[data-christmas-branch] .christmas-branch-hero .detail-title { font-size: clamp(1.8rem, 8vw, 3rem); margin-bottom: 4px; }
+  body[data-christmas-branch] .detail-problem { margin: 0; font-size: 13px; line-height: 1.5; }
   body[data-christmas-branch] .christmas-branch-painting {
-    position: relative;
-    inset: auto;
     width: 100%;
-    max-width: none;
-    height: clamp(66px, calc(100dvh - 670px - env(safe-area-inset-bottom, 0px)), 330px);
-    margin-top: 10px;
+    height: clamp(116px, calc(100dvh - 606px - env(safe-area-inset-bottom, 0px)), 360px);
+    margin: 0 auto;
   }
+  body[data-christmas-branch] .use-panel { padding: 14px 16px 6px; }
+  body[data-christmas-branch] .tree-customization { margin-bottom: 9px; }
+  body[data-christmas-branch] .tree-customization input { font-size: 16px; }
+  body[data-christmas-branch] .use-actions .btn { padding-inline: 10px; }
+  body[data-christmas-branch] .use-actions .btn-primary { min-height: 46px; }
+  #christmasSaved { margin-top: 5px; padding-top: 5px; }
+  body[data-christmas-branch] .detail-wrap:has(#christmasSaved:not([hidden])) .detail-problem { display: none; }
   body[data-christmas-branch] .detail-wrap:has(#christmasSaved[open]) .christmas-branch-painting { display: none; }
 }
-
-@media (max-width: 880px) and (max-height: 630px) {
+@media (max-width: 880px) and (max-height: 720px) {
   body[data-christmas-branch] .detail-problem { display: none; }
-  body[data-christmas-branch] .christmas-branch-painting { max-height: 60px; top: 9px; }
-  body[data-christmas-branch] .detail-wrap:has(#christmasSaved[open]) .detail-title { display: none; }
+  body[data-christmas-branch] .christmas-branch-painting { height: clamp(88px, calc(100dvh - 554px - env(safe-area-inset-bottom, 0px)), 170px); }
+  body[data-christmas-branch] .detail-wrap:has(#christmasSaved:not([hidden])) .christmas-branch-painting { height: max(80px, calc(100dvh - 584px - env(safe-area-inset-bottom, 0px))); }
+  .avatar-actions button.tree-profile-avatar { width: 50px; font-size: 1.45rem; }
+}
+@media (max-width: 880px) and (max-height: 650px) {
+  body[data-christmas-branch] .detail-wrap > .christmas-branch-hero:first-child {
+    padding: 10px 38% 10px 16px;
+    min-height: clamp(92px, calc(100dvh - 478px - env(safe-area-inset-bottom, 0px)), 150px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  body[data-christmas-branch] .detail-wrap .christmas-branch-hero button.christmas-branch-painting {
+    position: absolute;
+    right: 6%;
+    top: 2%;
+    width: 32%;
+    height: 96%;
+  }
+  body[data-christmas-branch] .avatar-actions { gap: 6px; margin-bottom: 7px; }
+  body[data-christmas-branch] .use-actions { gap: 0; }
+  body[data-christmas-branch] .use-actions .btn-primary { min-height: 42px; }
 }
 
 /* Both entry points share the same lights and quiet falling snow. */
@@ -307,7 +334,7 @@ body[data-christmas-branch] .detail-wrap > .christmas-branch-hero:first-child {
 }
 .postal-tree {
   display: block;
-  aspect-ratio: 3 / 4;
+  aspect-ratio: 25 / 29;
   position: relative;
   cursor: pointer;
   background: transparent;
@@ -340,7 +367,7 @@ body[data-christmas-branch] .detail-wrap > .christmas-branch-hero:first-child {
   background-color: #edc7841c;
   border-color: var(--postal-gold);
 }
-:is(.postal-page, [data-christmas-branch]) :is(button:not(.postal-tree), .button, .poster-trees label, summary):active {
+:is(.postal-page, [data-christmas-branch]) :is(button:not(.postal-tree), .button, summary):active {
   filter: brightness(1.22);
 }
 :is(.postal-page, [data-christmas-branch]) [aria-busy=true]::before,
@@ -381,10 +408,10 @@ body[data-christmas-branch] .detail-wrap > .christmas-branch-hero:first-child {
   }
   postal-sky canvas { transition: opacity .4s ease; }
   :is(.postal-page, [data-christmas-branch]):has(:is(textarea,input):focus) postal-sky canvas { opacity: .62; }
-  :is(.postal-page, [data-christmas-branch]) :is(button:not(.postal-tree), .button, .poster-trees label, summary, textarea, input) {
+  :is(.postal-page, [data-christmas-branch]) :is(button:not(.postal-tree), .button, summary, textarea, input) {
     transition: transform .2s ease, filter .16s ease, border-color .22s ease, background-color .22s ease, box-shadow .22s ease;
   }
-  :is(.postal-page, [data-christmas-branch]) :is(button:not(.postal-tree), .button, .poster-trees label, summary):active {
+  :is(.postal-page, [data-christmas-branch]) :is(button:not(.postal-tree), .button, summary):active {
     transform: scale(.96);
     transition-duration: .08s;
   }

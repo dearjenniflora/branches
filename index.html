@@ -2875,7 +2875,7 @@
     @media (max-width: 620px) { .goal-entry .btn { width: 100%; } .goal-card-open { min-height: 170px; } .nav-links { gap: 2px; } }
     @media (prefers-reduced-motion: reduce) { .goal-card { transition: none; } .goal-card:hover { transform: none; } }
   </style>
-  <link rel="stylesheet" href="christmas/theme.css?v=6">
+  <link rel="stylesheet" href="christmas/theme.css?v=7">
 </head>
 
 <body>
@@ -3834,7 +3834,7 @@
                 ${branch.slug === "friends-anon-question-box" ? "" : `<p class="detail-problem">${escapeHTML(branch.problem)}</p>`}
 
                 ${isChristmas ? `<button type="button" class="christmas-branch-painting postal-tree" aria-label="让树灯闪一闪">
-                  <img src="christmas/assets/tree-classic-small.webp" alt="" fetchpriority="high">
+                  <img src="christmas/assets/tree-stardust-small.webp" alt="" fetchpriority="high">
                 </button>` : ""}
 
                 ${branch.isDemo ? `<p class="detail-demo">概念演示：此枝尚未连接真实服务。</p>` : ""}
@@ -3943,7 +3943,7 @@
     }
 
     function loadChristmasClient() {
-      return import("./christmas/client.js?v=6");
+      return import("./christmas/client.js?v=7");
     }
 
     async function showChristmasTrees(section, countVisit) {

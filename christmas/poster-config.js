@@ -1,11 +1,9 @@
-function treeStyle(id, label) {
-  const asset = suffix => new URL("./assets/tree-" + id + suffix, import.meta.url).href;
-  return { label, image: asset("-small.webp"), full: asset(".webp"), original: asset(".png") };
-}
-
 export const treeStyles = {
-  classic: treeStyle("classic", "经典红绿"),
-  frost: treeStyle("frost", "梦幻蓝白")
+  classic: {
+    image: new URL("./assets/tree-stardust-small.webp", import.meta.url).href,
+    full: new URL("./assets/tree-stardust.webp", import.meta.url).href,
+    original: new URL("./assets/tree-stardust.png", import.meta.url).href
+  }
 };
 
 // Read-only mapping for previously created trees.

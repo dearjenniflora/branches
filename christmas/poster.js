@@ -1,6 +1,6 @@
-import { posterSize, posterText, treeStyles } from "./poster-config.js?v=3";
+import { posterSize, posterText, treeStyles } from "./poster-config.js?v=4";
 
-import { avatarStyle, mountAvatarPicker } from "./profile.js?v=3";
+import { avatarStyle, mountAvatarPicker } from "./profile.js?v=4";
 
 const font = '"Postal Song", "STSong", "Songti SC", "Noto Serif CJK SC", SimSun, serif';
 const imageCache = new Map();
@@ -49,14 +49,6 @@ async function exportPng(canvas) {
   const data = canvas.toDataURL("image/png");
   if (!data.startsWith("data:image/png")) throw new Error();
   return data;
-}
-
-function readSettings(key) {
-  try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; }
-}
-
-function writeSettings(key, state) {
-  try { localStorage.setItem(key, JSON.stringify(state)); } catch {}
 }
 
 function themeColors() {
@@ -164,7 +156,7 @@ function paintHeadline(ctx, colors) {
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = colors.white;
   ctx.font = `400 53px ${font}`;
-  ctx.fillText(posterText.firstLine, width / 2, 173);
+  ctx.fillText(posterText.firstLine, width / 2, 168);
 
   ctx.font = `600 87px ${font}`;
   ctx.textAlign = "left";
@@ -176,7 +168,7 @@ function paintHeadline(ctx, colors) {
   let x = (width - left - right) / 2;
   posterText.secondLine.forEach((part, index) => {
     ctx.fillStyle = index === 1 ? colors.gold : colors.white;
-    ctx.fillText(part, x, 264);
+    ctx.fillText(part, x, 257);
     x += words[index].width;
   });
 }
@@ -223,43 +215,17 @@ function drawPoster(canvas, { colors, qr, nickname, avatar, avatarImage, tree })
   paintNight(ctx, colors);
   paintIdentity(ctx, colors, nickname, avatar, avatarImage);
   paintHeadline(ctx, colors);
-  const treeHeight = 525;
+  const treeHeight = 567;
   const treeWidth = tree.naturalWidth * treeHeight / tree.naturalHeight;
-  ctx.drawImage(tree, (width - treeWidth) / 2, 281, treeWidth, treeHeight);
+  ctx.drawImage(tree, (width - treeWidth) / 2, 244, treeWidth, treeHeight);
   paintSharing(ctx, colors, qr, nickname);
-}
-
-function makeChoices(container, choices, name, selected, onChange) {
-  for (const choice of choices) {
-    const label = document.createElement("label");
-    const input = document.createElement("input");
-    input.type = "radio";
-    input.name = name;
-    input.value = choice.id;
-    input.checked = choice.id === selected;
-    input.setAttribute("aria-label", choice.label);
-    input.addEventListener("change", () => onChange(choice.id));
-
-    const swatch = document.createElement("img");
-    swatch.src = choice.image;
-    swatch.alt = "";
-    swatch.addEventListener("error", () => { swatch.hidden = true; });
-    label.append(input, swatch, document.createTextNode(choice.label));
-    container.append(label);
-  }
 }
 
 export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, saveProfile) {
   if (!inviteUrl.searchParams.has("t") || Array.from(inviteUrl.searchParams).length !== 1 || inviteUrl.hash) {
     throw new Error("分享海报需要好友留言链接。");
   }
-  const storageKey = "branches.christmas.poster." + inviteUrl.searchParams.get("t");
-  const saved = readSettings(storageKey);
-  const state = {
-    nickname: profile.name,
-    avatar: profile.avatar || "initial",
-    tree: Object.prototype.hasOwnProperty.call(treeStyles, saved.tree) ? saved.tree : "classic"
-  };
+  const state = { nickname: profile.name, avatar: profile.avatar || "initial" };
   section.innerHTML = `
     <div class="poster-preview">
       <canvas hidden aria-label="实时分享海报预览" role="img" width="${width * scale}" height="${height * scale}"></canvas>
@@ -271,13 +237,12 @@ export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, savePr
     </div>
     <div class="poster-controls">
       <div id="poster-custom" hidden>
-        <input aria-label="名字" id="poster-nickname" maxlength="30" autocomplete="nickname" placeholder="输入你的名字" required>
         <div data-avatar-picker></div>
+        <input aria-label="名字" id="poster-nickname" maxlength="30" autocomplete="nickname" placeholder="输入你的名字" required>
         <div class="avatar-status" id="profile-status" role="status"></div>
         <div class="profile-note">保存后，名字和头像也会更新到好友留言页。</div>
       </div>
       <div id="poster-share">
-        <div id="poster-trees" class="poster-trees" role="radiogroup" aria-label="圣诞树样式"></div>
         <a id="poster-save" class="button" download="枝间圣诞邮局-分享海报.png" hidden>一键下载高清海报</a>
         <p class="muted" id="poster-tip" hidden>在微信里长按上方图片即可保存</p>
       </div>
@@ -304,7 +269,7 @@ export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, savePr
 
   function schedulePreview() {
     const revision = ++version;
-    const style = treeStyles[state.tree];
+    const style = treeStyles.classic;
     save.hidden = tip.hidden = output.hidden = retry.hidden = true;
     if (output.src.startsWith("blob:")) URL.revokeObjectURL(output.src);
     output.removeAttribute("src");
@@ -350,7 +315,7 @@ export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, savePr
         if (revision !== version) return;
         canvas.hidden = true;
         progress.hidden = false;
-        status.textContent = "海报未能生成，请重试或换一款树。";
+        status.textContent = "海报未能生成，请检查网络后重试。";
         retry.hidden = false;
       } finally {
         if (revision === version) status.removeAttribute("aria-busy");
@@ -358,16 +323,6 @@ export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, savePr
     });
   }
 
-  function saveStyle() {
-    writeSettings(storageKey, { tree: state.tree });
-  }
-
-  makeChoices(find("#poster-trees"), Object.entries(treeStyles).map(([id, tree]) => ({ id, ...tree })),
-    "poster-tree", state.tree, id => {
-      state.tree = id;
-      saveStyle();
-      schedulePreview();
-    });
   nicknameInput.value = state.nickname;
   const message = find("#profile-status");
   nicknameInput.addEventListener("input", () => {
@@ -422,6 +377,5 @@ export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, savePr
     tipTimer = setTimeout(() => { tip.textContent = normalTip; }, 3500);
   });
   retry.addEventListener("click", schedulePreview);
-  saveStyle();
   schedulePreview();
 }

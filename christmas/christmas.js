@@ -1,8 +1,8 @@
-import { lightTree, notice } from "./feedback.js?v=1";
+import { lightTree, notice } from "./feedback.js?v=2";
 import { activityLink, api, countVisit, keyPattern, ownTrees, randomUuid, remember,
-  takePlantingReceipt, uuid, visitorId } from "./client.js?v=6";
-import { createTreeHref, showAvatar, treeTitle } from "./profile.js?v=3";
-import { treeStyles } from "./poster-config.js?v=3";
+  takePlantingReceipt, uuid, visitorId } from "./client.js?v=7";
+import { createTreeHref, showAvatar, treeTitle } from "./profile.js?v=4";
+import { treeStyles } from "./poster-config.js?v=4";
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const app = $("#app");
@@ -376,7 +376,7 @@ async function owner(id) {
     setText("#poster-entry-status", "1 / 4　准备专属二维码…");
     let timer;
     try {
-      const poster = new URL("./poster.js?v=6", import.meta.url);
+      const poster = new URL("./poster.js?v=7", import.meta.url);
       const qr = new URL("./vendor/qrcodegen.js", import.meta.url);
       if (attempts++) {
         for (const url of [poster, qr]) url.searchParams.set("retry", Date.now());
