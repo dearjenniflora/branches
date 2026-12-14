@@ -1,3 +1,4 @@
+import { particleView } from "./particles.js?v=1";
 import { photoPicker, privatePhotoViewer } from "./photos.js?v=3";
 import { lightTree, notice } from "./feedback.js?v=2";
 import { activityLink, api, countVisit, keyPattern, ownTrees, randomUuid, remember,
@@ -457,7 +458,7 @@ function ownerMail(id, tree, load) {
     return request;
   }
   function checkHome() {
-    if (!document.hidden && !home.hidden) {
+    if (!document.hidden && !home.hidden && !home.closest("[inert]")) {
       merge();
       renderMail();
       refresh().catch(() => {});
@@ -494,14 +495,6 @@ async function owner(id) {
   if (remember(id, { key, viaAccount: tree.viaAccount, name: tree.name, avatar: tree.avatar }) && location.hash) {
     history.replaceState(null, "", location.pathname + location.search);
   }
-  const wishPage = "../wish-tree/?v=mail1";
-  const wishLink = wishPage + "#mail=" + id;
-  const gestureOffer = `<a class="gesture-offer" href="${wishLink}" target="_top" rel="noreferrer">
-          <span>与朋友们的祝福手势交互<small>查看演示与兑换</small></span>
-          <svg aria-hidden="true" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M5 19 19 5M6 5h13v13"/>
-          </svg>
-        </a>`;
   render(`
     <section class="wrap owner-home" id="tree-home" data-view>
       <div class="owner-identity">
@@ -514,7 +507,7 @@ async function owner(id) {
       <div class="share-actions">
         <button type="button" class="button" id="open-poster" data-open="poster-editor">生成我的分享海报</button>
         <p class="muted">海报自带二维码，好友一扫就能写祝福</p>
-        <a class="button secondary" id="view-blessings" href="${wishLink}" target="_top" rel="noreferrer">查看祝福</a>
+        <button type="button" class="button secondary" id="view-blessings" data-open="tree-particles">查看祝福</button>
       </div>
       <nav class="owner-links" aria-label="我的圣诞树">
         <a class="plain postal-account" href="./?account=1&tree=${id}">${postalAccount() ? "我的账号" : "注册 / 登录"}</a>
@@ -540,12 +533,11 @@ async function owner(id) {
     </section>
     <section class="wrap owner-page" id="tree-inbox" data-view hidden>
       <div class="view-bar">
-        <button type="button" class="plain album-open" data-open="tree-album" aria-label="导出全部祝福">↓ 导出</button>
-        <h2>收到的祝福</h2>
+        <button type="button" class="plain album-open" data-open="tree-album" aria-label="导出全部祝福">↓ 导出祝福</button>
+        <h2>祝福册</h2>
         <button type="button" class="plain" id="close-book" hidden>合上书</button>
       </div>
       <div id="blessing-book"></div>
-      ${gestureOffer}
       <dialog id="private-photo" class="gift-dialog" aria-label="仅你可见的照片">
         <img alt="朋友送来的照片" hidden>
         <p role="status"></p>
@@ -561,7 +553,6 @@ async function owner(id) {
         <h2>保存我的祝福</h2>
         <a class="button secondary" href="./?account=1&tree=${id}">${tree.viaAccount ? "已存入账号 · 管理账号" : postalAccount() ? "存入我的邮局账号" : "注册 / 登录 · 换设备找回圣诞树"}</a>
         <button class="button secondary" data-open="tree-inbox">翻阅全部祝福</button>
-        <button class="button" data-open="tree-album">一键导出全部祝福</button>
       </section>
       <section class="surface link-panel">
         <h2>保存私人管理链接</h2>
@@ -583,12 +574,6 @@ async function owner(id) {
       </section>
     </section>
   `, treeTitle(tree));
-  // The link identifies the public tree only. Credentials stay on this device.
-  for (const offer of app.querySelectorAll("#view-blessings, .gesture-offer")) {
-    offer.addEventListener("click", () => {
-      try { sessionStorage.setItem("branches.wish.postbox", id); } catch {}
-    });
-  }
   setText("#tree-heading", treeTitle(tree));
   showAvatar($("#tree-avatar"), tree.avatar, tree.name);
   const others = $("#other-trees");
@@ -602,6 +587,11 @@ async function owner(id) {
   }
   const spark = lightTree($(".owner-tree"));
   const mailbox = ownerMail(id, tree, load);
+  const particles = particleView({
+    id, mailbox,
+    onBack: () => history.back(),
+    onBook: () => navigate("tree-inbox")
+  });
   if (takePlantingReceipt(id)) {
     spark?.();
     notice("你的圣诞树已种好");
@@ -687,18 +677,21 @@ async function owner(id) {
       const { showAlbum } = await import("./album.js?v=2");
       await showAlbum($("#tree-album"), id, key, tree.name, mailbox, load);
     } catch {
-      notice("样册暂时打不开，请稍后再试。");
+      notice("祝福册预览暂时打不开，请稍后再试。");
     }
   }
   function showView(id) {
     notice("");
+    const returningFromExport = !$("#tree-album").hidden;
+    particles.show(id === "tree-particles");
+    if (id === "tree-particles") return;
     for (const panel of app.querySelectorAll("[data-view]")) panel.hidden = panel.id !== id;
     const heading = $("#" + id + " :is(h1,h2)");
     heading.tabIndex = -1;
     heading.focus({ preventScroll: true });
     window.scrollTo(0, 0);
     if (id === "poster-editor") openPoster();
-    if (id === "tree-inbox") openBook();
+    if (id === "tree-inbox" && !(returningFromExport && root.querySelector(".binding"))) openBook();
     if (id === "tree-album") openAlbum();
     else if (!$("#tree-album").dataset.busy) $("#tree-album").releasePreview?.();
     if (id === "tree-home") mailbox.checkHome();
@@ -711,12 +704,12 @@ async function owner(id) {
     }
     return false;
   };
+  function navigate(id) {
+    history.pushState({ treeView: id }, "");
+    showView(id);
+  }
   for (const button of app.querySelectorAll("[data-open]")) {
-    button.addEventListener("click", () => {
-      const id = button.dataset.open;
-      history.pushState({ treeView: id }, "");
-      showView(id);
-    });
+    button.addEventListener("click", () => navigate(button.dataset.open));
   }
   window.addEventListener("popstate", event => showView(event.state?.treeView ||
     (params.has("book") ? "tree-inbox" : "tree-home")));
@@ -726,6 +719,7 @@ async function owner(id) {
   else setupOwnerLink(activityLink("owner", id, key));
   const checkAccess = () => {
     if (ownTrees()[id]?.key !== key && !location.hash) {
+      particles.destroy();
       app.replaceChildren();
       location.replace(ownTrees()[id] ? activityLink("owner", id) : "./?account=1");
     }
@@ -738,14 +732,7 @@ async function owner(id) {
       const artwork = new Image();
       artwork.fetchPriority = "low";
       artwork.src = "./assets/book-wreath.svg";
-      // Only warm the public document, never the camera model or a private card.
-      if (!/2g/.test(navigator.connection?.effectiveType || "")) {
-        const hint = document.createElement("link");
-        hint.rel = "prefetch";
-        hint.href = wishPage;
-        hint.fetchPriority = "low";
-        document.head.append(hint);
-      }
+      if (!/2g/.test(navigator.connection?.effectiveType || "")) particles.warm();
     };
     if (window.requestIdleCallback) window.requestIdleCallback(warmBook);
     else setTimeout(warmBook, 600);

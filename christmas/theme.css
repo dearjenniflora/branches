@@ -499,3 +499,25 @@ body[data-christmas-branch] .nav-links, .postal-page .postmark {
 @media (max-width: 360px) {
   body[data-christmas-branch] .nav-link { padding-inline: 6px; }
 }
+
+/* The post office keeps its tree and book in the same navigation stack. */
+body.viewing-particles { overflow: hidden; }
+.postal-particles {
+  position: fixed; inset: 0; z-index: 10000; visibility: hidden;
+  opacity: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 44%, #112638, #030713 72%);
+  color: #ffe4af; font: 16px/1.65 var(--postal-serif); isolation: isolate;
+}
+.postal-particles.is-active { visibility: visible; opacity: 1; pointer-events: auto; }
+.particle-stage { display: block; position: absolute; inset: 0; width: 100%; height: 100%; border: none; opacity: 0; pointer-events: none; }
+.is-ready .particle-stage { opacity: 1; pointer-events: auto; }
+.is-ready .particle-wait { visibility: hidden; }
+.particle-wait { display: grid; height: 100%; place-content: center; text-align: center; }
+.particle-wait button { position: absolute; top: max(16px,env(safe-area-inset-top)); left: 4%; background: none; color: inherit; border: none; font: inherit; padding: 10px; cursor: pointer; }
+.particle-wait p::before { content: "✦"; display: block; font-size: 32px; text-shadow: 0 0 18px #edc78488; }
+.particle-wait a { color: inherit; }
+@media (prefers-reduced-motion: no-preference) {
+  .postal-particles { transition: opacity .2s ease, visibility 0s linear .2s; }
+  .postal-particles.is-active { transition-delay: 0s; }
+  .particle-stage { transition: opacity .28s ease; }
+  .particle-wait p::before { animation: postal-turn 2s linear infinite; }
+}

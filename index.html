@@ -11,7 +11,7 @@
   <script>
     // Old shared URLs can skip loading the whole discovery app.
     if (location.hash === "#branch/wish-tree" && location.protocol !== "file:") {
-      location.replace("./wish-tree/?v=unseal1");
+      location.replace("./wish-tree/?v=postal2");
     }
     if (location.hash === "#branch/christmas-post-office" && location.protocol !== "file:") {
       // Start the return path before the rest of the site's scripts have loaded.
@@ -23,9 +23,9 @@
         document.head.append(link);
       };
       warm("preconnect", "https://branches-api.dearjenniflora.com");
-      warm("preload", "./christmas/theme.css?v=10", "style");
+      warm("preload", "./christmas/theme.css?v=11", "style");
       warm("preload", "./christmas/assets/tree-stardust-mobile.webp", "image");
-      for (const path of ["profile.js?v=5", "poster-config.js?v=4", "avatar-format.js", "feedback.js?v=2", "sky.js?v=4"]) {
+      for (const path of ["profile.js?v=5", "poster-config.js?v=4", "avatar-format.js", "feedback.js?v=2", "sky.js?v=5"]) {
         warm("modulepreload", "./christmas/" + path);
       }
       import("./christmas/client.js?v=12").then(client => {
@@ -1018,11 +1018,14 @@
       width: 100%;
     }
 
-    #postal-actions { grid-template-columns: 1fr 1fr; align-items: center; }
+    #postal-actions { grid-template-columns: 1fr auto 1fr; align-items: center; }
     #postal-actions .btn-primary { grid-column: 1 / -1; }
     #postal-actions .btn-secondary { padding-inline: 8px; justify-self: end; }
-    #postalAccount { display: inline-flex; align-items: center; min-height: 38px; font-size: 14px; color: var(--postal-gold); }
-    #postalAccount::before { content: "·"; padding-inline: 4px 12px; color: var(--postal-brass); }
+    #postalAccount, #postalDemo { display: inline-flex; align-items: center; min-height: 38px; font-size: 14px; color: var(--postal-gold); }
+    #postalDemo[hidden] { display: none; }
+    #postalDemo { padding: 0; background: transparent; font-family: inherit; border: 0; cursor: pointer; white-space: nowrap; }
+    #postalAccount::before, #postalDemo::before { content: "·"; padding-inline: 4px 10px; color: var(--postal-brass); }
+    @media(max-width:370px){#postalAccount,#postalDemo{font-size:12px} #postal-actions .btn-secondary{padding-inline:2px}}
 
     .detail-section {
       border-top: 1px solid var(--line);
@@ -2911,7 +2914,7 @@
     @media (max-width: 620px) { .goal-entry .btn { width: 100%; } .goal-card-open { min-height: 170px; } .nav-links { gap: 2px; } }
     @media (prefers-reduced-motion: reduce) { .goal-card { transition: none; } .goal-card:hover { transform: none; } }
   </style>
-  <link rel="stylesheet" href="christmas/theme.css?v=10">
+  <link rel="stylesheet" href="christmas/theme.css?v=11">
 </head>
 
 <body>
@@ -2958,11 +2961,12 @@
         typeZh: "链接枝",
         name: "圣诞邮局",
         problem: "写下名字，一键种树。好友扫码就能留言，收到的祝福都能免费读。",
-        keywords: ["圣诞邮局", "圣诞树", "圣诞留言", "圣诞祝福", "Christmas tree"],
+        keywords: ["圣诞邮局", "圣诞树", "圣诞留言", "圣诞祝福", "心愿圣诞树", "粒子圣诞树", "Christmas tree"],
         color: "rgba(138,166,139,.44)"
       },
       {
         slug: WISH_TREE_BRANCH,
+        hideInDiscover: true,
         displayName: "心愿圣诞树",
         type: "Link Branch",
         typeZh: "链接枝",
@@ -3842,7 +3846,7 @@
       const isSaved = saved.includes(branch.slug);
       if (branch.slug === WISH_TREE_BRANCH) {
         return `<main aria-label="心愿圣诞树">
-          <iframe class="wish-tree-frame" src="./wish-tree/?v=unseal1" title="心愿圣诞树"
+          <iframe class="wish-tree-frame" src="./wish-tree/?v=postal2" title="心愿圣诞树"
             allow="camera 'self'; fullscreen 'self'" referrerpolicy="no-referrer"></iframe>
         </main>`;
       }
@@ -3927,7 +3931,7 @@
                       ${isSaved ? "已收藏 ✓" : "收藏"}
                     </button>
 
-                    ${isChristmas && !isChristmasFile ? `<a id="postalAccount" href="./christmas/?account=1">注册 / 登录</a>` : ""}
+                    ${isChristmas && !isChristmasFile ? `<a id="postalAccount" href="./christmas/?account=1">注册 / 登录</a><button type="button" id="postalDemo" hidden>体验粒子树</button>` : ""}
                   </div>
 
                   ${isChristmas && !isChristmasFile ? `<p id="christmasStatus" class="christmas-status" role="status"></p>` : ""}
@@ -3998,8 +4002,14 @@
         const { mountTreeCustomization } = await import("./christmas/profile.js?v=5");
         if (!check.isConnected) return;
         mountTreeCustomization(app.querySelector("#branchForm"));
+        const demo = app.querySelector("#postalDemo");
+        if (demo.hidden) import("./christmas/particles.js?v=1").then(({bindDemo}) => {
+          if (!demo.isConnected || !demo.hidden) return;
+          bindDemo(demo);
+          demo.hidden = false;
+        }).catch(() => {});
         app.querySelector("#postalAccount").textContent = client.postalAccount()
-          ? "我的账号 · 自动保存" : "注册 / 登录";
+          ? "我的账号" : "注册 / 登录";
         check.hidden = true;
         app.querySelector(".use-panel").hidden = false;
         app.querySelector(".postal-create-footer").hidden = false;
@@ -5434,7 +5444,7 @@
       installTactileListeners();
       const christmasCheck = app.querySelector("#christmasCheck");
       if (christmasCheck) {
-        import("./christmas/sky.js?v=4").catch(() => {});
+        import("./christmas/sky.js?v=5").catch(() => {});
         openChristmasBranch(christmasCheck, !christmasAlreadyOpen);
       }
     }

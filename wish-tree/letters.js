@@ -1,5 +1,11 @@
-import { activityLink } from "../christmas/client.js?v=12";
-export { savedTrees, api } from "../christmas/client.js?v=12";
+import { activityLink, api as request } from "../christmas/client.js?v=12";
+export { savedTrees } from "../christmas/client.js?v=12";
+
+export function api(path, options) {
+  const host = window.frameElement?.postal;
+  if (host?.id && path === "trees/" + host.id + "/owner") return Promise.resolve(host.current());
+  return request(path, options);
+}
 
 // Called only for an owner tree found on this device. No private key goes into a link.
 export function mailbox(id) {

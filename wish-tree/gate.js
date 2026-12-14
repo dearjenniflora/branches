@@ -66,7 +66,7 @@ function linkPreview(note, preferred, unlock) {
     list.replaceChildren();
     status.textContent = "正在取信…";
     try {
-      const client = await import("./letters.js?v=1");
+      const client = await import("./letters.js?v=2");
       const trees = client.savedTrees();
       const source = id ? trees.find(([treeId]) => treeId === id) : trees.length === 1 && trees[0];
       if (!source) {
@@ -135,6 +135,7 @@ async function preview() {
   let preferred;
   try { preferred = sessionStorage.getItem("branches.wish.postbox"); } catch {}
   if (location.hash.startsWith("#mail=")) preferred = location.hash.slice(6);
+  if (query.has("demo")) preferred = null;
   if (preferred) el("checkout").content.querySelector("#sample-note").setAttribute("data-loading", "");
   const checkout = el("checkout").innerHTML;
   showTree(html.replace('<dialog id="guide">', () => checkout + '<dialog id="guide">'));

@@ -223,21 +223,23 @@ class PostalSky extends HTMLElement {
       }
       frame = requestAnimationFrame(tick);
     }
-    function play() {
+    const play = () => {
       cancelAnimationFrame(frame);
-      if (document.hidden || reduced.matches) return;
+      if (document.hidden || this.hasAttribute("paused") || reduced.matches) return;
       last = performance.now();
       frame = requestAnimationFrame(tick);
-    }
+    };
     const observer = new ResizeObserver(resize);
     observer.observe(this);
     document.addEventListener("visibilitychange", play);
+    this.addEventListener("postal-motion", play);
     reduced.addEventListener("change", play);
     play();
     this.stop = () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
       document.removeEventListener("visibilitychange", play);
+      this.removeEventListener("postal-motion", play);
       reduced.removeEventListener("change", play);
     };
   }

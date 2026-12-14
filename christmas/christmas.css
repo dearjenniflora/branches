@@ -114,37 +114,6 @@ form > input, form > textarea { margin-bottom: 15px; }
 .share-actions, .owner-links { width: min(100%, 350px); margin-inline: auto; }
 .share-actions .button { width: 100%; border-radius: 24px; min-height: 46px; }
 .share-actions .muted { font-size: .8rem; margin: 6px 0 9px; }
-.gesture-offer {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(12px, 4vw, 20px);
-  margin-top: 12px;
-  padding-block: 9px;
-  color: var(--gold);
-  background: linear-gradient(90deg, transparent, #24334eb3 22%, #24334eb3 78%, transparent);
-  font: 500 clamp(.9rem, 4vw, 1rem)/1.5 var(--serif);
-  text-align: center;
-  letter-spacing: .05em;
-  text-decoration: none;
-  text-shadow: 0 0 14px #f2c37844;
-}
-.gesture-offer svg {
-  flex: none;
-  box-sizing: border-box;
-  padding: 7px;
-  border-radius: 50%;
-  color: #17243b;
-  background: linear-gradient(135deg, #fff1cb, #edbf75);
-  box-shadow: 0 0 16px #f2c37840;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .gesture-offer svg { transition: transform .22s ease; }
-  .gesture-offer:is(:hover,:focus-visible) svg { transform: translate(2px,-2px); }
-  .gesture-offer:active svg { transform: scale(.92); }
-}
-.gesture-offer:is(:hover,:focus-visible) small { color: var(--gold); }
-.gesture-offer small { display: block; color: var(--muted); font: .75rem/1.5 system-ui, sans-serif; margin-top: 2px; }
 .button.secondary { background: var(--postal-input); color: var(--gold); border-color: var(--postal-brass); }
 .owner-links { display: flex; justify-content: space-around; margin-top: 7px; }
 .owner-links button, .view-bar button { font-size: .89rem; text-decoration: none; }
@@ -202,7 +171,6 @@ form > input, form > textarea { margin-bottom: 15px; }
 @media (max-height: 690px) {
   .owner-home { padding-block: 5px; }
   .owner-tree { margin-block: 5px; }
-  .gesture-offer { padding-block: 5px; margin-top: 8px; }
   .owner-links { margin-top: 0; }
   .gift-page .gift-heading { min-height: 62px; margin-bottom: 8px; }
   .gift-page .gift-tree { max-height: 71px; }
@@ -403,15 +371,9 @@ body { padding-bottom: calc(52px + env(safe-area-inset-bottom, 0px)); }
 #tree-inbox .view-bar { margin: 0 auto; max-width: 670px; }
 #tree-inbox .view-bar h2 { font-size: 1rem; font-weight: 500; letter-spacing: .14em; }
 #close-book { text-align: right; }
-#tree-inbox .gesture-offer {
-  margin: 4px auto 0;
-  width: min(100%, 395px);
-  background: linear-gradient(90deg, transparent, #223350ef 18% 82%, transparent);
-}
-#tree-inbox .gesture-offer:hover { color: var(--gold); }
 #blessing-book {
-  --height: clamp(244px, min(100vw, 100vh - 326px), 530px);
-  --height: clamp(244px, min(100vw, 100dvh - 326px - env(safe-area-inset-bottom, 0px)), 530px);
+  --height: clamp(244px, min(100vw, 100vh - 264px), 530px);
+  --height: clamp(244px, min(100vw, 100dvh - 264px - env(safe-area-inset-bottom, 0px)), 530px);
   text-align: center;
   padding-top: clamp(6px, 1.5vh, 14px);
   color: var(--gold);
@@ -426,8 +388,8 @@ body { padding-bottom: calc(52px + env(safe-area-inset-bottom, 0px)); }
   --closed: min(93%, calc(var(--height) * .746));
 }
 .binding.single {
-  --height: clamp(244px, min(116vw, 100vh - 326px), 530px);
-  --height: clamp(244px, min(116vw, 100dvh - 326px - env(safe-area-inset-bottom, 0px)), 530px);
+  --height: clamp(244px, min(116vw, 100vh - 264px), 530px);
+  --height: clamp(244px, min(116vw, 100dvh - 264px - env(safe-area-inset-bottom, 0px)), 530px);
   width: min(97%, 415px, calc(var(--height) * 1.12));
 }
 .binding::before {
