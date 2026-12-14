@@ -274,7 +274,10 @@ async function owner(id) {
       <section class="surface premium">
         <div><p class="eyebrow">灯树纪念页</p><h2>把留言点成灯。</h2></div>
         <div class="premium-info">
-          <p class="muted" id="premium-status"></p>
+          <a id="premium-entry" href="../?branch=wish-tree#branch/wish-tree" rel="noreferrer">
+            <span class="muted" id="premium-status"></span>
+            <span class="button">体验心愿圣诞树 ↗</span>
+          </a>
           <a class="plain" href="?preview=1">看看灯树示例 ↗</a>
           <div id="publish-tools" hidden>
             <p class="muted">公开页面仅展示已同意分享的留言。</p>

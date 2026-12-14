@@ -193,6 +193,17 @@
       min-height: 100vh;
     }
 
+    body[data-wish-tree] { overflow: hidden; background: #030713; }
+    body[data-wish-tree] #app { min-height: 0; }
+    .wish-tree-frame {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #030713;
+    }
+
     .shell {
       width: min(1180px, calc(100% - 36px));
       margin: 0 auto;
@@ -2899,6 +2910,7 @@
     const AI_PROXY =
       "https://branches-api.dearjenniflora.com";
 
+    const WISH_TREE_BRANCH = "wish-tree";
     const CHRISTMAS_BRANCH = "christmas-post-office";
     const CHRISTMAS_LIVE_URL = "https://branches.dearjenniflora.com/?branch=christmas-flow#branch/" + CHRISTMAS_BRANCH;
 
@@ -2912,6 +2924,16 @@
         problem: "种下你的圣诞树，邀请好友留言，用私人管理链接免费读完每一条祝福。",
         keywords: ["圣诞邮局", "圣诞树", "圣诞留言", "圣诞祝福", "Christmas tree"],
         color: "rgba(138,166,139,.44)"
+      },
+      {
+        slug: WISH_TREE_BRANCH,
+        displayName: "心愿圣诞树",
+        type: "Link Branch",
+        typeZh: "链接枝",
+        name: "心愿圣诞树",
+        problem: "把照片和祝福挂上会发光的圣诞树，做一张能用手势互动的贺卡。",
+        keywords: ["心愿圣诞树", "星愿圣诞树", "粒子圣诞树", "圣诞贺卡", "手势圣诞树", "照片圣诞树"],
+        color: "rgba(236,195,128,.46)"
       },
       {
         slug: "teach-me-like-this",
@@ -3055,6 +3077,7 @@
 
     const MONET_ART_BY_BRANCH = {
       [CHRISTMAS_BRANCH]: "monet-japanese-bridge.jpg",
+      [WISH_TREE_BRANCH]: "monet-lily-pond.jpg",
       "teach-me-like-this": "monet-water-lilies.jpg",
       "training-branch": "monet-cliff-walk.jpg",
       "less-ai-more-me": "monet-giverny-spring.jpg",
@@ -3381,6 +3404,10 @@
       state.lastNeed = need;
       state.matchUnavailable = false;
       rememberNeed(need);
+      if (/圣诞贺卡|(?:心愿|星愿|粒子|手势|照片|互动|3d).*圣诞树|圣诞树.*(?:粒子|手势|照片|互动|贺卡)|wish[ -]?tree/i.test(need)) {
+        go("branch", WISH_TREE_BRANCH);
+        return;
+      }
       if (/圣诞(?:邮局|树|留言|祝福)|christmas\s+tree/i.test(need)) {
         go("branch", CHRISTMAS_BRANCH);
         return;
@@ -3774,6 +3801,12 @@
 
       const saved = read(STORAGE.saved);
       const isSaved = saved.includes(branch.slug);
+      if (branch.slug === WISH_TREE_BRANCH) {
+        return `<main aria-label="心愿圣诞树">
+          <iframe class="wish-tree-frame" src="./wish-tree/" title="心愿圣诞树"
+            allow="camera 'self'; fullscreen 'self'" referrerpolicy="no-referrer"></iframe>
+        </main>`;
+      }
       const isChristmas = branch.slug === CHRISTMAS_BRANCH;
       const isChristmasFile = isChristmas && location.protocol === "file:";
 
@@ -5283,6 +5316,10 @@
         ? MONET_ART_BY_BRANCH[state.currentSlug]
         : viewArt[state.view];
       document.body.dataset.view = state.view;
+      const isWishTree = state.view === "branch" && state.currentSlug === WISH_TREE_BRANCH;
+      if (isWishTree) document.title = "心愿圣诞树 · 枝间";
+      else if (document.body.hasAttribute("data-wish-tree")) document.title = "枝间 · BRANCHES";
+      document.body.toggleAttribute("data-wish-tree", isWishTree);
       document.body.toggleAttribute("data-christmas-branch", state.view === "branch" && state.currentSlug === CHRISTMAS_BRANCH);
       document.body.style.setProperty(
         "--page-art",
