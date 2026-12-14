@@ -128,7 +128,10 @@ th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--lin
 .share-actions .button { width: 100%; border-radius: 24px; min-height: 46px; }
 .share-actions .muted { font-size: .8rem; margin: 6px 0 9px; }
 .gesture-offer {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 4vw, 20px);
   margin-top: 12px;
   padding-block: 9px;
   color: var(--gold);
@@ -138,6 +141,20 @@ th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--lin
   letter-spacing: .05em;
   text-decoration: none;
   text-shadow: 0 0 14px #f2c37844;
+}
+.gesture-offer svg {
+  flex: none;
+  box-sizing: border-box;
+  padding: 7px;
+  border-radius: 50%;
+  color: #17243b;
+  background: linear-gradient(135deg, #fff1cb, #edbf75);
+  box-shadow: 0 0 16px #f2c37840;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gesture-offer svg { transition: transform .22s ease; }
+  .gesture-offer:is(:hover,:focus-visible) svg { transform: translate(2px,-2px); }
+  .gesture-offer:active svg { transform: scale(.92); }
 }
 .gesture-offer:is(:hover,:focus-visible) small { color: var(--gold); }
 .gesture-offer small { display: block; color: var(--muted); font: .75rem/1.5 system-ui, sans-serif; margin-top: 2px; }

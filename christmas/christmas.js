@@ -406,7 +406,10 @@ async function owner(id) {
     history.replaceState(null, "", location.pathname + location.search);
   }
   const gestureOffer = `<a class="gesture-offer" href="../?branch=wish-particles#branch/wish-tree" target="_top" rel="noreferrer">
-          与朋友们的祝福手势交互<small>查看演示与兑换</small>
+          <span>与朋友们的祝福手势交互<small>查看演示与兑换</small></span>
+          <svg aria-hidden="true" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 19 19 5M6 5h13v13"/>
+          </svg>
         </a>`;
   render(`
     <section class="wrap owner-home" id="tree-home" data-view>
