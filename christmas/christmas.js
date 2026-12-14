@@ -379,6 +379,97 @@ function posterMeter(section) {
   };
 }
 
+// Only the message numbers and read flags belong in this browser, never the letters.
+function ownerMail(id, tree, load) {
+  const key = "branches.christmas.mail." + id;
+  const button = $('[data-open="tree-inbox"]');
+  const home = $("#tree-home");
+  const stars = $(".owner-tree svg");
+  const states = new Map();
+  let reachedEnd = false, latest = tree, fetched = Date.now(), request, lastLights;
+  function merge() {
+    try {
+      const stored = JSON.parse(localStorage.getItem(key));
+      if (!stored) return;
+      for (const [number, read] of stored.entries) {
+        if (Number.isSafeInteger(number)) states.set(number, read || states.get(number) || false);
+      }
+      reachedEnd ||= stored.complete;
+    } catch {}
+  }
+  function save() {
+    try { localStorage.setItem(key, JSON.stringify({entries: [...states], complete: reachedEnd})); } catch {}
+  }
+  function unreadLabel() {
+    let unread = 0;
+    for (const read of states.values()) if (!read) unread++;
+    if (!unread) return reachedEnd ? "" : "还有未读来信";
+    return unread + (reachedEnd ? "" : "+") + " 封未读";
+  }
+  function renderMail() {
+    const unread = unreadLabel();
+    const label = "查看祝福" + (states.size ? " · " + states.size + (reachedEnd ? "" : "+") : "");
+    button.textContent = label;
+    button.classList.toggle("has-unread", !!unread);
+    button.setAttribute("aria-label", label + (unread ? "，" + unread : ""));
+    // Use the same coordinate system as the garland. Keep a soft light after reading.
+    const slots = [...states.keys()].sort((a,b) => Number(states.get(a)) - Number(states.get(b)) || b - a)
+      .slice(0, 30).sort((a,b) => a - b);
+    const pattern = slots.map(number => states.get(number) ? "0" : "1").join("");
+    if (lastLights === pattern) return;
+    lastLights = pattern;
+    const lights = slots.map((number, i) => {
+      const row = (i * 13 + 10) % 30;
+      const y = 331 + row * 21;
+      const x = 500 + Math.sin(i * 2.4 + .65) * (y - 115) * .39;
+      const read = states.get(number);
+      return `<g class="mail-star${read ? " opened" : ""}" transform="translate(${x} ${y})">
+        <g style="animation-delay:-${i * .47}s"><circle r="74" fill="url(#postal-halo)"/>
+        <path d="M0-40 Q4-5 31 0 Q4 5 0 40 Q-4 5-31 0 Q-4-5 0-40Z" fill="#fffbea" stroke="#ffce6e" stroke-width="3"/></g>
+      </g>`;
+    });
+    stars.querySelectorAll(".mail-star").forEach(el => el.remove());
+    stars.insertAdjacentHTML("beforeend", lights.join(""));
+  }
+  function observe(page) {
+    merge();
+    if (!page.nextBefore) reachedEnd = true;
+    else if (page === latest && !page.messages.some(m => states.has(m.id))) reachedEnd = false;
+    for (const message of page.messages) if (!states.has(message.id)) states.set(message.id, false);
+    save();
+    renderMail();
+  }
+  function markRead(ids) {
+    merge();
+    for (const number of ids) states.set(number, true);
+    save();
+    renderMail();
+  }
+  async function refresh() {
+    if (request) return request;
+    if (Date.now() - fetched < 15000) return latest;
+    request = load().then(page => {
+      fetched = Date.now();
+      latest = page;
+      observe(page);
+      return page;
+    }).finally(() => { request = null; });
+    return request;
+  }
+  function checkHome() {
+    if (!document.hidden && !home.hidden) refresh().catch(() => {});
+  }
+  observe(tree);
+  window.addEventListener("storage", event => {
+    if (event.key === key && event.newValue) { merge(); renderMail(); }
+  });
+  window.addEventListener("pageshow", checkHome);
+  document.addEventListener("visibilitychange", checkHome);
+  if (!navigator.connection?.saveData) window.setInterval(checkHome, 60000);
+  return { unreadLabel, isUnread: number => !states.get(number), markRead, observe, refresh, checkHome,
+    current: () => latest };
+}
+
 async function owner(id) {
   const fragment = params.has("owner") ? location.hash.slice(1) : "";
   const key = keyPattern.test(fragment) ? fragment : ownTrees()[id]?.key;
@@ -394,12 +485,11 @@ async function owner(id) {
     if (params.has("t") && error.status === 403) return guest(id);
     throw error;
   }
-  const receivedAt = Date.now();
   $(".postal-create-footer").hidden = true;
   if (remember(id, { key, name: tree.name, avatar: tree.avatar }) && location.hash) {
     history.replaceState(null, "", location.pathname + location.search);
   }
-  const gestureOffer = `<a class="gesture-offer" href="../wish-tree/" target="_top" rel="noreferrer">
+  const gestureOffer = `<a class="gesture-offer" href="../wish-tree/?v=letters1" target="_top" rel="noreferrer">
           <span>与朋友们的祝福手势交互<small>查看演示与兑换</small></span>
           <svg aria-hidden="true" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M5 19 19 5M6 5h13v13"/>
@@ -417,7 +507,7 @@ async function owner(id) {
       <div class="share-actions">
         <button type="button" class="button" id="open-poster" data-open="poster-editor">生成我的分享海报</button>
         <p class="muted">海报自带二维码，好友一扫就能写祝福</p>
-        <button type="button" class="button secondary" data-open="tree-inbox">查看祝福${tree.messages.length ? " · " + tree.messages.length + (tree.nextBefore ? "+" : "") : ""}</button>
+        <button type="button" class="button secondary" data-open="tree-inbox">查看祝福</button>
         ${gestureOffer}
       </div>
       <nav class="owner-links" aria-label="我的圣诞树">
@@ -494,6 +584,7 @@ async function owner(id) {
     others.hidden = false;
   }
   const spark = lightTree($(".owner-tree"));
+  const mailbox = ownerMail(id, tree, load);
   if (takePlantingReceipt(id)) {
     spark?.();
     notice("你的圣诞树已种好");
@@ -549,14 +640,12 @@ async function owner(id) {
   let showCover, importing, bookAttempts = 0;
   function prepareBook() {
     if (!importing) {
-      const path = "./book.js?v=6" + (bookAttempts++ ? "&retry=" + Date.now() : "");
+      const path = "./book.js?v=7" + (bookAttempts++ ? "&retry=" + Date.now() : "");
       importing = import(path).then(({ mountBook }) => {
         showCover = mountBook(root, tree, load, attachPhoto, () => {
           history.pushState({ treeView: "poster-editor" }, "");
           showView("poster-editor");
-        }, (count, cursor) => {
-          $('[data-open="tree-inbox"]').textContent = "查看祝福" + (count ? " · " + count + (cursor ? "+" : "") : "");
-        }, receivedAt);
+        }, mailbox);
       }).catch(error => {
         importing = null;
         throw error;
@@ -585,6 +674,7 @@ async function owner(id) {
     window.scrollTo(0, 0);
     if (id === "poster-editor") openPoster();
     if (id === "tree-inbox") openBook();
+    if (id === "tree-home") mailbox.checkHome();
   }
   backWithinView = () => {
     if (!$("#poster-editor").hidden && posterView?.back()) return true;
@@ -614,7 +704,7 @@ async function owner(id) {
       if (!/2g/.test(navigator.connection?.effectiveType || "")) {
         const hint = document.createElement("link");
         hint.rel = "prefetch";
-        hint.href = "../wish-tree/";
+        hint.href = "../wish-tree/?v=letters1";
         hint.fetchPriority = "low";
         document.head.append(hint);
       }

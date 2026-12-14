@@ -2,7 +2,7 @@ const dates = new Intl.DateTimeFormat("zh-CN", {
   timeZone: "Asia/Shanghai", year: "numeric", month: "long", day: "numeric"
 });
 
-export function mountBook(root, tree, load, attachPhoto, toPoster, updateCount, receivedAt) {
+export function mountBook(root, tree, load, attachPhoto, toPoster, mailbox) {
   root.innerHTML = `
     <div class="binding">
       <div class="leaves"></div>
@@ -35,7 +35,29 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, updateCount, 
   binding.classList.toggle("single", pageCount === 1);
   let index = -1, busy = false, run = 0;
   let cards = tree.messages.slice(), cursor = tree.nextBefore;
-  let fetched = receivedAt;
+  let readTimer;
+  function scheduleReading() {
+    clearTimeout(readTimer);
+    if (busy || index < 0 || document.hidden || root.closest("[hidden]")) return;
+    const visible = [...leaves.querySelectorAll(".unread")];
+    if (!visible.length) return;
+    readTimer = setTimeout(() => {
+      if (busy || document.hidden || root.closest("[hidden]")) return;
+      const ids = [];
+      for (const page of visible) {
+        if (!leaves.contains(page)) continue;
+        ids.push(Number(page.dataset.letter));
+        page.classList.remove("unread");
+      }
+      if (ids.length) mailbox.markRead(ids);
+    }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 500 : 1350);
+  }
+  document.addEventListener("visibilitychange", scheduleReading);
+  function updateCover() {
+    const line = leaves.querySelector(".book-cover .imprint:last-child");
+    const unread = mailbox.unreadLabel();
+    if (line) line.textContent = "✦　" + (unread || "枝 间") + "　✦";
+  }
   function cover() {
     const el = document.createElement("button");
     el.type = "button";
@@ -73,6 +95,8 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, updateCount, 
     const body = writing.querySelector("p");
     if (message) {
       page.setAttribute("aria-label", "第 " + (position + 1) + " 页");
+      page.dataset.letter = message.id;
+      page.classList.toggle("unread", mailbox.isUnread(message.id));
       body.textContent = message.body;
       page.classList.toggle("short", message.body.length <= 12);
       if (message.created_at) page.querySelector("time").textContent = dates.format(new Date(message.created_at));
@@ -140,6 +164,7 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, updateCount, 
       }
     }
     controls();
+    scheduleReading();
   }
   if (compact.addEventListener) compact.addEventListener("change", syncLayout);
   else compact.addListener(syncLayout);
@@ -260,6 +285,7 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, updateCount, 
   async function turn(to) {
     if (busy || to === index || to < -1) return;
     const token = run;
+    clearTimeout(readTimer);
     busy = true;
     note.textContent = "";
     controls();
@@ -270,6 +296,7 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, updateCount, 
         const page = await load(cursor);
         if (run !== token) return;
         if (page.nextBefore === cursor) throw new Error("重复的翻页位置");
+        mailbox.observe(page);
         cards.push(...page.messages);
         cursor = page.nextBefore;
         note.textContent = "";
@@ -295,11 +322,12 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, updateCount, 
       index = to;
       bookmark = Math.max(0, to);
       binding.classList.remove("turning");
+      if (index < 0) updateCover();
       if (!root.closest("[hidden]")) fresh[0].focus({ preventScroll: true });
     } catch {
       if (run === token) note.textContent = "暂时取不到祝福，请再试一次。";
     } finally {
-      if (run === token) { busy = false; syncLayout(); controls(); }
+      if (run === token) { busy = false; syncLayout(); controls(); scheduleReading(); }
     }
   }
 
@@ -331,6 +359,7 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, updateCount, 
   }, {passive:true});
 
   return async function showCover() {
+    clearTimeout(readTimer);
     const token = ++run;
     busy = false;
     index = -1;
@@ -340,14 +369,15 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, updateCount, 
     leaves.replaceChildren(cover());
     note.textContent = "";
     controls();
-    if (Date.now() - fetched < 15000) return;
-    try {
-      const page = await load();
-      if (run !== token || busy || index !== -1) return;
+    function setLetters(page) {
       cards = page.messages.slice();
       cursor = page.nextBefore;
-      updateCount(cards.length, cursor);
-      fetched = Date.now();
+      updateCover();
+    }
+    setLetters(mailbox.current());
+    try {
+      const page = await mailbox.refresh();
+      if (run === token && !busy && index === -1) setLetters(page);
     } catch {
       if (run === token && index === -1) note.textContent = "暂时无法更新，已保留上次的祝福。";
     }

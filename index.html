@@ -11,7 +11,7 @@
   <script>
     // Old shared URLs can skip loading the whole discovery app.
     if (location.hash === "#branch/wish-tree" && location.protocol !== "file:") {
-      location.replace("./wish-tree/");
+      location.replace("./wish-tree/?v=letters1");
     }
     if (location.hash === "#branch/christmas-post-office" && location.protocol !== "file:") {
       // Start the return path before the rest of the site's scripts have loaded.
@@ -3837,7 +3837,7 @@
       const isSaved = saved.includes(branch.slug);
       if (branch.slug === WISH_TREE_BRANCH) {
         return `<main aria-label="心愿圣诞树">
-          <iframe class="wish-tree-frame" src="./wish-tree/" title="心愿圣诞树"
+          <iframe class="wish-tree-frame" src="./wish-tree/?v=letters1" title="心愿圣诞树"
             allow="camera 'self'; fullscreen 'self'" referrerpolicy="no-referrer"></iframe>
         </main>`;
       }
