@@ -1,0 +1,135 @@
+import { api, activityLink, postalAccount, saveAccount, savedTrees } from "./client.js?v=12";
+import { createTreeHref } from "./profile.js?v=5";
+
+async function passwordProof(username, password) {
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
+  // Each normalized account name is unique and immutable within the postal service.
+  const proof = await crypto.subtle.deriveBits({
+    name: "PBKDF2", hash: "SHA-256", iterations: 600000,
+    salt: encoder.encode("branches.dearjenniflora.com/postal/v1/" + username)
+  }, key, 256);
+  return Array.from(new Uint8Array(proof), n => n.toString(16).padStart(2, "0")).join("");
+}
+
+export async function openAccount(app, currentId) {
+  document.title = "我的邮局账号 · 枝间";
+  app.innerHTML = `<section class="wrap surface postal-panel">
+    <p class="eyebrow">✦　圣诞邮局　✦</p><h1>我的邮局账号</h1>
+    <div id="postal-member"></div><p role="status" class="form-status"></p>
+  </section>`;
+  const box = app.querySelector("#postal-member");
+  const status = app.querySelector(".form-status");
+  const session = postalAccount();
+  if (session) {
+    status.textContent = "正在取回你的圣诞树…";
+    try {
+      const user = await api("account", { key: session.token });
+      if (postalAccount()?.token !== session.token) return location.reload();
+      return showAccount(user);
+    } catch (error) {
+      if (error.status !== 401) throw error;
+      status.textContent = error.message;
+    }
+  }
+  box.innerHTML = `<p class="muted">把圣诞树存进账号，换手机也能读到每一封信。<br>不注册也能照常收发祝福。</p>
+    <form id="postal-auth">
+      <label for="postal-user">账号</label>
+      <input id="postal-user" name="username" required autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" placeholder="3–24 位中文、字母、数字或下划线">
+      <label for="postal-password">密码</label>
+      <input id="postal-password" name="password" type="password" required minlength="10" maxlength="128" placeholder="至少 10 位，请单独设置">
+      <div id="postal-repeat">
+        <label for="postal-confirm">确认密码</label>
+        <input type="password" id="postal-confirm" autocomplete="new-password" maxlength="128">
+        <p class="muted">请妥善保存账号和密码，暂不支持找回密码。</p>
+      </div>
+      <button type="submit" class="button"></button>
+      <button type="button" class="plain" id="postal-switch"></button>
+    </form>`;
+  const form = box.querySelector("form");
+  const submit = form.querySelector("[type=submit]");
+  const toggle = form.querySelector("#postal-switch");
+  const repeat = form.querySelector("#postal-confirm");
+  const pass = form.querySelector("#postal-password");
+  let register = Boolean(currentId);
+  function setMode() {
+    submit.textContent = register ? "注册邮局账号" : "登录并找回圣诞树";
+    toggle.textContent = register ? "已有账号？登录" : "还没有账号？注册";
+    pass.autocomplete = register ? "new-password" : "current-password";
+    repeat.required = register;
+    repeat.value = "";
+    form.querySelector("#postal-repeat").hidden = !register;
+  }
+  setMode();
+  toggle.onclick = () => { register = !register; status.textContent = ""; setMode(); };
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (submit.disabled) return;
+    const username = form.elements.username.value.trim().toLowerCase();
+    if (!/^[a-z0-9_\u4e00-\u9fff]{3,24}$/.test(username)) {
+      status.textContent = "账号请用 3–24 位中文、字母、数字或下划线。";
+      return;
+    }
+    if (register && pass.value !== repeat.value) {
+      status.textContent = "两次密码不一致，请再检查一下。";
+      return;
+    }
+    submit.disabled = toggle.disabled = true;
+    status.textContent = register ? "正在注册…" : "正在登录…";
+    try {
+      const proof = await passwordProof(username, pass.value);
+      const user = await api(register ? "account/register" : "account/login", { body: { username, proof } });
+      form.reset();
+      showAccount(user);
+    } catch (error) { status.textContent = error.message; }
+    finally { submit.disabled = toggle.disabled = false; }
+  };
+
+  function showAccount(user) {
+    saveAccount(user);
+    status.textContent = "";
+    box.innerHTML = `<p class="member-name"></p><div class="postal-saved"></div>
+      <button type="button" class="plain" id="postal-logout">退出登录</button>`;
+    box.querySelector(".member-name").textContent = "已登录 · " + user.username;
+    const list = box.querySelector(".postal-saved");
+    const entries = savedTrees().sort(([a], [b]) => Number(b === currentId) - Number(a === currentId));
+    if (!entries.length) {
+      list.innerHTML = `<p class="muted">登录后新建的树会自动存入账号。</p>
+        <a class="button" href="${createTreeHref}">去创建我的圣诞树</a>`;
+    }
+    for (const [id, tree] of entries) {
+      const link = document.createElement("a");
+      link.className = tree.account ? "button" : "plain";
+      link.href = activityLink("owner", id);
+      link.textContent = (tree.name || "我") + "的圣诞树 ↗";
+      list.append(link);
+      if (tree.account) continue;
+      const hint = document.createElement("span");
+      hint.className = "muted";
+      hint.textContent = "这棵树仅保存在本机。存入后无法改绑，请确认账号。";
+      const bind = document.createElement("button");
+      bind.className = "button";
+      bind.textContent = "将这棵树存入账号";
+      bind.onclick = async () => {
+        bind.disabled = true;
+        try {
+          const updated = await api("account/bind", { key: user.token, body: { id, ownerKey: tree.key } });
+          if (postalAccount()?.token !== user.token) return location.reload();
+          showAccount(updated);
+          status.textContent = "已存入账号，以后登录就能找到这棵树。";
+        } catch (error) { status.textContent = error.message; bind.disabled = false; }
+      };
+      list.append(hint, bind);
+    }
+    if (user.trees.length) list.insertAdjacentHTML("beforeend", "<span class='muted'>已存入账号的树，换设备登录后也能打开。</span>");
+    box.querySelector("#postal-logout").onclick = async event => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      try {
+        await api("account/logout", { key: user.token, body: {} });
+        if (postalAccount()?.token === user.token) saveAccount(null);
+        location.replace("./?account=1");
+      } catch (error) { status.textContent = error.message; button.disabled = false; }
+    };
+  }
+}

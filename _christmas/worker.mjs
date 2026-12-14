@@ -1,5 +1,7 @@
 import { avatarSize, isEmoji, jpegPrefix, maxAvatarLength } from "../christmas/avatar-format.js";
 
+import { albumPage, sampleAlbum } from "./album.mjs";
+
 const PREFIX = "/christmas-api/";
 const UUID = /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/;
 const SECRET = /^[\da-f]{64}$/;
@@ -53,6 +55,10 @@ async function route(request, env) {
   const { method } = request;
   const ip = request.headers.get("CF-Connecting-IP") || "local";
 
+  if (parts[0] === "account" && parts.length <= 2) {
+    await limit(method === "GET" ? env.VISITS : env.WRITES, ip);
+    return accountRequest(request, env, parts[1]);
+  }
   if (method === "POST" && parts.length === 1 && parts[0] === "visits") {
     await limit(env.VISITS, ip);
     const { visitorId, event = "page" } = await readBody(request, 512);
@@ -78,7 +84,8 @@ async function route(request, env) {
   }
   if (method === "POST" && parts.length === 1 && parts[0] === "trees") {
     await limit(env.WRITES, ip);
-    return createTree(env.DB, await readBody(request, maxAvatarLength + 8192));
+    const user = bearer(request) ? await sessionUser(env.DB, request) : null;
+    return createTree(env.DB, await readBody(request, maxAvatarLength + 8192), user);
   }
   if (method === "GET" && parts.length === 2 && parts[0] === "admin" &&
       ["stats", "stats.csv", "trees", "messages"].includes(parts[1])) {
@@ -136,11 +143,23 @@ async function route(request, env) {
     if (!file) fail(404, "照片不存在或已删除。");
     return new Response(file.body, { headers: { "Content-Type": "image/jpeg" } });
   }
+  if (method === "GET" && (action === "album" || action === "album-status")) {
+    const tree = await getOwnedTree(env.DB, id, bearer(request));
+    const unlocked = Boolean(await env.DB.prepare("SELECT 1 FROM album_purchases WHERE tree_id = ?")
+      .bind(id).first());
+    if (action === "album-status") {
+      return json({ unlocked, sample: sampleAlbum(), checkout: env.ALBUM_CHECKOUT || null });
+    }
+    if (!unlocked) fail(403, "这棵树尚未解锁祝福册导出。");
+    const cursor = Number(url.searchParams.get("before") ?? Number.MAX_SAFE_INTEGER);
+    if (!Number.isSafeInteger(cursor) || cursor < 1) fail(400, "翻页标识无效。");
+    return json(await albumPage(env, tree.name, id, cursor, fail));
+  }
   if (method === "GET" && action === "owner") {
     const tree = await getOwnedTree(env.DB, id, bearer(request));
     const page = await getMessages(env.DB, id, url.searchParams.get("before"));
     return json({ name: tree.name, ...(tree.avatar ? { avatar: tree.avatar } : {}),
-      paid: tree.paid === 1, published: tree.published === 1, ...page });
+      viaAccount: Boolean(tree.viaAccount), paid: tree.paid === 1, published: tree.published === 1, ...page });
   }
   if (method === "POST" && action === "profile") {
     await limit(env.WRITES, ip);
@@ -274,7 +293,73 @@ function avatarFields(value) {
   fail(400, "请选择一个 emoji 或重新上传图片。");
 }
 
-async function createTree(db, input) {
+async function sessionUser(db, request) {
+  const token = bearer(request);
+  const row = SECRET.test(token) && await db.prepare(
+    "SELECT username FROM postal_sessions WHERE token_hash = ? AND expires > unixepoch()"
+  ).bind(await hash(token)).first();
+  if (!row) fail(401, "登录已过期，请重新登录。");
+  return row.username;
+}
+
+async function bindTree(db, id, ownerKey, username) {
+  if (typeof ownerKey !== "string" || !SECRET.test(ownerKey)) fail(403, "请先打开私人管理链接。");
+  // Only the original owner key can bind. Never transfer an existing binding.
+  await db.prepare(`
+    INSERT INTO postal_trees(tree_id, username)
+    SELECT id, ? FROM trees WHERE id = ? AND owner_hash = ?
+    ON CONFLICT(tree_id) DO NOTHING
+  `).bind(username, id, await hash(ownerKey)).run();
+  const linked = await db.prepare("SELECT 1 FROM postal_trees WHERE tree_id = ? AND username = ?")
+    .bind(id, username).first();
+  if (!linked) fail(409, "无法保存，请检查私人管理链接或确认是否已存入其他账号。");
+}
+
+async function accountRequest(request, env, action) {
+  const db = env.DB;
+  const post = request.method === "POST";
+  let token = bearer(request), username;
+  if (post && action === "logout") {
+    await db.prepare("DELETE FROM postal_sessions WHERE token_hash = ?").bind(await hash(token)).run();
+    return json({ signedOut: true });
+  }
+  if (post && (action === "register" || action === "login")) {
+    const input = await readBody(request);
+    username = clean(input.username, 24, "账号").toLowerCase();
+    if (!/^[a-z0-9_\u4e00-\u9fff]{3,24}$/.test(username) ||
+        typeof input.proof !== "string" || !SECRET.test(input.proof)) fail(400, "请检查账号和密码。");
+    await limit(env.WRITES, "postal:" + await hash(username));
+    // Domain-separated PBKDF2 proof from the client. Only its hash is stored.
+    const verifier = await hash(input.proof);
+    if (action === "register") {
+      const created = await db.prepare("INSERT INTO postal_accounts(username, proof_hash) VALUES (?, ?) ON CONFLICT DO NOTHING")
+        .bind(username, verifier).run();
+      if (!created.meta.changes) fail(409, "这个账号已注册，请登录或换一个账号。");
+    } else {
+      const row = await db.prepare("SELECT proof_hash FROM postal_accounts WHERE username = ?").bind(username).first();
+      if (!await equalSecret(verifier, row?.proof_hash)) fail(401, "账号或密码不正确。");
+    }
+    token = crypto.randomUUID().replaceAll("-", "") + crypto.randomUUID().replaceAll("-", "");
+    await db.batch([
+      db.prepare("DELETE FROM postal_sessions WHERE expires <= unixepoch()"),
+      db.prepare("INSERT INTO postal_sessions(token_hash, username, expires) VALUES (?, ?, unixepoch() + 2592000)")
+        .bind(await hash(token), username)
+    ]);
+  } else if ((!action && request.method === "GET") || (post && action === "bind")) {
+    username = await sessionUser(db, request);
+    if (post) {
+      const input = await readBody(request);
+      await bindTree(db, requireId(input.id), input.ownerKey, username);
+    }
+  } else fail(404, "找不到这个页面。");
+  const { results: trees } = await db.prepare(`
+    SELECT t.id, t.name FROM postal_trees p JOIN trees t ON p.tree_id = t.id
+    WHERE p.username = ? ORDER BY t.created_at
+  `).bind(username).all();
+  return json({ username, token, trees });
+}
+
+async function createTree(db, input, user) {
   const id = requireId(input.id);
   const visitorId = requireId(input.visitorId);
   if (typeof input.ownerKey !== "string" || !SECRET.test(input.ownerKey)) {
@@ -289,6 +374,7 @@ async function createTree(db, input) {
     ON CONFLICT(id) DO NOTHING
   `).bind(id, ownerHash, visitorId, name, greeting, avatar, custom).run();
   if (!result.meta.changes) await getOwnedTree(db, id, input.ownerKey);
+  if (user) await bindTree(db, id, input.ownerKey, user);
   return json({ id }, result.meta.changes ? 201 : 200);
 }
 
@@ -305,7 +391,15 @@ async function getTree(db, id) {
 async function getOwnedTree(db, id, key) {
   if (!SECRET.test(key)) fail(403, "请打开这棵树的私人管理链接。");
   const tree = await getTree(db, id);
-  if (await hash(key) !== tree.owner_hash) fail(403, "请打开这棵树的私人管理链接。");
+  const digest = await hash(key);
+  if (digest !== tree.owner_hash) {
+    const linked = await db.prepare(`
+      SELECT 1 FROM postal_sessions s JOIN postal_trees p ON s.username = p.username
+      WHERE s.token_hash = ? AND s.expires > unixepoch() AND p.tree_id = ?
+    `).bind(digest, id).first();
+    if (!linked) fail(403, "请重新登录或打开这棵树的私人管理链接。");
+    tree.viaAccount = true;
+  }
   return tree;
 }
 
@@ -425,6 +519,8 @@ async function getStats(db, csv, start) {
       UNION ALL SELECT date(created_at, '+8 hours'), 0, 0, 1, 0, visitor_id, NULL, NULL, NULL, NULL, NULL, 0 FROM messages
       UNION ALL SELECT date(settled_at, '+8 hours'), 0, 0, 0, amount_fen, visitor_id, visitor_id, NULL, NULL, NULL, NULL, 0
         FROM payments JOIN trees ON tree_id = trees.id
+      UNION ALL SELECT date(settled_at, '+8 hours'), 0, 0, 0, amount_fen, visitor_id, visitor_id, NULL, NULL, NULL, NULL, 0
+        FROM album_purchases JOIN trees ON tree_id = trees.id
       UNION ALL SELECT day, 0, 0, 0, 0, NULL, NULL, a.visitor_id,
         CASE WHEN guest THEN a.visitor_id END,
         CASE WHEN guest AND EXISTS (

@@ -1,7 +1,7 @@
 import { photoPicker, privatePhotoViewer } from "./photos.js?v=3";
 import { lightTree, notice } from "./feedback.js?v=2";
 import { activityLink, api, countVisit, keyPattern, ownTrees, randomUuid, remember,
-  latestOwnerLink, savedTrees, takePlantingReceipt, uuid, visitorId } from "./client.js?v=11";
+  latestOwnerLink, postalAccount, savedTrees, takePlantingReceipt, uuid, visitorId } from "./client.js?v=12";
 import { createTreeHref, showAvatar, treeTitle } from "./profile.js?v=5";
 import { treeStyles } from "./poster-config.js?v=4";
 
@@ -487,7 +487,7 @@ async function owner(id) {
   }
   $(".postal-create-footer").hidden = true;
   countVisit();
-  if (remember(id, { key, name: tree.name, avatar: tree.avatar }) && location.hash) {
+  if (remember(id, { key, viaAccount: tree.viaAccount, name: tree.name, avatar: tree.avatar }) && location.hash) {
     history.replaceState(null, "", location.pathname + location.search);
   }
   const gestureOffer = `<a class="gesture-offer" href="../wish-tree/?v=letters1" target="_top" rel="noreferrer">
@@ -512,6 +512,7 @@ async function owner(id) {
         ${gestureOffer}
       </div>
       <nav class="owner-links" aria-label="我的圣诞树">
+        <a class="plain postal-account" href="./?account=1&tree=${id}">${postalAccount() ? "我的账号" : "注册 / 登录"}</a>
         <button type="button" class="plain" data-open="tree-settings">管理圣诞树</button>
         <a class="postal-credit" href="https://afdian.com/a/dearjenniflora" target="_blank" rel="noopener noreferrer" aria-label="在爱发电查看圣诞邮局作者 dearjenniflora 的主页（新窗口打开）"><span>作者 dearjenniflora</span>爱发电 <span aria-hidden="true">↗</span></a>
       </nav>
@@ -534,6 +535,7 @@ async function owner(id) {
     </section>
     <section class="wrap owner-page" id="tree-inbox" data-view hidden>
       <div class="view-bar">
+        <button type="button" class="plain album-open" data-open="tree-album" aria-label="导出全部祝福">↓ 导出</button>
         <h2>收到的祝福</h2>
         <button type="button" class="plain" id="close-book" hidden>合上书</button>
       </div>
@@ -546,7 +548,15 @@ async function owner(id) {
         <button id="delete-photo" type="button" class="plain" hidden>删除照片</button>
       </dialog>
     </section>
+    <section class="wrap owner-page surface postal-panel" id="tree-album" data-view hidden>
+      <h2>圣诞祝福册</h2>
+    </section>
     <section class="wrap owner-page" id="tree-settings" data-view hidden>
+      <section class="surface link-panel account-options">
+        <h2>保存我的祝福</h2>
+        <a class="button secondary" href="./?account=1&tree=${id}">${tree.viaAccount ? "已存入账号 · 管理账号" : postalAccount() ? "存入我的邮局账号" : "注册 / 登录 · 换设备找回圣诞树"}</a>
+        <button class="button" data-open="tree-album">一键导出全部祝福</button>
+      </section>
       <section class="surface link-panel">
         <h2>保存私人管理链接</h2>
         <label for="owner-link">换设备时用它查看祝福，请勿分享给他人。</label>
@@ -595,7 +605,7 @@ async function owner(id) {
     await api("trees/" + id + "/profile", { key, body: profile });
     Object.assign(tree, profile);
     notice("名字和头像已同步到留言页");
-    remember(id, { key, ...profile });
+    remember(id, { key, viaAccount: tree.viaAccount, ...profile });
     setText("#tree-heading", treeTitle(tree));
     document.title = treeTitle(tree) + " · 枝间";
     showAvatar($("#tree-avatar"), tree.avatar, tree.name);
@@ -666,6 +676,14 @@ async function owner(id) {
     }
     showCover();
   }
+  async function openAlbum() {
+    try {
+      const { showAlbum } = await import("./album.js?v=1");
+      await showAlbum($("#tree-album"), id, key);
+    } catch {
+      notice("样册暂时打不开，请稍后再试。");
+    }
+  }
   function showView(id) {
     notice("");
     for (const panel of app.querySelectorAll("[data-view]")) panel.hidden = panel.id !== id;
@@ -675,6 +693,7 @@ async function owner(id) {
     window.scrollTo(0, 0);
     if (id === "poster-editor") openPoster();
     if (id === "tree-inbox") openBook();
+    if (id === "tree-album") openAlbum();
     if (id === "tree-home") mailbox.checkHome();
   }
   backWithinView = () => {
@@ -694,7 +713,16 @@ async function owner(id) {
   }
   window.addEventListener("popstate", event => showView(event.state?.treeView || "tree-home"));
   if (history.state?.treeView) showView(history.state.treeView);
-  setupOwnerLink(activityLink("owner", id, key));
+  if (tree.viaAccount) $("#owner-link").closest("section").hidden = true;
+  else setupOwnerLink(activityLink("owner", id, key));
+  const checkAccess = () => {
+    if (ownTrees()[id]?.key !== key && !location.hash) {
+      app.replaceChildren();
+      location.replace(ownTrees()[id] ? activityLink("owner", id) : "./?account=1");
+    }
+  };
+  window.addEventListener("pageshow", event => { if (event.persisted) checkAccess(); });
+  window.addEventListener("storage", event => { if (event.key === "branches.christmas.trees") checkAccess(); });
   if (!navigator.connection?.saveData) {
     const warmBook = () => {
       prepareBook().catch(() => {});
@@ -765,6 +793,11 @@ async function lights(id) {
 }
 
 async function start() {
+  if (params.has("account")) {
+    const { openAccount } = await import("./account.js?v=1");
+    const current = params.get("tree");
+    return openAccount(app, uuid.test(current) ? current : null);
+  }
   if (params.has("admin")) {
     return location.replace("./admin/");
   }
@@ -780,6 +813,7 @@ async function start() {
 }
 
 function refreshTreeLinks() {
+  if (params.has("account")) return location.reload();
   if (params.has("admin") || $("#tree-home")) return;
   if ($("#message-form") && keyPattern.test(ownTrees()[params.get("t")]?.key)) {
     location.reload();
@@ -799,7 +833,7 @@ window.addEventListener("hashchange", () => {
 start().catch(error => {
   render(`<section class="wrap surface error"><h1>暂时打不开这页</h1>
     <p class="muted"></p><button type="button" class="button" id="retry">重试</button>
-    <a class="plain" href="./">返回圣诞邮局</a></section>`);
+    <a class="plain" href="./?account=1">注册 / 登录</a>　<a class="plain" href="./">返回圣诞邮局</a></section>`);
   setText(".error p", error.message);
   $("#retry").addEventListener("click", () => location.reload());
 });

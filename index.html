@@ -28,7 +28,7 @@
       for (const path of ["profile.js?v=5", "poster-config.js?v=4", "avatar-format.js", "feedback.js?v=2", "sky.js?v=4"]) {
         warm("modulepreload", "./christmas/" + path);
       }
-      import("./christmas/client.js?v=11").then(client => {
+      import("./christmas/client.js?v=12").then(client => {
         if (location.hash !== "#branch/christmas-post-office" || document.querySelector("#christmasCheck")) return;
         const existing = client.latestOwnerLink();
         if (existing) {
@@ -1017,6 +1017,12 @@
     .use-actions .btn {
       width: 100%;
     }
+
+    #postal-actions { grid-template-columns: 1fr 1fr; align-items: center; }
+    #postal-actions .btn-primary { grid-column: 1 / -1; }
+    #postal-actions .btn-secondary { padding-inline: 8px; justify-self: end; }
+    #postalAccount { display: inline-flex; align-items: center; min-height: 38px; font-size: 14px; color: var(--postal-gold); }
+    #postalAccount::before { content: "·"; padding-inline: 4px 12px; color: var(--postal-brass); }
 
     .detail-section {
       border-top: 1px solid var(--line);
@@ -3903,7 +3909,7 @@
 
                   ${isChristmasFile ? `<p>当前是本地预览。打开线上圣诞邮局就能种树并生成分享链接。</p>` : isChristmas ? `<div data-tree-customization></div>` : branchForm(branch)}
 
-                  <div class="use-actions">
+                  <div class="use-actions"${isChristmas && !isChristmasFile ? ' id="postal-actions"' : ""}>
 
                     ${isChristmasFile ? `<a class="btn btn-primary tactile" href="${CHRISTMAS_LIVE_URL}">打开线上圣诞邮局 <span aria-hidden="true">↗</span></a>` : `<button
                       type="submit"
@@ -3921,6 +3927,7 @@
                       ${isSaved ? "已收藏 ✓" : "收藏"}
                     </button>
 
+                    ${isChristmas && !isChristmasFile ? `<a id="postalAccount" href="./christmas/?account=1">注册 / 登录</a>` : ""}
                   </div>
 
                   ${isChristmas && !isChristmasFile ? `<p id="christmasStatus" class="christmas-status" role="status"></p>` : ""}
@@ -3975,7 +3982,7 @@
     }
 
     function loadChristmasClient() {
-      return import("./christmas/client.js?v=11");
+      return import("./christmas/client.js?v=12");
     }
 
     async function openChristmasBranch(check, countVisit) {
@@ -3991,6 +3998,8 @@
         const { mountTreeCustomization } = await import("./christmas/profile.js?v=5");
         if (!check.isConnected) return;
         mountTreeCustomization(app.querySelector("#branchForm"));
+        app.querySelector("#postalAccount").textContent = client.postalAccount()
+          ? "我的账号 · 自动保存" : "注册 / 登录";
         check.hidden = true;
         app.querySelector(".use-panel").hidden = false;
         app.querySelector(".postal-create-footer").hidden = false;
@@ -4035,6 +4044,7 @@
         button.dataset.step = "2";
         location.replace(ownerLink);
       } catch (error) {
+        if (error.status === 401) form.querySelector("#postalAccount").textContent = "注册 / 登录";
         status.textContent = error instanceof TypeError
           ? "暂时无法打开圣诞邮局，请稍后重试。"
           : error.message;

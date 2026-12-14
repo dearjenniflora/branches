@@ -28,10 +28,32 @@ export function ownTrees() {
   try { return JSON.parse(saved("trees")) || {}; } catch { return {}; }
 }
 
+export function postalAccount() {
+  try {
+    const user = JSON.parse(saved("account"));
+    return keyPattern.test(user?.token) ? user : null;
+  } catch { return null; }
+}
+
+// Keep tree entries compatible with the wish tree, which also reads this store.
+// Only replace guest credentials after the server has confirmed the binding.
+export function saveAccount(user) {
+  const trees = ownTrees();
+  for (const [id, tree] of Object.entries(trees)) if (tree.account) delete trees[id];
+  for (const { id, name } of user?.trees || []) {
+    trees[id] = { name, key: user.token, account: true };
+  }
+  if (!keep("account", JSON.stringify(user ? { token: user.token, username: user.username } : null)) ||
+      !keep("trees", JSON.stringify(trees))) throw new Error("无法保存登录，请允许浏览器使用本地存储。");
+}
+
 export function remember(id, data) {
   const trees = ownTrees();
   // Only the title needs a marker here. Keep photos out of the local key store.
-  trees[id] = { ...trees[id], ...data, avatar: data.avatar ? true : undefined };
+  if (data.viaAccount && data.key !== postalAccount()?.token) return false;
+  if (trees[id]?.account && !data.viaAccount) return true;
+  trees[id] = { name: data.name, key: data.key, account: data.viaAccount || undefined,
+    avatar: data.avatar ? true : undefined };
   return keep("trees", JSON.stringify(trees));
 }
 
@@ -90,6 +112,8 @@ export async function api(path, { body, key, csv, photo } = {}) {
   if (!response.ok || !result) {
     const error = new Error(result?.error || "邮局暂时忙，请稍后再试。");
     error.status = response.status;
+    if ((response.status === 401 || (response.status === 403 && path.split("/")[2]?.startsWith("owner"))) &&
+        key && key === postalAccount()?.token) saveAccount(null);
     throw error;
   }
   return result;
@@ -129,15 +153,16 @@ export async function createTree(data) {
   }
   try { sessionStorage.setItem(storage + "pending-tree", JSON.stringify(pendingTree)); } catch {}
   const payload = pendingTree.payload;
-  await api("trees", { body: payload });
+  const user = postalAccount();
+  await api("trees", { body: payload, key: user?.token });
   const { id, ownerKey } = payload;
-  remember(id, { name: payload.name, avatar: payload.avatar, key: ownerKey });
+  remember(id, { name: payload.name, avatar: payload.avatar, key: user?.token || ownerKey, viaAccount: !!user });
   pendingTree = undefined;
   try {
     sessionStorage.removeItem(storage + "pending-tree");
     sessionStorage.setItem(storage + "planted", id);
   } catch {}
-  return activityLink("owner", id, ownerKey);
+  return activityLink("owner", id, user ? undefined : ownerKey);
 }
 
 export function takePlantingReceipt(id) {

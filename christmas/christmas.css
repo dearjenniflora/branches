@@ -746,3 +746,31 @@ body { padding-bottom: calc(52px + env(safe-area-inset-bottom, 0px)); }
   }
   .book-paper footer i { transition: color .46s ease, box-shadow .46s ease; }
 }
+
+/* Optional account and offline keepsake, scoped to the post office. */
+.owner-links { align-items: center; flex-wrap: wrap; }
+.owner-links .postal-account { display: inline-flex; align-items: center; font-size: .89rem; text-decoration: none; }
+@media(max-width: 560px) { .owner-links .postal-credit span:first-child { display: none; } }
+.album-open { justify-self: start; }
+.account-options { display: grid; gap: 12px; margin-bottom: 14px; }
+.account-options h2 { margin: 0; }
+.postal-panel {
+  max-width: 430px; margin-block: clamp(12px, 3vh, 34px) 20px;
+  padding: clamp(16px, 4vw, 30px); text-align: center; overflow-wrap: anywhere;
+  background: linear-gradient(165deg, #19314bef, #0e1b33ee);
+  border-color: #dfba7560; box-shadow: 0 10px 50px #01081c55;
+}
+.postal-panel h1, .postal-panel h2 { font-size: 1.45rem; letter-spacing: .08em; }
+.postal-panel .eyebrow { margin-bottom: 8px; }
+.postal-panel .muted, .album-caption { font-size: .85rem; line-height: 1.6; margin: 10px 0 14px; }
+#postal-auth { text-align: left; }
+#postal-auth input { margin-block: 4px 12px; }
+#postal-auth label { margin: 0; }
+.postal-panel .button, #postal-auth button, #postal-logout { width: 100%; }
+.postal-panel .plain { font-size: .9rem; text-decoration: none; }
+.postal-saved { display: grid; gap: 8px; }
+.postal-saved .muted { margin: 2px; }
+#tree-album iframe { display: block; width: 100%; height: clamp(205px, 43dvh, 440px); border: 1px solid #dfba7560; border-radius: 7px; }
+.album-caption { color: var(--postal-brass); margin: 6px 0; font-size: .77rem; }
+.album-action p { margin: 8px auto; font-size: .89rem; }
+.album-action .button:disabled { cursor: default; opacity: .8; }
