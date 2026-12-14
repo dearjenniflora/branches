@@ -74,8 +74,6 @@ form .check { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 15px
 .letter div { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: space-between; }
 .letter span, .letter time { color: var(--muted); font-size: .84rem; }
 .premium { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; align-items: center; padding: clamp(20px, 4vw, 38px); }
-#premium-entry { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 10px; text-decoration: none; }
-#premium-entry:hover .button, #premium-entry:focus-visible .button { background: #f5d59a; }
 #lights-link { display: inline-block; margin-left: 8px; }
 .error { margin-top: 58px; padding: 26px; }
 .error h1 { font-size: 2.1rem; }

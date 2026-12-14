@@ -26,12 +26,6 @@ $(".postal-back").addEventListener("click", event => {
 });
 
 const gesturePrice = "¥1.99";
-const sample = [
-  { author: "未晚", body: "希望你今年积攒的勇气，明年都能用在喜欢的事上。" },
-  { author: "Jamie", body: "谢谢你听我说了这么多心事。下次见面，还是去那家咖啡店吧。" },
-  { author: "匿名的朋友", body: "冷的时候记得戴围巾。圣诞快乐，天天快乐。" },
-  { author: "小竹", body: "好久不见，等第一场雪的时候一起吃火锅。" }
-];
 
 function render(html, title = "圣诞邮局") {
   document.title = title + " · 枝间";
@@ -477,20 +471,13 @@ async function owner(id) {
       <details class="surface link-panel" id="other-trees" hidden>
         <summary>切换我的圣诞树</summary>
       </details>
-      <section class="surface premium">
+      <section class="surface premium" id="publish-tools" hidden>
         <div><p class="eyebrow">灯树纪念页</p><h2>把留言点成灯。</h2></div>
-        <div class="premium-info">
-          <a id="premium-entry" target="_top" href="../?branch=wish-tree#branch/wish-tree" rel="noreferrer">
-            <span class="muted" id="premium-status"></span>
-            <span class="button">体验心愿圣诞树 ↗</span>
-          </a>
-          <a class="plain" href="?preview=1">看看灯树示例 ↗</a>
-          <div id="publish-tools" hidden>
-            <p class="muted">公开页面仅展示已同意分享的留言。</p>
-            <button type="button" class="button" id="publish"></button>
-            <a id="lights-link" hidden>打开公开灯树 ↗</a>
-            <p id="publish-status" role="status"></p>
-          </div>
+        <div>
+          <p class="muted">公开页面仅展示已同意分享的留言。</p>
+          <button type="button" class="button" id="publish"></button>
+          <a id="lights-link" hidden>打开公开灯树 ↗</a>
+          <p id="publish-status" role="status"></p>
         </div>
       </section>
     </section>
@@ -627,7 +614,6 @@ async function owner(id) {
     if (window.requestIdleCallback) window.requestIdleCallback(warmBook);
     else setTimeout(warmBook, 600);
   }
-  setText("#premium-status", tree.paid ? "灯树已经解锁。" : gesturePrice + " · 心愿圣诞树 · 兑换解锁");
   if (!tree.paid) return;
   const publish = $("#publish");
   const link = $("#lights-link");
@@ -651,11 +637,11 @@ async function owner(id) {
 
 async function lights(id) {
   const load = before => api("trees/" + id + "/lights" + (before ? "?before=" + before : ""));
-  const page = id ? await load() : { messages: sample };
+  const page = await load();
   render(`
     <section class="wrap hero guest lights-hero">
       <div class="hero-copy">
-        <p class="eyebrow" id="lights-label"></p>
+        <p class="eyebrow">灯树纪念页</p>
         <h1 id="tree-heading"></h1>
         <p class="intro">点亮一颗挂饰，读一张圣诞卡。</p>
         <div id="featured-message" class="letter" tabindex="-1" hidden>
@@ -671,8 +657,7 @@ async function lights(id) {
       <button type="button" class="plain" id="more" hidden>加载更多祝福</button>
       <p id="page-status" role="status"></p>
     </section>
-  `, page.name || "灯树示例");
-  setText("#lights-label", id ? "灯树纪念页" : "灯树示例");
+  `, page.name || "灯树纪念页");
   setText("#tree-heading", page.name || "你收到的每一句祝福。");
   $("#empty").hidden = page.messages.length > 0;
   artwork($(".art-slot"), page.messages);
@@ -771,7 +756,6 @@ async function start() {
     return admin();
   }
   if (!params.has("owner") && !params.has("t")) updateTreeLinks();
-  if (params.has("preview")) return lights();
   for (const [mode, view] of [["owner", owner], ["t", guest], ["lights", lights]]) {
     if (!params.has(mode)) continue;
     const id = params.get(mode);
