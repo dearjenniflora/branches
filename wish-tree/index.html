@@ -3,96 +3,53 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#060c1b">
+<meta name="theme-color" content="#030713">
 <meta name="referrer" content="no-referrer">
 <title>心愿圣诞树 · 枝间</title>
 <style>
-*{box-sizing:border-box} [hidden]{display:none!important}
-:root{color-scheme:dark;--warm:#ffe4af;--muted:#bbc5d2}
-body{background:radial-gradient(ellipse at 25% 50%,#12343d,transparent 52%),radial-gradient(ellipse at 85% 5%,#142645,transparent 55%),#040817;color:#fff9ed;margin:0;font:15px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
-a,button,input,summary{font:inherit}a{color:inherit;text-decoration:none}button,summary{cursor:pointer}
-button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid var(--warm);outline-offset:5px}
-#stars{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:-1}
-#stars i{position:absolute;background:#fff7c8;border-radius:50%;box-shadow:0 0 8px #ffcf92}
-nav{position:absolute;top:max(22px,env(safe-area-inset-top));left:5vw;display:flex;align-items:center;gap:16px;color:var(--warm)}
-nav a:first-child{font:600 21px "Songti SC",serif;letter-spacing:3px}
-nav a+a{border-left:1px solid #ffffff36;padding-left:16px;font-size:13px;line-height:1.3}
-main{display:grid;align-items:center;justify-content:center;grid-template-columns:min(38vw,35svh,372px) min(43vw,408px);gap:clamp(40px,8vw,126px);min-height:100svh;padding:80px 20px 54px}
-.preview{position:relative;display:grid;align-items:center;justify-content:center;overflow:hidden;isolation:isolate;background:#050916;border:1px solid #ffe4af59;border-radius:26px;box-shadow:0 32px 100px #0008,0 0 68px #ffd79211;aspect-ratio:496/988}
-video{display:block;width:100%;height:100%;object-fit:contain;min-width:0;min-height:0;position:absolute;inset:0}
-#play{position:absolute;inset:0;display:grid;align-items:end;justify-content:center;border:0;background:linear-gradient(transparent 73%,#040814 96%);padding:0 0 10%;color:var(--warm)}
-#play span{border:1px solid #ffe4af60;border-radius:24px;background:#060a18e6;padding:8px 21px;font-size:14px}
-#play:focus-visible{outline-offset:-5px}
-#play:hover span{background:#2a2430}
-.eyebrow{display:flex;align-items:center;gap:12px;font:13px Georgia,serif;color:#eac78e;letter-spacing:.25em}
-.eyebrow:after{content:'';height:1px;width:68px;background:linear-gradient(90deg,#eac78e99,transparent)}
-h1{font:500 clamp(36px,4vw,57px)/1.3 "Songti SC",STSong,serif;color:#ffe6b7;letter-spacing:.07em;margin:18px 0}
-p{margin:0;color:var(--muted)}
-.copy{font-size:16px;line-height:2;letter-spacing:.05em}
-.features{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0 32px}
-.features span{border:1px solid #fff1cc29;border-radius:8px;font-size:13px;padding:5px 12px;color:#f1e5cc;background:#ffffff06}
-#buy{display:flex;align-items:center;justify-content:center;background:linear-gradient(110deg,#ffedc7,#eab875);color:#39240e;font-weight:600;min-height:52px;border-radius:32px;border:0;gap:14px;text-align:center}
-#buy strong{font-size:22px;font-family:Georgia,serif}
-#notice,#status{font-size:13px;margin-top:10px}
-#status{color:var(--warm)}#status:empty{display:none}
-@media(max-width:720px){
- nav{left:6vw;top:max(15px,env(safe-area-inset-top))}
- main{display:flex;flex-direction:column;gap:19px;padding:62px 6vw max(32px,env(safe-area-inset-bottom));justify-content:center}
- .preview{width:min(100%,408px);height:clamp(235px,39svh,410px);border-radius:18px}
- .preview:before{content:'';position:absolute;inset:-20px;background:center 65%/cover url('poster.jpg');filter:blur(18px);opacity:.42}
- video{mask-image:linear-gradient(90deg,transparent,#000 30%,#000 70%,transparent)}
- video[controls]{mask-image:none;background:#050916}
- #play{background:linear-gradient(transparent 70%,#050916 98%);padding-bottom:3.7%}
- #play span{padding:6px 17px;font-size:13px}
- article{width:min(100%,408px);text-align:center}
- .eyebrow{display:none}h1{margin:0 0 6px;font-size:34px}
- .copy{font-size:14px;line-height:1.8}
- .features{margin:13px 0 18px;justify-content:center;gap:6px}
- .features span{font-size:12px;padding:3px 9px}
- #buy{min-height:48px}
-
-}
-
-#buy:not([href]){background:#ffdd9d12;color:var(--warm);border:1px solid #ffdc9f54}
-form{margin-top:20px;display:flex;gap:8px}
-input,form button{border-radius:14px;padding:12px;border:1px solid #f7d59560;min-width:0}
-input{flex:1;font-size:16px;color:#fff;background:#03081591}
-input::placeholder{font-size:14px;color:#bcc3cf}
-form button{color:var(--warm);font-weight:500;background:#f7d59518;padding-inline:18px}
-form button:disabled{opacity:.62}form button:hover{background:#f7d59529}
-#buy[href]:hover{filter:brightness(1.08)}
-#gift-state{position:fixed;inset:0;display:grid;align-content:center;justify-items:center;gap:16px;padding:30px;text-align:center}
-#gift-message{font-size:18px;color:var(--warm);font-family:"Songti SC",serif}
-#retry{padding:8px 16px;border-radius:40px;border:1px solid #ffe4af60;background:#ffe4af12;color:var(--warm)}
+body{margin:0;background:radial-gradient(ellipse at center,#112638,#030713 72%);color:#ffe4af;text-align:center;font:16px/1.7 "Songti SC",serif}
+main{display:grid;place-content:center;min-height:100vh;min-height:100dvh;padding:0 8vw}
+main::before{content:"✦";font-size:38px;text-shadow:0 0 20px #ffd49199}
+@media(prefers-reduced-motion:no-preference){main::before{animation:spin 3s ease-in-out infinite}@keyframes spin{to{transform:rotate(180deg)}}}
+button{cursor:pointer;font:inherit;color:inherit;padding:8px 16px;border-radius:40px;border:1px solid #ffe4af60;background:#ffe4af12}
+a{margin-top:18px;color:#f7ead5;font-size:14px}
 </style></head>
 <body>
-<script>if(new URLSearchParams(location.search).has("gift")) document.body.classList.add("gift");</script>
-<style>.gift main,.gift nav{display:none}</style>
-<div id="stars" aria-hidden="true"></div>
-<nav><a href="../#branches" target="_top">枝间</a><a href="../?branch=christmas-flow#branch/christmas-post-office" target="_top">圣诞邮局</a></nav>
-<main>
-  <div class="preview">
-    <video id="demo" playsinline preload="none" poster="poster.jpg" src="demo.mp4" aria-label="星光散开再聚成圣诞树的效果演示"></video>
-    <button id="play"><span>▶　播放演示</span></button>
-  </div>
-  <article>
-    <div class="eyebrow">✦　CHRISTMAS WISH</div>
-    <h1>心愿圣诞树</h1>
-    <p class="copy">张开手，星光散落。握起拳，圣诞树亮起。<br>挂上你的照片，写一句只属于你们的祝福。</p>
-    <div class="features"><span>手势互动</span><span>照片与祝福</span><span>分享贺卡链接</span></div>
-
-    <a id="buy" target="_blank" rel="noopener noreferrer"><strong>¥1.99</strong><span id="label">正在查询…</span></a>
-    <form id="redeem">
-      <input id="code" type="text" autocomplete="off" autocorrect="off" spellcheck="false" required maxlength="512" placeholder="粘贴兑换码或整条回复" aria-label="兑换码或爱发电回复">
-      <button disabled>兑换进入</button>
-    </form>
-    <p id="status" role="status"></p>
-    <p id="notice">每个码绑定一个浏览器。请在常用浏览器中兑换，避免使用无痕模式或清除网站数据。手势互动需开启摄像头。</p>
-  </article>
-</main>
-<section id="gift-state" role="status" hidden>
+<main role="status">
   <p id="gift-message">正在点亮你的心愿圣诞树…</p>
   <button type="button" id="retry" hidden>重新打开</button>
-</section>
-<script type="module" src="gate.js?v=2"></script>
+  <a href="../?branch=christmas-flow#branch/christmas-post-office" target="_top">返回圣诞邮局</a>
+</main>
+<template id="actions">
+  <button class="primary" id="connect">联动邮局</button>
+  <button id="upload">挂上照片</button>
+</template>
+<template id="checkout">
+  <style>
+    #unlock h2{margin-bottom:10px}
+    #unlock p{margin:8px 0}
+    #unlock #buy{display:flex;align-items:center;justify-content:center;gap:12px;text-decoration:none;border-radius:24px;padding:10px 8px;margin:18px auto}
+    #unlock #buy:not([href]){background:#ffdd9d12;color:var(--gold);border:1px solid var(--line)}
+    #unlock strong{font:600 20px Georgia,serif}
+    #redeem{display:flex;gap:7px}
+    #redeem input{flex:1;min-width:0;font-size:16px}
+    #redeem input::placeholder{font-size:13px}
+    #redeem button{padding:0 16px}
+    #unlock #feedback{color:var(--gold)}
+    #unlock small{display:block;margin-top:12px}
+  </style>
+  <dialog id="unlock" aria-labelledby="unlock-title">
+    <h2 id="unlock-title" tabindex="-1" autofocus>点亮你的心愿</h2>
+    <p>一次解锁两项功能，挂上自己的照片，也能用手势翻阅圣诞邮局里朋友们的祝福。</p>
+    <p>邮局来信仅自己可见，不会放进分享贺卡。</p>
+    <a id="buy" class="primary" target="_blank" rel="noopener noreferrer"><strong>¥1.99</strong><span id="label">正在查询…</span></a>
+    <form id="redeem">
+      <input id="code" type="text" autocomplete="off" autocorrect="off" spellcheck="false" required maxlength="512" placeholder="粘贴兑换码或整条回复" aria-label="兑换码或爱发电回复">
+      <button>兑换</button>
+    </form>
+    <p id="feedback" role="status"></p>
+    <small>每个码绑定一个浏览器。请在使用圣诞邮局的浏览器中兑换，避免使用无痕模式或清除网站数据。</small>
+  </dialog>
+</template>
+<script type="module" src="gate.js?v=3"></script>
 </body></html>

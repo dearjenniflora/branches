@@ -4,20 +4,6 @@ const base = ["localhost","127.0.0.1"].includes(location.hostname)
   ? "http://127.0.0.1:8787/wish-api/"
   : "https://branches-api.dearjenniflora.com/wish-api/";
 const storage = "branches.wish.access.v1";
-for (let i = 0; i < 155; i++) {
-  const star = document.createElement("i");
-  const width = 0.7 + Math.random() ** 3 * 2;
-  star.style.cssText = `left:${Math.random()*100}%;top:${Math.random()*100}%;width:${width}px;height:${width}px;opacity:${Math.random()*.62}`;
-  el("stars").append(star);
-}
-const demo = el("demo");
-el("play").onclick = async () => {
-  demo.controls = true;
-  el("play").hidden = true;
-  try { await demo.play(); }
-  catch { el("play").hidden = false; el("status").textContent = "视频暂时无法播放，请稍后重试。"; }
-};
-demo.onended = () => { demo.controls = false; el("play").hidden = false; };
 function saved() {
   try { return localStorage.getItem(storage); } catch { return null; }
 }
@@ -46,62 +32,84 @@ async function request(path, init = {}) {
 async function enter(access) {
   const content = await request("experience", { headers: { Authorization: "Bearer " + access } });
   if (!content) return false;
-  if (!content.html?.startsWith("<!doctype html>")) throw new Error("加载失败，请刷新页面。");
   showTree(content.html);
   return true;
 }
 function showTree(html) {
-  // Replace the gate only with the authenticated Worker response. No credentials in URLs or exported cards.
-  demo.pause();
+  if (!html?.startsWith("<!doctype html>")) throw new Error("加载失败，请刷新页面。");
   document.open();
   document.write(html);
   document.close();
-  return true;
 }
-const form = el("redeem");
-const button = form.querySelector("button");
-const statusLine = el("status");
-form.onsubmit = async e => {
-  e.preventDefault();
-  if (button.disabled) return;
-  const value = el("code").value.trim();
-  const matches = value.match(/[A-HJ-NP-Z2-9]{4}(?:-[A-HJ-NP-Z2-9]{4}){4}/gi) || [];
-  if (matches.length > 1) {
-    statusLine.textContent = "一次只能兑换一个码。";
-    return;
+
+async function preview() {
+  // The preview response contains only the renderer, never the owner's editor.
+  const { html } = await request("preview");
+  const actions = el("actions").content;
+  const checkout = el("checkout").innerHTML;
+  showTree(html.replace('<dialog id="guide">', () => checkout + '<dialog id="guide">'));
+  el("gesture").before(actions);
+  const dialog = el("unlock");
+  const form = el("redeem");
+  const button = form.querySelector("button");
+  const statusLine = el("feedback");
+  let intent;
+  async function open(action) {
+    if (button.disabled) return;
+    intent = action;
+    el("unlock-title").textContent = action === "connect" ? "联动圣诞邮局" : "挂上我的照片";
+    dialog.showModal();
+    if (el("buy").hasAttribute("href")) return;
+    try {
+      const { url, priceFen } = await request("store");
+      if (url && priceFen === 199) {
+        el("buy").href = url;
+        el("label").textContent = "去爱发电购买兑换码 ↗";
+      } else el("label").textContent = openingText();
+    } catch { el("label").textContent = "暂时无法查询商品"; }
   }
-  const code = matches[0] || value;
-  button.disabled = true;
-  statusLine.textContent = "正在为你点亮圣诞树…";
-  try {
-    const access = deviceKey();
-    await request("redeem", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, access }) });
-    if (!await enter(access)) throw new Error("暂时无法进入，请刷新页面重试。");
-  } catch (error) {
-    statusLine.textContent = error.message;
-    button.disabled = false;
-  }
-};
-async function init() {
-  const access = saved();
-  if (access) {
-    try { if (await enter(access)) return; }
-    catch (error) {
-      statusLine.textContent = error.message;
-      el("label").textContent = "刷新后重试，请勿重复购买";
-      button.disabled = false;
+  el("connect").onclick = () => open("connect");
+  el("upload").onclick = () => open("upload");
+  dialog.addEventListener("cancel", event => { if (button.disabled) event.preventDefault(); });
+  form.onsubmit = async e => {
+    e.preventDefault();
+    if (button.disabled) return;
+    const value = el("code").value.trim();
+    const matches = value.match(/[A-HJ-NP-Z2-9]{4}(?:-[A-HJ-NP-Z2-9]{4}){4}/gi) || [];
+    if (matches.length > 1) {
+      statusLine.textContent = "一次只能兑换一个码。";
       return;
     }
-  }
-  button.disabled = false;
+    const code = matches[0] || value;
+    button.disabled = true;
+    dialog.querySelector(".close").disabled = true;
+    statusLine.textContent = "正在为你点亮圣诞树…";
+    try {
+      const access = deviceKey();
+      await request("redeem", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, access }) });
+      // Reload to stop preview animation, audio and camera before starting the editor.
+      try { sessionStorage.setItem("branches.wish.intent", intent); } catch {}
+      location.reload();
+    } catch (error) {
+      statusLine.textContent = error.message;
+      button.disabled = false;
+      dialog.querySelector(".close").disabled = false;
+    }
+  };
+}
+
+function failed(message) {
+  el("gift-message").textContent = message;
+  el("retry").hidden = false;
+  el("retry").onclick = () => location.reload();
+}
+async function init() {
+  const access = saved();
   try {
-    const { url, priceFen } = await request("store");
-    if (url && priceFen === 199) {
-      el("buy").href = url;
-      el("label").textContent = "去爱发电购买兑换码 ↗";
-    } else el("label").textContent = openingText();
-  } catch {
-    if (el("label")) el("label").textContent = "暂时无法查询商品";
+    if (access && await enter(access)) return;
+    await preview();
+  } catch (error) {
+    failed(error.message);
   }
 }
 
@@ -116,7 +124,6 @@ function unpackCard(data) {
   return { title, wish, theme, photos };
 }
 async function openGift(id) {
-  el("gift-state").hidden = false;
   try {
     const secret = location.hash.slice(1);
     if (!/^[a-f0-9]{64}$/.test(id) || !/^[a-f0-9]{64}$/.test(secret)) throw new Error("请复制完整的贺卡链接，包括 # 后的内容。");
@@ -133,9 +140,7 @@ async function openGift(id) {
     const json = JSON.stringify(card).replaceAll("<","\\u003c");
     showTree(html.replace('id="packed" type="application/json">null', () => 'id="packed" type="application/json">' + json));
   } catch (error) {
-    el("gift-message").textContent = error.name === "Error" ? error.message : "贺卡链接已更新或不完整，请向分享人索取新链接。";
-    el("retry").hidden = false;
-    el("retry").onclick = () => location.reload();
+    failed(error.name === "Error" ? error.message : "贺卡链接已更新或不完整，请向分享人索取新链接。");
   }
 }
 const query = new URLSearchParams(location.search);

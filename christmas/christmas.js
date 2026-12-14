@@ -25,8 +25,6 @@ $(".postal-back").addEventListener("click", event => {
   }
 });
 
-const gesturePrice = "¥1.99";
-
 function render(html, title = "圣诞邮局") {
   document.title = title + " · 枝间";
   app.innerHTML = html;
@@ -407,9 +405,8 @@ async function owner(id) {
   if (remember(id, { key, name: tree.name, avatar: tree.avatar }) && location.hash) {
     history.replaceState(null, "", location.pathname + location.search);
   }
-  const gestureOffer = `<a class="gesture-offer" href="../?branch=wish-tree#branch/wish-tree" target="_top" rel="noreferrer"${tree.paid ? " hidden" : ""}>
-          <strong>${gesturePrice}</strong>
-          <div>心愿圣诞树 · 手势互动 ↗<small><span data-opening>查看演示</span> · 阅读邮局祝福免费</small></div>
+  const gestureOffer = `<a class="gesture-offer" href="../?branch=wish-particles#branch/wish-tree" target="_top" rel="noreferrer">
+          与朋友们的祝福手势交互<small>查看演示与兑换</small>
         </a>`;
   render(`
     <section class="wrap owner-home" id="tree-home" data-view>
@@ -482,17 +479,11 @@ async function owner(id) {
       </section>
     </section>
   `, treeTitle(tree));
-  if (!tree.paid) {
-    const labels = app.querySelectorAll("[data-opening]");
-    import("../wish-tree/opening.js?v=1").then(async ({ openingText }) => {
-      labels.forEach(label => { label.textContent = openingText(); });
-      const response = await fetch("https://branches-api.dearjenniflora.com/wish-api/store", {
-        cache: "no-store", credentials: "omit"
-      });
-      if (response.ok && (await response.json()).url) {
-        labels.forEach(label => { label.textContent = "查看演示与兑换"; });
-      }
-    }).catch(() => {});
+  // Only carry the selection across this tab. Never put a private key in the URL.
+  for (const offer of app.querySelectorAll(".gesture-offer")) {
+    offer.addEventListener("click", () => {
+      try { sessionStorage.setItem("branches.wish.postbox", id); } catch {}
+    });
   }
   setText("#tree-heading", treeTitle(tree));
   showAvatar($("#tree-avatar"), tree.avatar, tree.name);
@@ -561,7 +552,7 @@ async function owner(id) {
   let showCover, importing, bookAttempts = 0;
   function prepareBook() {
     if (!importing) {
-      const path = "./book.js?v=3" + (bookAttempts++ ? "&retry=" + Date.now() : "");
+      const path = "./book.js?v=4" + (bookAttempts++ ? "&retry=" + Date.now() : "");
       importing = import(path).then(({ mountBook }) => {
         showCover = mountBook(root, tree, load, attachPhoto, () => {
           history.pushState({ treeView: "poster-editor" }, "");

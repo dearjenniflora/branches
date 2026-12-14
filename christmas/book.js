@@ -147,19 +147,21 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, updateCount, 
   async function flipSingle(front, base, reverse) {
     const opening = front.classList.contains("book-cover");
     const options = {
-      duration: opening ? 720 : 530, easing: "cubic-bezier(.34,.06,.26,1)",
+      duration: opening ? 950 : 820, easing: "cubic-bezier(.42,.02,.27,1)",
       direction: reverse ? "reverse" : "normal", fill: "both"
     };
     const offset = front.offsetLeft - base.offsetLeft;
     front.classList.add("flipping");
     const motions = [
       front.animate([
-        { transform: "none", filter: "brightness(1)" },
-        { transform: "translateX(" + (-offset / 2) + "px) rotateY(-38deg) skewY(-2deg)", filter: "brightness(1.06)", offset: .42 },
-        { transform: "translateX(" + (-offset) + "px) rotateY(-98deg)", filter: "brightness(.63)" }
+        { transform: "translateX(0) rotateY(0deg) skewY(0deg)" },
+        { transform: `translateX(${-offset * .18}px) rotateY(-13deg) skewY(-.8deg)`, offset: .19 },
+        { transform: `translateX(${-offset * .56}px) rotateY(-42deg) skewY(-2.2deg)`, offset: .48 },
+        { transform: `translateX(${-offset * .88}px) rotateY(-74deg) skewY(-1.6deg)`, offset: .77 },
+        { transform: `translateX(${-offset}px) rotateY(-91deg) skewY(0deg)` }
       ], options),
       base.animate([
-        { transform: "translateX(" + offset + "px) scaleX(" + front.offsetWidth / base.offsetWidth + ")", filter: "brightness(.72)" },
+        { transform: "translateX(" + offset + "px) scaleX(" + front.offsetWidth / base.offsetWidth + ")", filter: "brightness(.85)" },
         { transform: "none", filter: "brightness(1)" }
       ], options)
     ];
@@ -183,11 +185,11 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, updateCount, 
     const opening = earlier.length === 1;
     const front = opening ? earlier[0] : earlier[1];
     const [back, base] = later;
-    const duration = opening ? 890 : 720;
+    const duration = opening ? 1060 : 940;
     const motions = [];
     function play(element, frames) {
       motions.push(element.animate(frames, {
-        duration, easing: "cubic-bezier(.37,.06,.22,1)", fill: "both",
+        duration, easing: "cubic-bezier(.42,.02,.38,1)", fill: "both",
         direction: reverse ? "reverse" : "normal"
       }));
     }
@@ -196,27 +198,28 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, updateCount, 
     if (opening) {
       const scale = front.offsetWidth / base.offsetWidth;
       play(base, [
-        { transform: "translateX(" + (-front.offsetWidth / 2) + "px) scaleX(" + scale + ")", filter: "brightness(.68)" },
+        { transform: "translateX(" + (-front.offsetWidth / 2) + "px) scaleX(" + scale + ")", filter: "brightness(.85)" },
         { transform: "translateX(0) scaleX(1)", filter: "brightness(1)", offset: .65 },
         { transform: "none", filter: "brightness(1)" }
       ]);
     }
+    // The same edge reaches the spine at the midpoint on both sides.
     const hinge = opening ? "translateX(50%) " : "";
     play(front, [
-      { transform: "none", filter: "brightness(1)" },
-      { transform: (opening ? "translateX(24%) " : "") + "rotateY(-38deg) skewY(-2deg)", filter: "brightness(1.08)", offset: .26 },
-      { transform: hinge + "rotateY(-92deg) skewY(-4deg)", filter: "brightness(.63)", offset: .51 },
-      { transform: hinge + "rotateY(-94deg)", filter: "brightness(.63)" }
+      { transform: "translateX(0) rotateY(0deg) skewY(0deg)" },
+      { transform: (opening ? "translateX(21%) " : "") + "rotateY(-36deg) skewY(-1.6deg)", offset: .22 },
+      { transform: hinge + "rotateY(-90deg) skewY(-2.8deg)", offset: .5 },
+      { transform: hinge + "rotateY(-96deg)", offset: 1 }
     ]);
     play(back, [
-      { transform: "rotateY(94deg)", filter: "brightness(.6)" },
-      { transform: "rotateY(92deg) skewY(4deg)", filter: "brightness(.6)", offset: .49 },
-      { transform: "rotateY(28deg) skewY(2deg)", filter: "brightness(.92)", offset: .77 },
-      { transform: "rotateY(0deg)", filter: "brightness(1)" }
+      { transform: "rotateY(96deg)" },
+      { transform: "rotateY(90deg) skewY(2.8deg)", offset: .5 },
+      { transform: "rotateY(31deg) skewY(1.6deg)", offset: .8 },
+      { transform: "rotateY(0deg) skewY(0deg)" }
     ]);
     if (!opening) {
-      play(earlier[0], [{filter:"brightness(1)"}, {filter:"brightness(.76)"}, {filter:"brightness(.72)"}]);
-      play(base, [{filter:"brightness(.7)"}, {filter:"brightness(.95)"}, {filter:"brightness(1)"}]);
+      play(earlier[0], [{filter:"brightness(1)"}, {filter:"brightness(.93)"}, {filter:"brightness(.85)"}]);
+      play(base, [{filter:"brightness(.85)"}, {filter:"brightness(.95)"}, {filter:"brightness(1)"}]);
     }
     try {
       await finishMotions(motions);
@@ -249,6 +252,7 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, updateCount, 
       const reverse = to < index;
       const opening = index === -1;
       old.forEach(face => face.setAttribute("aria-hidden", "true"));
+      fresh.forEach(face => face.classList.add("arriving"));
       leaves.append(...fresh);
       binding.classList.toggle("spread", to >= 0);
       binding.classList.add("turning");
@@ -260,6 +264,7 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, updateCount, 
       }
       if (run !== token) return;
       old.forEach(face => face.remove());
+      fresh.forEach(face => face.classList.remove("arriving"));
       index = to;
       bookmark = Math.max(0, to);
       binding.classList.remove("turning");
