@@ -399,7 +399,7 @@ async function owner(id) {
   if (remember(id, { key, name: tree.name, avatar: tree.avatar }) && location.hash) {
     history.replaceState(null, "", location.pathname + location.search);
   }
-  const gestureOffer = `<a class="gesture-offer" href="../?branch=wish-particles#branch/wish-tree" target="_top" rel="noreferrer">
+  const gestureOffer = `<a class="gesture-offer" href="../wish-tree/" target="_top" rel="noreferrer">
           <span>与朋友们的祝福手势交互<small>查看演示与兑换</small></span>
           <svg aria-hidden="true" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M5 19 19 5M6 5h13v13"/>
@@ -610,6 +610,14 @@ async function owner(id) {
       const artwork = new Image();
       artwork.fetchPriority = "low";
       artwork.src = "./assets/book-wreath.svg";
+      // Only warm the public document, never the camera model or a private card.
+      if (!/2g/.test(navigator.connection?.effectiveType || "")) {
+        const hint = document.createElement("link");
+        hint.rel = "prefetch";
+        hint.href = "../wish-tree/";
+        hint.fetchPriority = "low";
+        document.head.append(hint);
+      }
     };
     if (window.requestIdleCallback) window.requestIdleCallback(warmBook);
     else setTimeout(warmBook, 600);

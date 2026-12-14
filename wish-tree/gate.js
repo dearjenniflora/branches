@@ -44,7 +44,7 @@ function showTree(html) {
 
 async function preview() {
   // The preview response contains only the renderer, never the owner's editor.
-  const { html } = await request("preview");
+  const html = publicTree || (await request("preview")).html;
   const actions = el("actions").content;
   const checkout = el("checkout").innerHTML;
   showTree(html.replace('<dialog id="guide">', () => checkout + '<dialog id="guide">'));
@@ -128,7 +128,7 @@ async function openGift(id) {
     const secret = location.hash.slice(1);
     if (!/^[a-f0-9]{64}$/.test(id) || !/^[a-f0-9]{64}$/.test(secret)) throw new Error("请复制完整的贺卡链接，包括 # 后的内容。");
     const { html, iv, box } = await request("open-card", {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({id,version:query.get("v")})
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({id,version:query.get("v"),renderer:publicTree?"inline-v1":undefined})
     });
     const unhex = s => Uint8Array.from(s.match(/../g), pair => parseInt(pair,16));
     const key = await crypto.subtle.importKey("raw", unhex(secret), "AES-GCM", false, ["decrypt"]);
@@ -138,11 +138,13 @@ async function openGift(id) {
     const plain = await crypto.subtle.decrypt({name:"AES-GCM",iv:unhex(iv)}, key, bytes);
     const card = unpackCard(JSON.parse(new TextDecoder().decode(plain)));
     const json = JSON.stringify(card).replaceAll("<","\\u003c");
-    showTree(html.replace('id="packed" type="application/json">null', () => 'id="packed" type="application/json">' + json));
+    showTree((publicTree || html).replace('id="packed" type="application/json">null', () => 'id="packed" type="application/json">' + json));
   } catch (error) {
     failed(error.name === "Error" ? error.message : "贺卡链接已更新或不完整，请向分享人索取新链接。");
   }
 }
+// An older cached shell might not have a bundled renderer yet.
+const publicTree = JSON.parse(el("public-tree")?.textContent || "null");
 const query = new URLSearchParams(location.search);
 if (query.has("gift")) openGift(query.get("gift"));
 else init();
