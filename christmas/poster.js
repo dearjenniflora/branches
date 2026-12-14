@@ -1,6 +1,6 @@
 import { posterSize, posterText, treeStyles } from "./poster-config.js?v=4";
 
-import { avatarStyle, mountAvatarPicker } from "./profile.js?v=4";
+import { avatarStyle, mountAvatarPicker } from "./profile.js?v=5";
 
 const font = '"Postal Song", "STSong", "Songti SC", "Noto Serif CJK SC", SimSun, serif';
 const imageCache = new Map();
@@ -221,21 +221,17 @@ function drawPoster(canvas, { colors, qr, nickname, avatar, avatarImage, tree })
   paintSharing(ctx, colors, qr, nickname);
 }
 
-export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, saveProfile) {
+export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, saveProfile, meter) {
   if (!inviteUrl.searchParams.has("t") || Array.from(inviteUrl.searchParams).length !== 1 || inviteUrl.hash) {
     throw new Error("分享海报需要好友留言链接。");
   }
   const state = { nickname: profile.name, avatar: profile.avatar || "initial" };
-  section.innerHTML = `
-    <div class="poster-preview">
-      <canvas hidden aria-label="实时分享海报预览" role="img" width="${width * scale}" height="${height * scale}"></canvas>
-      <img id="poster-output" alt="带好友留言二维码的分享海报" hidden>
-      <div class="poster-progress">
-        <p id="poster-status" role="status">2 / 4　加载树和头像…</p>
-        <button class="button" type="button" id="poster-retry" hidden>重新生成</button>
-      </div>
-    </div>
-    <div class="poster-controls">
+  const preview = section.querySelector(".poster-preview");
+  preview.insertAdjacentHTML("afterbegin", `
+    <canvas hidden aria-label="实时分享海报预览" role="img" width="${width * scale}" height="${height * scale}"></canvas>
+    <img id="poster-output" alt="带好友留言二维码的分享海报" hidden>
+  `);
+  section.querySelector(".poster-controls").innerHTML = `
       <div id="poster-custom" hidden>
         <div data-avatar-picker></div>
         <input aria-label="名字" id="poster-nickname" maxlength="30" autocomplete="nickname" placeholder="输入你的名字" required>
@@ -243,17 +239,16 @@ export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, savePr
         <div class="profile-note">保存后，名字和头像也会更新到好友留言页。</div>
       </div>
       <div id="poster-share">
-        <a id="poster-save" class="button" download="枝间圣诞邮局-分享海报.png" hidden>一键下载高清海报</a>
-        <p class="muted" id="poster-tip" hidden>在微信里长按上方图片即可保存</p>
+        <p id="poster-tip">微信中<strong>长按上方图片</strong>即可保存</p>
+        <a id="poster-save" download="枝间圣诞邮局-分享海报.png">打开浏览器下载高清海报</a>
+        <p id="poster-browser-help" class="muted" hidden>如需在浏览器下载，请到「管理圣诞树」复制私人管理链接，在浏览器打开并重新生成海报。请勿转发私人链接。</p>
       </div>
-    </div>
   `;
   const find = selector => section.querySelector(selector);
   const nicknameInput = find("#poster-nickname");
   const save = find("#poster-save");
-  const tip = find("#poster-tip");
-  const status = find("#poster-status");
-  const progress = find(".poster-progress");
+  const share = find("#poster-share");
+  const help = find("#poster-browser-help");
   const retry = find("#poster-retry");
   const canvas = find("canvas");
   const output = find("#poster-output");
@@ -267,58 +262,53 @@ export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, savePr
   let nextFrame;
   let editing = false;
 
-  function schedulePreview() {
+  function schedulePreview(first = false) {
     const revision = ++version;
-    const style = treeStyles.classic;
-    save.hidden = tip.hidden = output.hidden = retry.hidden = true;
-    if (output.src.startsWith("blob:")) URL.revokeObjectURL(output.src);
-    output.removeAttribute("src");
-    save.removeAttribute("href");
-    // Keep the current canvas visible while typing, without flashing a loader.
-    progress.hidden = editing && !canvas.hidden;
-    status.setAttribute("aria-busy", "true");
-    status.dataset.step = "2";
-    status.textContent = "2 / 4　加载树和头像…";
+    share.hidden = output.hidden = retry.hidden = help.hidden = true;
+    if (save.hasAttribute("aria-expanded")) save.setAttribute("aria-expanded", "false");
+    if (!editing) {
+      if (!first) meter.start();
+      meter.done(1);
+      edit.hidden = canvas.hidden = true;
+      if (output.src.startsWith("blob:")) URL.revokeObjectURL(output.src);
+      output.removeAttribute("src");
+      save.removeAttribute("href");
+    } else {
+      meter.stop();
+      canvas.hidden = false;
+    }
     if (nextFrame) cancelAnimationFrame(nextFrame);
     nextFrame = requestAnimationFrame(async () => {
       const nickname = state.nickname.trim() || profile.name;
       const avatar = avatarStyle(state.avatar, nickname);
       try {
         const [tree, avatarImage] = await Promise.all([
-          loadTree(style),
+          loadTree(treeStyles.classic),
           avatar.image ? getImage(avatar.image) : null,
           fonts
         ]);
         if (revision !== version) return;
+        if (!editing) meter.done(2);
         drawPoster(canvas, { colors, qr, nickname, avatar, avatarImage, tree });
-        if (editing) {
-          canvas.hidden = false;
-          progress.hidden = true;
-          return;
-        }
-        status.dataset.step = "3";
-        status.textContent = "3 / 4　绘制高清海报…";
+        if (editing) return;
         const src = await exportPng(canvas);
         if (revision !== version) {
           if (src.startsWith("blob:")) URL.revokeObjectURL(src);
           return;
         }
-        status.dataset.step = "4";
-        status.textContent = "4 / 4　打开成品…";
+        meter.done(3);
         output.src = src;
         if (output.decode) await withTimeout(output.decode(), 4000);
         if (revision !== version) return;
+        if (!await meter.finish() || revision !== version) return;
+        meter.stop();
         save.href = src;
-        progress.hidden = canvas.hidden = true;
-        output.hidden = tip.hidden = save.hidden = false;
+        output.hidden = share.hidden = edit.hidden = false;
       } catch {
         if (revision !== version) return;
         canvas.hidden = true;
-        progress.hidden = false;
-        status.textContent = "海报未能生成，请检查网络后重试。";
+        meter.stop("海报未能生成，请检查网络后重试。");
         retry.hidden = false;
-      } finally {
-        if (revision === version) status.removeAttribute("aria-busy");
       }
     });
   }
@@ -330,7 +320,8 @@ export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, savePr
     state.nickname = nicknameInput.value;
     schedulePreview();
   });
-  mountAvatarPicker(find("[data-avatar-picker]"), {
+  const picker = find("[data-avatar-picker]");
+  const resetPicker = mountAvatarPicker(picker, {
     name: nicknameInput, value: state.avatar, submit: edit,
     onChange(value) {
       if (state.avatar.startsWith("data:")) imageCache.delete(state.avatar);
@@ -338,7 +329,6 @@ export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, savePr
       schedulePreview();
     }
   });
-  edit.hidden = false;
   edit.addEventListener("click", async () => {
     if (editing) {
       const name = state.nickname.trim();
@@ -369,13 +359,33 @@ export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, savePr
     find("#poster-share").hidden = editing;
     schedulePreview();
   });
-  let tipTimer;
-  const normalTip = tip.textContent;
-  save.addEventListener("click", () => {
-    clearTimeout(tipTimer);
-    tip.textContent = "若未开始下载，可长按图片保存";
-    tipTimer = setTimeout(() => { tip.textContent = normalTip; }, 3500);
-  });
-  retry.addEventListener("click", schedulePreview);
-  schedulePreview();
+  if (/MicroMessenger/i.test(navigator.userAgent)) {
+    save.setAttribute("aria-controls", help.id);
+    save.setAttribute("aria-expanded", "false");
+    save.addEventListener("click", event => {
+      event.preventDefault();
+      help.hidden = !help.hidden;
+      save.setAttribute("aria-expanded", String(!help.hidden));
+    });
+  }
+  retry.addEventListener("click", () => schedulePreview());
+  schedulePreview(true);
+  return {
+    back() {
+      if (!editing) return false;
+      if (edit.disabled) return true;
+      ++version;
+      cancelAnimationFrame(nextFrame);
+      meter.stop();
+      editing = false;
+      edit.textContent = "改昵称头像";
+      message.textContent = "";
+      nicknameInput.value = state.nickname = profile.name;
+      state.avatar = profile.avatar || "initial";
+      resetPicker(state.avatar);
+      find("#poster-custom").hidden = canvas.hidden = true;
+      output.hidden = share.hidden = false;
+      return true;
+    }
+  };
 }

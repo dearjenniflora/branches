@@ -2,7 +2,7 @@ import { photoPicker, privatePhotoViewer } from "./photos.js?v=2";
 import { lightTree, notice } from "./feedback.js?v=2";
 import { activityLink, api, countVisit, keyPattern, ownTrees, randomUuid, remember,
   latestOwnerLink, savedTrees, takePlantingReceipt, uuid, visitorId } from "./client.js?v=10";
-import { createTreeHref, showAvatar, treeTitle } from "./profile.js?v=4";
+import { createTreeHref, showAvatar, treeTitle } from "./profile.js?v=5";
 import { treeStyles } from "./poster-config.js?v=4";
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -11,6 +11,20 @@ const dateLabel = new Intl.DateTimeFormat("zh-CN", {
   timeZone: "Asia/Shanghai", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit"
 });
 const params = new URLSearchParams(location.search);
+// Preserve native navigation between pages. Direct visits fall back to the site home.
+let backWithinView;
+$(".postal-back").addEventListener("click", event => {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  if (backWithinView?.()) {
+    event.preventDefault();
+    return;
+  }
+  if (history.state?.treeView || (window.navigation?.canGoBack ?? history.length > 1)) {
+    event.preventDefault();
+    history.back();
+  }
+});
+
 const gesturePrice = "¥1.99";
 const sample = [
   { author: "未晚", body: "希望你今年积攒的勇气，明年都能用在喜欢的事上。" },
@@ -322,6 +336,63 @@ function paginate(initial, load, display) {
   });
 }
 
+// Pace the visible steps without serializing image loading, drawing and encoding.
+function posterMeter(section) {
+  const status = $("#poster-status", section);
+  const panel = $(".poster-progress", section);
+  const labels = ["准备专属二维码…", "加载树和头像…", "绘制高清海报…", "打开成品…"];
+  const durations = [420, 400, 360, 340];
+  let frame, resolve, phase, elapsed, ready, last;
+  function label() {
+    status.textContent = (phase + 1) + " / 4　" + labels[phase];
+  }
+  function tick(now) {
+    elapsed += Math.max(0, Math.min(90, now - last));
+    last = now;
+    const fraction = elapsed / durations[phase];
+    // When the network lags, approach the boundary but never cross it early.
+    const amount = ready > phase ? Math.min(1, fraction) :
+      fraction < .76 ? fraction : 1 - .24 * Math.exp(-4 * (fraction - .76));
+    status.style.setProperty("--stage", (phase + Math.min(ready > phase ? 1 : .99, amount)) * 25 + "%");
+    if (fraction >= 1 && ready > phase) {
+      if (phase === 3) {
+        frame = requestAnimationFrame(() => resolve(true));
+        return;
+      }
+      phase++;
+      elapsed = 0;
+      label();
+    }
+    frame = requestAnimationFrame(tick);
+  }
+  function stop(error) {
+    cancelAnimationFrame(frame);
+    resolve?.(false);
+    resolve = null;
+    status.removeAttribute("aria-busy");
+    panel.hidden = !error;
+    status.textContent = error || "";
+  }
+  return {
+    start() {
+      stop();
+      phase = elapsed = ready = 0;
+      last = performance.now();
+      panel.hidden = false;
+      status.style.setProperty("--stage", "0%");
+      status.setAttribute("aria-busy", "true");
+      label();
+      frame = requestAnimationFrame(tick);
+    },
+    done(step) { ready = step; },
+    finish() {
+      ready = 4;
+      return new Promise(complete => { resolve = complete; });
+    },
+    stop
+  };
+}
+
 async function owner(id) {
   const fragment = params.has("owner") ? location.hash.slice(1) : "";
   const key = keyPattern.test(fragment) ? fragment : ownTrees()[id]?.key;
@@ -366,17 +437,22 @@ async function owner(id) {
     </section>
     <section class="wrap poster-editor" id="poster-editor" data-view hidden>
       <div class="view-bar">
-        <button class="plain" type="button" data-open="tree-home">‹ 我的树</button>
         <h2 id="poster-heading">分享海报</h2>
         <button class="plain" type="button" id="poster-edit" hidden>改昵称头像</button>
       </div>
-      <div id="poster-content"></div>
-      <p id="poster-entry-status" role="status"></p>
-      <button class="button" type="button" id="poster-reload" hidden>重新加载</button>
+      <div id="poster-content">
+        <div class="poster-preview">
+          <div class="poster-progress">
+            <p id="poster-status" role="status"></p>
+            <button class="button" type="button" id="poster-reload" hidden>重新加载</button>
+            <button class="button" type="button" id="poster-retry" hidden>重新生成</button>
+          </div>
+        </div>
+        <div class="poster-controls"></div>
+      </div>
     </section>
     <section class="wrap owner-page" id="tree-inbox" data-view hidden>
       <div class="view-bar">
-        <button type="button" class="plain" data-open="tree-home">‹ 我的树</button>
         <h2>收到的祝福</h2>
         <button type="button" class="plain" id="close-book" hidden>合上书</button>
       </div>
@@ -389,7 +465,6 @@ async function owner(id) {
       </dialog>
     </section>
     <section class="wrap owner-page" id="tree-settings" data-view hidden>
-      <button class="plain" type="button" data-open="tree-home">‹ 我的树</button>
       <section class="surface link-panel">
         <h2>保存私人管理链接</h2>
         <label for="owner-link">换设备时用它查看祝福，请勿分享给他人。</label>
@@ -445,17 +520,21 @@ async function owner(id) {
   }
   const editor = $("#poster-content");
   const reload = $("#poster-reload");
+  const meter = posterMeter(editor);
+  let posterView;
   let loading = false;
   let attempts = 0;
   async function openPoster() {
-    if (editor.firstElementChild || loading) return;
+    if (posterView || loading) return;
     loading = true;
-    $("#poster-entry-status").setAttribute("aria-busy", "true");
+    meter.start();
     reload.hidden = true;
-    setText("#poster-entry-status", "1 / 4　准备专属二维码…");
+    // Start the largest download alongside the two modules.
+    const fullTree = new Image();
+    fullTree.src = treeStyles.classic.full;
     let timer;
     try {
-      const poster = new URL("./poster.js?v=7", import.meta.url);
+      const poster = new URL("./poster.js?v=8", import.meta.url);
       const qr = new URL("./vendor/qrcodegen.js", import.meta.url);
       if (attempts++) {
         for (const url of [poster, qr]) url.searchParams.set("retry", Date.now());
@@ -465,15 +544,12 @@ async function owner(id) {
         new Promise((_, reject) => { timer = setTimeout(reject, 10000); })
       ]);
       if (!editor.isConnected) return;
-      mountPoster(editor, invite, tree, $("#poster-edit"), qrcodegen, saveProfile);
-      setText("#poster-entry-status", "");
+      posterView = mountPoster(editor, invite, tree, $("#poster-edit"), qrcodegen, saveProfile, meter);
     } catch {
-      editor.replaceChildren();
-      setText("#poster-entry-status", "海报加载失败，请检查网络后重试。");
+      meter.stop("海报加载失败，请检查网络后重试。");
       reload.hidden = false;
     } finally {
       clearTimeout(timer);
-      $("#poster-entry-status").removeAttribute("aria-busy");
       loading = false;
     }
   }
@@ -486,7 +562,7 @@ async function owner(id) {
       const path = "./book.js?v=1" + (bookAttempts++ ? "&retry=" + Date.now() : "");
       importing = import(path).then(({ mountBook }) => {
         showCover = mountBook(root, tree, load, attachPhoto, () => {
-          history.replaceState({ treeView: "poster-editor" }, "");
+          history.pushState({ treeView: "poster-editor" }, "");
           showView("poster-editor");
         }, (count, cursor) => {
           $('[data-open="tree-inbox"]').textContent = "查看祝福" + (count ? " · " + count + (cursor ? "+" : "") : "");
@@ -520,14 +596,19 @@ async function owner(id) {
     if (id === "poster-editor") openPoster();
     if (id === "tree-inbox") openBook();
   }
+  backWithinView = () => {
+    if (!$("#poster-editor").hidden && posterView?.back()) return true;
+    if (!$("#tree-inbox").hidden && !$("#close-book").hidden) {
+      $("#close-book").click();
+      return true;
+    }
+    return false;
+  };
   for (const button of app.querySelectorAll("[data-open]")) {
     button.addEventListener("click", () => {
       const id = button.dataset.open;
-      if (id === "tree-home") history.back();
-      else {
-        history.pushState({ treeView: id }, "");
-        showView(id);
-      }
+      history.pushState({ treeView: id }, "");
+      showView(id);
     });
   }
   window.addEventListener("popstate", event => showView(event.state?.treeView || "tree-home"));

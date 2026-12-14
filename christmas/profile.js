@@ -160,6 +160,11 @@ export function mountAvatarPicker(container, { name, value, submit, onChange }) 
       buttons.forEach(button => { button.disabled = false; });
     }
   });
+  return avatar => {
+    field.value = avatar;
+    status.textContent = "";
+    preview();
+  };
 }
 
 export function mountTreeCustomization(form) {

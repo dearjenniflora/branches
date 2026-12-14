@@ -19,9 +19,9 @@
         document.head.append(link);
       };
       warm("preconnect", "https://branches-api.dearjenniflora.com");
-      warm("preload", "./christmas/theme.css?v=8", "style");
+      warm("preload", "./christmas/theme.css?v=9", "style");
       warm("preload", "./christmas/assets/tree-stardust-mobile.webp", "image");
-      for (const path of ["profile.js?v=4", "poster-config.js?v=4", "avatar-format.js", "feedback.js?v=2", "sky.js?v=4"]) {
+      for (const path of ["profile.js?v=5", "poster-config.js?v=4", "avatar-format.js", "feedback.js?v=2", "sky.js?v=4"]) {
         warm("modulepreload", "./christmas/" + path);
       }
       import("./christmas/client.js?v=10").then(client => {
@@ -2902,7 +2902,7 @@
     @media (max-width: 620px) { .goal-entry .btn { width: 100%; } .goal-card-open { min-height: 170px; } .nav-links { gap: 2px; } }
     @media (prefers-reduced-motion: reduce) { .goal-card { transition: none; } .goal-card:hover { transform: none; } }
   </style>
-  <link rel="stylesheet" href="christmas/theme.css?v=8">
+  <link rel="stylesheet" href="christmas/theme.css?v=9">
 </head>
 
 <body>
@@ -3289,13 +3289,16 @@
        NAVBAR
     ========================================================= */
 
-    function navbar() {
+    function navbar(christmas = false) {
       const active =
         state.view === "branch" ? "branches" : state.view === "goal" ? "goals" : state.view;
 
       return `
         <header class="navbar">
           <div class="nav-inner">
+            ${christmas ? `<a class="postal-back" href="#home" onclick="if (window.navigation?.canGoBack ?? history.length > 1) { event.preventDefault(); history.back(); }" aria-label="返回上一页">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+            </a>` : ""}
 
             <button
               class="brand"
@@ -3838,17 +3841,17 @@
       const isChristmasFile = isChristmas && location.protocol === "file:";
 
       return `
-        ${navbar()}
+        ${navbar(isChristmas)}
 
         <main class="page">
           <div class="shell">
 
-            <button
+            ${isChristmas ? "" : `<button
               class="text-action back"
               onclick="go('branches')"
             >
               ← 返回发现
-            </button>
+            </button>`}
 
             <section class="detail-wrap">
 
@@ -3981,7 +3984,7 @@
           location.replace(existing);
           return;
         }
-        const { mountTreeCustomization } = await import("./christmas/profile.js?v=4");
+        const { mountTreeCustomization } = await import("./christmas/profile.js?v=5");
         if (!check.isConnected) return;
         mountTreeCustomization(app.querySelector("#branchForm"));
         check.hidden = true;

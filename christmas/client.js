@@ -1,6 +1,6 @@
 // Older cached branch pages still call this export directly.
 export async function mountTreeCustomization(form) {
-  const profile = await import("./profile.js?v=4");
+  const profile = await import("./profile.js?v=5");
   if (form.isConnected) profile.mountTreeCustomization(form);
 }
 
