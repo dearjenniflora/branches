@@ -1,3 +1,4 @@
+import { lightTree } from "./feedback.js?v=1";
 import { avatarSize, isEmoji, jpegPrefix, maxAvatarLength } from "./avatar-format.js";
 import { legacyAvatars } from "./poster-config.js?v=3";
 
@@ -92,10 +93,14 @@ export function mountAvatarPicker(container, { name, value, submit, onChange }) 
   const dialog = find("dialog");
   const text = find("[type=text]");
   const warning = find("dialog .avatar-status");
-  const preview = () => showAvatar(find(".tree-profile-avatar"), field.value, name.value);
+  function preview() {
+    showAvatar(find(".tree-profile-avatar"), field.value, name.value);
+    find("[data-emoji]").setAttribute("aria-pressed", String(isEmoji(field.value)));
+    find("[data-photo]").setAttribute("aria-pressed", String(field.value.startsWith(jpegPrefix)));
+  }
   field.value = value || "initial";
   preview();
-  name.addEventListener("input", preview);
+  name.addEventListener("input", () => { if (field.value === "initial") preview(); });
 
   function close() {
     if (dialog.close) dialog.close();
@@ -106,6 +111,10 @@ export function mountAvatarPicker(container, { name, value, submit, onChange }) 
     status.textContent = "";
     preview();
     if (dialog.open) close();
+    const icon = find(".tree-profile-avatar");
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      icon.animate?.([{ transform: "scale(.8)" }, { transform: "scale(1.12)" }, { transform: "scale(1)" }], 320);
+    }
     onChange?.(avatar);
   }
   for (const symbol of symbols) {
@@ -167,6 +176,12 @@ export function mountTreeCustomization(form) {
       </details>
     </div>
   `;
+  const spark = lightTree(document.querySelector(".christmas-branch-hero .postal-tree"));
+  container.querySelector("#christmasName").addEventListener("input", event => {
+    const hasName = Boolean(event.target.value.trim());
+    if (hasName && !form.hasAttribute("data-named")) spark?.();
+    form.toggleAttribute("data-named", hasName);
+  });
   mountAvatarPicker(container.querySelector("[data-avatar-picker]"), {
     name: container.querySelector("#christmasName"), submit: form.querySelector("[type=submit]")
   });

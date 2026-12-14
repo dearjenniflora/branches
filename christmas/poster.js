@@ -1,6 +1,6 @@
 import { posterSize, posterText, treeStyles } from "./poster-config.js?v=3";
 
-import { avatarStyle, mountAvatarPicker } from "./profile.js?v=2";
+import { avatarStyle, mountAvatarPicker } from "./profile.js?v=3";
 
 const font = '"Postal Song", "STSong", "Songti SC", "Noto Serif CJK SC", SimSun, serif';
 const imageCache = new Map();
@@ -309,7 +309,9 @@ export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, savePr
     if (output.src.startsWith("blob:")) URL.revokeObjectURL(output.src);
     output.removeAttribute("src");
     save.removeAttribute("href");
-    progress.hidden = false;
+    // Keep the current canvas visible while typing, without flashing a loader.
+    progress.hidden = editing && !canvas.hidden;
+    status.setAttribute("aria-busy", "true");
     status.textContent = "正在生成海报…";
     if (nextFrame) cancelAnimationFrame(nextFrame);
     nextFrame = requestAnimationFrame(async () => {
@@ -328,6 +330,7 @@ export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, savePr
           progress.hidden = true;
           return;
         }
+        status.textContent = "正在生成高清图片…";
         const src = await exportPng(canvas);
         if (revision !== version) {
           if (src.startsWith("blob:")) URL.revokeObjectURL(src);
@@ -342,8 +345,11 @@ export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, savePr
       } catch {
         if (revision !== version) return;
         canvas.hidden = true;
+        progress.hidden = false;
         status.textContent = "海报未能生成，请重试或换一款树。";
         retry.hidden = false;
+      } finally {
+        if (revision === version) status.removeAttribute("aria-busy");
       }
     });
   }
@@ -403,6 +409,13 @@ export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, savePr
     find("#poster-custom").hidden = !editing;
     find("#poster-share").hidden = editing;
     schedulePreview();
+  });
+  let tipTimer;
+  const normalTip = tip.textContent;
+  save.addEventListener("click", () => {
+    clearTimeout(tipTimer);
+    tip.textContent = "若未开始下载，可长按图片保存";
+    tipTimer = setTimeout(() => { tip.textContent = normalTip; }, 3500);
   });
   retry.addEventListener("click", schedulePreview);
   saveStyle();

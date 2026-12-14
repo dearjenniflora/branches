@@ -2875,7 +2875,7 @@
     @media (max-width: 620px) { .goal-entry .btn { width: 100%; } .goal-card-open { min-height: 170px; } .nav-links { gap: 2px; } }
     @media (prefers-reduced-motion: reduce) { .goal-card { transition: none; } .goal-card:hover { transform: none; } }
   </style>
-  <link rel="stylesheet" href="christmas/theme.css?v=4">
+  <link rel="stylesheet" href="christmas/theme.css?v=5">
 </head>
 
 <body>
@@ -3833,7 +3833,10 @@
 
                 ${branch.slug === "friends-anon-question-box" ? "" : `<p class="detail-problem">${escapeHTML(branch.problem)}</p>`}
 
-                ${isChristmas ? `<img class="christmas-branch-painting" src="christmas/assets/tree-classic-small.webp" alt="" fetchpriority="high">` : ""}
+                ${isChristmas ? `<span class="postal-snowfall" aria-hidden="true"></span>
+                <button type="button" class="christmas-branch-painting postal-tree" aria-label="让树灯闪一闪">
+                  <img src="christmas/assets/tree-classic-small.webp" alt="" fetchpriority="high">
+                </button>` : ""}
 
                 ${branch.isDemo ? `<p class="detail-demo">概念演示：此枝尚未连接真实服务。</p>` : ""}
 
@@ -3940,7 +3943,7 @@
     }
 
     function loadChristmasClient() {
-      return import("./christmas/client.js?v=5");
+      return import("./christmas/client.js?v=6");
     }
 
     async function showChristmasTrees(section, countVisit) {
@@ -3977,18 +3980,29 @@
       if (!button || button.disabled) return;
       const data = new FormData(form);
       const status = form.querySelector("#christmasStatus");
-      button.disabled = true;
+      const label = [...button.childNodes];
+      const controls = Array.from(form.elements).filter(control => !control.disabled);
+      function restore() {
+        controls.forEach(control => { control.disabled = false; });
+        button.removeAttribute("aria-busy");
+        button.replaceChildren(...label);
+      }
+      controls.forEach(control => { control.disabled = true; });
+      button.setAttribute("aria-busy", "true");
+      button.textContent = "正在种树…";
       status.textContent = "";
       try {
         const client = await loadChristmasClient();
         const ownerLink = await client.createTree(data);
-        if (form.isConnected) location.assign(ownerLink);
+        if (!form.isConnected) return;
+        button.textContent = "已种好，正在打开…";
+        window.addEventListener("pageshow", restore, { once: true });
+        location.assign(ownerLink);
       } catch (error) {
         status.textContent = error instanceof TypeError
           ? "暂时无法打开圣诞邮局，请稍后重试。"
           : error.message;
-      } finally {
-        button.disabled = false;
+        restore();
       }
     }
 

@@ -1,4 +1,4 @@
-export { mountTreeCustomization, treeTitle } from "./profile.js?v=2";
+export { mountTreeCustomization, treeTitle } from "./profile.js?v=3";
 
 const local = ["localhost", "127.0.0.1"].includes(location.hostname);
 const apiBase = local
@@ -117,6 +117,17 @@ export async function createTree(data) {
   const { id, ownerKey } = payload;
   remember(id, { name: payload.name, avatar: payload.avatar, key: ownerKey });
   pendingTree = undefined;
-  try { sessionStorage.removeItem(storage + "pending-tree"); } catch {}
+  try {
+    sessionStorage.removeItem(storage + "pending-tree");
+    sessionStorage.setItem(storage + "planted", id);
+  } catch {}
   return activityLink("owner", id, ownerKey);
+}
+
+export function takePlantingReceipt(id) {
+  try {
+    if (sessionStorage.getItem(storage + "planted") !== id) return false;
+    sessionStorage.removeItem(storage + "planted");
+    return true;
+  } catch { return false; }
 }

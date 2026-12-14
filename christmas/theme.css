@@ -256,7 +256,8 @@ body[data-christmas-branch] .christmas-branch-painting { max-height: 37dvh; obje
     padding: 18px 22px;
   }
   body[data-christmas-branch] .christmas-branch-painting {
-    position: static;
+    position: relative;
+    inset: auto;
     width: 100%;
     max-width: none;
     height: clamp(66px, calc(100dvh - 670px - env(safe-area-inset-bottom, 0px)), 330px);
@@ -269,4 +270,130 @@ body[data-christmas-branch] .christmas-branch-painting { max-height: 37dvh; obje
   body[data-christmas-branch] .detail-problem { display: none; }
   body[data-christmas-branch] .christmas-branch-painting { max-height: 60px; top: 9px; }
   body[data-christmas-branch] .detail-wrap:has(#christmasSaved[open]) .detail-title { display: none; }
+}
+
+/* Both entry points share the same lights and quiet falling snow. */
+.christmas-branch-hero { position: relative; isolation: isolate; }
+.postal-page { isolation: isolate; }
+.postal-snowfall {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  overflow: hidden;
+}
+.postal-page > .postal-snowfall { position: fixed; }
+.postal-tree {
+  display: block;
+  aspect-ratio: 3 / 4;
+  position: relative;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  border-radius: 12px;
+  -webkit-tap-highlight-color: transparent;
+}
+.postal-tree > :is(img, svg) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+}
+.postal-tree > svg { overflow: visible; }
+.postal-tree img:not([src]) + svg { display: none; }
+.postal-bulb { opacity: .46; }
+.postal-star, .postal-tree:active .postal-bulb { opacity: .94; }
+.postal-tree:focus-visible { outline: 2px solid var(--postal-gold); outline-offset: 2px; }
+:is(.postal-page, [data-christmas-branch]) :is(input:not([type=radio],[type=checkbox]), textarea):focus {
+  outline: 2px solid var(--postal-brass);
+  outline-offset: 2px;
+  border-color: var(--postal-gold);
+  box-shadow: 0 0 16px #efc48219;
+}
+:is(.postal-page, [data-christmas-branch]) .avatar-actions button[aria-pressed=true] {
+  background-color: #edc7841c;
+  border-color: var(--postal-gold);
+}
+:is(.postal-page, [data-christmas-branch]) :is(button:not(.postal-tree), .button, .poster-trees label, summary):active {
+  filter: brightness(1.22);
+}
+:is(.postal-page, [data-christmas-branch]) [aria-busy=true]::before,
+.postal-page .loading::before {
+  content: "✦";
+  position: static;
+  background: none;
+  opacity: 1;
+  mix-blend-mode: normal;
+  z-index: auto;
+  display: inline-block;
+  margin-right: .4em;
+  color: inherit;
+}
+:is(.postal-page, [data-christmas-branch]) button[aria-busy=true] { cursor: wait; opacity: .88; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .postal-snowfall::before, .postal-snowfall::after {
+    content: "";
+    position: absolute;
+    inset: -280px -32px 0;
+    background-image: var(--postal-snow);
+    background-size: 320px 280px;
+    opacity: .6;
+    animation: postal-snow 16s linear infinite;
+  }
+  .postal-snowfall::after {
+    background-position: 105px 50px;
+    background-size: 275px 280px;
+    opacity: .33;
+    animation-duration: 27s;
+    animation-delay: -12s;
+  }
+  @keyframes postal-snow {
+    0% { transform: translate3d(-6px, 0, 0); }
+    50% { transform: translate3d(14px, 140px, 0); }
+    100% { transform: translate3d(-6px, 280px, 0); }
+  }
+  .postal-bulb { animation: postal-glimmer 4.4s ease-in-out var(--phase) infinite; }
+  .postal-star { animation-duration: 3.2s; }
+  .postal-tree.is-lit .postal-bulb { animation: postal-flare .96s ease-out var(--delay) both; }
+  @keyframes postal-glimmer {
+    0%, 100% { opacity: .2; }
+    42% { opacity: .85; }
+    70% { opacity: .32; }
+  }
+  @keyframes postal-flare {
+    0% { opacity: .3; }
+    27% { opacity: 1; filter: drop-shadow(0 0 7px #ffcb63); }
+    65% { opacity: 1; }
+    100% { opacity: .55; }
+  }
+  :is(.postal-page, [data-christmas-branch]):has(:is(textarea,input):focus, dialog[open]) .postal-snowfall,
+  .postal-page:has(#poster-editor:not([hidden]), #tree-inbox:not([hidden])) .postal-snowfall {
+    opacity: .12;
+  }
+  .postal-snowfall { transition: opacity .35s ease; }
+  :is(.postal-page, [data-christmas-branch]) :is(button:not(.postal-tree), .button, .poster-trees label, summary, textarea, input) {
+    transition: transform .2s ease, filter .16s ease, border-color .22s ease, background-color .22s ease, box-shadow .22s ease;
+  }
+  :is(.postal-page, [data-christmas-branch]) :is(button:not(.postal-tree), .button, .poster-trees label, summary):active {
+    transform: scale(.96);
+    transition-duration: .08s;
+  }
+  :is(.postal-page, [data-christmas-branch]) [aria-busy=true]::before,
+  .postal-page .loading::before { animation: postal-turn 1.5s linear infinite; }
+  @keyframes postal-turn { to { transform: rotate(1turn); } }
+  :is(.emoji-picker, .gift-dialog)[open] { animation: postal-unfold .32s cubic-bezier(.2,.75,.32,1.15); }
+  :is(.emoji-picker, .gift-dialog)[open]::backdrop { animation: postal-fade .2s ease; }
+  @keyframes postal-unfold { from { opacity: 0; transform: translateY(12px) scale(.94); } }
+  @keyframes postal-fade { from { opacity: 0; } }
+  :is(.postal-page, [data-christmas-branch]) details[open] > :not(summary),
+  :is(.avatar-status, .christmas-status, .form-status):not(:empty) { animation: postal-arrive .24s ease-out; }
+  @keyframes postal-arrive { from { opacity: 0; transform: translateY(7px); } }
+  body[data-christmas-branch] #branchForm[data-named] .btn-primary,
+  #message-form.has-words .button { box-shadow: 0 0 20px #f0bb5b33; }
 }

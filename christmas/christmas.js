@@ -1,6 +1,7 @@
+import { lightTree, notice } from "./feedback.js?v=1";
 import { activityLink, api, countVisit, keyPattern, ownTrees, randomUuid, remember,
-  uuid, visitorId } from "./client.js?v=5";
-import { createTreeHref, showAvatar, treeTitle } from "./profile.js?v=2";
+  takePlantingReceipt, uuid, visitorId } from "./client.js?v=6";
+import { createTreeHref, showAvatar, treeTitle } from "./profile.js?v=3";
 import { treeStyles } from "./poster-config.js?v=3";
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -31,14 +32,22 @@ function onSubmit(selector, action) {
     const form = event.currentTarget;
     const button = $("button[type=submit]", form);
     const status = $(".form-status", form);
+    if (button.disabled) return;
     status.textContent = "";
-    button.disabled = true;
+    const fields = Array.from(form.elements).filter(field => !field.disabled);
+    const data = new FormData(form);
+    const label = [...button.childNodes];
+    fields.forEach(field => { field.disabled = true; });
+    button.setAttribute("aria-busy", "true");
+    button.textContent = form.id === "message-form" ? "正在寄出…" : "正在查询…";
     try {
-      await action(new FormData(form));
+      await action(data);
     } catch (error) {
       status.textContent = error.message;
     } finally {
-      button.disabled = false;
+      button.removeAttribute("aria-busy");
+      button.replaceChildren(...label);
+      fields.forEach(field => { field.disabled = false; });
     }
   });
 }
@@ -84,11 +93,11 @@ async function guest(id) {
             <p id="greeting-note" class="intro" hidden></p>
           </div>
         </div>
-        <img class="gift-tree" src="${treeStyles.classic.image}" alt="">
+        <button class="gift-tree postal-tree" type="button" aria-label="让树灯闪一闪"><img src="${treeStyles.classic.image}" alt=""></button>
       </header>
       <section class="surface gift-note">
         <form id="message-form">
-          <label for="message">你的圣诞祝福</label>
+          <label for="message">你的圣诞祝福 <span id="message-count" aria-hidden="true"></span></label>
           <textarea id="message" name="message" rows="4" maxlength="360" required placeholder="想对树主人说什么？"></textarea>
           <p class="muted gift-privacy">留言默认只有树主人可以阅读。</p>
           <details class="gift-options">
@@ -107,6 +116,21 @@ async function guest(id) {
       </section>
     </section>
     <dialog id="gift-success" class="gift-dialog" aria-labelledby="gift-success-title" role="dialog" aria-modal="true">
+      <svg class="delivery-mark" viewBox="0 0 200 106" aria-hidden="true">
+        <g class="delivery-letter" stroke="#edc784" stroke-width="1.5" stroke-linejoin="round">
+          <rect x="43" y="23" width="108" height="68" rx="5" fill="#263855"/>
+          <path d="M44 89 87 52H107L150 89" fill="#30435f"/>
+          <path d="M44 25 92 60Q97 64 102 60L150 25" fill="#3b4e68"/>
+          <path d="M46 29H147M49 85H144" stroke-dasharray="3 4" opacity=".5"/>
+        </g>
+        <g class="delivery-seal" stroke="#ffd998" fill="none" stroke-width="1.5">
+          <path d="M145 53q8-6 19-2t20-2m-39 10q8-6 19-2t20-2m-39 10q8-6 19-2t20-2"/>
+          <circle cx="137" cy="60" r="25" fill="#873f40"/>
+          <circle cx="137" cy="60" r="20" stroke-dasharray="2 2"/>
+          <path d="M126 60l7 7 14-15" stroke-width="3" stroke-linecap="round"/>
+        </g>
+        <path class="delivery-stars" fill="#fff0bc" d="M26 28q1 10 10 11-9 1-10 11-1-10-10-11 9-1 10-11M163 7q1 9 9 10-8 1-9 10-1-9-9-10 8-1 9-10M58 4l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/>
+      </svg>
       <h2 id="gift-success-title">祝福已送达</h2>
       <a class="button" href="${createTreeHref}">创建我的圣诞树</a>
       <button type="button" class="plain" id="gift-close">留在这棵树</button>
@@ -118,13 +142,26 @@ async function guest(id) {
     setText("#greeting-note", tree.greeting);
     $("#greeting-note").hidden = false;
   }
+  const spark = lightTree($(".gift-tree"));
+  const message = $("#message");
+  function updateCount() {
+    const size = message.value.length;
+    setText("#message-count", size ? size + " / " + message.maxLength : "");
+    $("#message-count").classList.toggle("near-limit", message.maxLength - size < 30);
+    $("#message-form").classList.toggle("has-words", Boolean(message.value.trim()));
+  }
+  message.addEventListener("input", updateCount);
+  updateCount();
   const dialog = $("#gift-success");
   $("#gift-close").addEventListener("click", () => {
     if (typeof dialog.close === "function") dialog.close();
     else dialog.removeAttribute("open");
     $("#again").focus();
   });
-  dialog.addEventListener("close", () => $("#again").focus());
+  dialog.addEventListener("close", () => {
+    $("#again").focus();
+    spark?.();
+  });
 
   countVisit();
   let pending;
@@ -139,6 +176,7 @@ async function guest(id) {
     await api("trees/" + id + "/messages", { body: pending });
     pending = undefined;
     $("#message-form").reset();
+    updateCount();
     $("#message-form").hidden = true;
     $("#sent").hidden = false;
     if (typeof dialog.showModal === "function") dialog.showModal();
@@ -155,12 +193,26 @@ async function guest(id) {
 function copyLink(buttonSelector, inputSelector, link) {
   const input = $(inputSelector);
   input.value = link.href;
-  $(buttonSelector).addEventListener("click", async () => {
+  const button = $(buttonSelector);
+  const label = button.textContent;
+  let reset;
+  button.addEventListener("click", async () => {
     const status = $(".copy-status", input.parentElement.parentElement);
     try {
       await navigator.clipboard.writeText(link.href);
-      status.textContent = "链接已复制。";
+      status.textContent = "";
+      clearTimeout(reset);
+      button.textContent = "✓ 已复制";
+      button.classList.add("copied");
+      notice(inputSelector === "#owner-link" ? "私人管理链接已复制，请妥善保管" : "留言链接已复制，可以发给好友了");
+      reset = setTimeout(() => {
+        button.textContent = label;
+        button.classList.remove("copied");
+      }, 2100);
     } catch {
+      clearTimeout(reset);
+      button.textContent = label;
+      button.classList.remove("copied");
       input.type = "text";
       input.hidden = false;
       input.focus();
@@ -171,9 +223,10 @@ function copyLink(buttonSelector, inputSelector, link) {
 }
 
 function appendMessages(list, messages) {
-  for (const message of messages) {
+  for (const [index, message] of messages.entries()) {
     const item = document.createElement("li");
     item.className = "letter";
+    item.style.setProperty("--arrival", Math.min(index, 5) * 55 + "ms");
     const body = document.createElement("p");
     body.textContent = message.body;
     const meta = document.createElement("div");
@@ -199,7 +252,8 @@ function paginate(initial, load, display) {
   display(page.messages);
   button.addEventListener("click", async () => {
     button.disabled = true;
-    status.textContent = "";
+    button.setAttribute("aria-busy", "true");
+    status.textContent = "正在取信…";
     try {
       page = await load(page.nextBefore);
       display(page.messages);
@@ -208,6 +262,7 @@ function paginate(initial, load, display) {
     } catch (error) {
       status.textContent = error.message;
     } finally {
+      button.removeAttribute("aria-busy");
       button.disabled = false;
     }
   });
@@ -230,7 +285,9 @@ async function owner(id) {
         <span id="tree-avatar" class="tree-profile-avatar" aria-hidden="true" hidden></span>
         <h1 id="tree-heading"></h1>
       </div>
-      <img class="owner-tree" src="${treeStyles.classic.image}" alt="" fetchpriority="high">
+      <button type="button" class="owner-tree postal-tree" aria-label="让树灯闪一闪">
+        <img src="${treeStyles.classic.image}" alt="" fetchpriority="high">
+      </button>
       <div class="share-actions">
         <button type="button" class="button" id="open-poster" data-open="poster-editor">生成我的分享海报</button>
         <p class="muted">推荐发到朋友圈，好友扫码即可送祝福</p>
@@ -291,11 +348,17 @@ async function owner(id) {
   `, treeTitle(tree));
   setText("#tree-heading", treeTitle(tree));
   showAvatar($("#tree-avatar"), tree.avatar, tree.name);
+  const spark = lightTree($(".owner-tree"));
+  if (takePlantingReceipt(id)) {
+    spark?.();
+    notice("你的圣诞树已种好");
+  }
   const invite = activityLink("t", id);
   copyLink("#invite-copy", "#invite-link", invite);
   async function saveProfile(profile) {
     await api("trees/" + id + "/profile", { key, body: profile });
     Object.assign(tree, profile);
+    notice("名字和头像已同步到留言页");
     remember(id, { key, ...profile });
     setText("#tree-heading", treeTitle(tree));
     document.title = treeTitle(tree) + " · 枝间";
@@ -308,11 +371,12 @@ async function owner(id) {
   async function openPoster() {
     if (editor.firstElementChild || loading) return;
     loading = true;
+    $("#poster-entry-status").setAttribute("aria-busy", "true");
     reload.hidden = true;
     setText("#poster-entry-status", "正在打开海报…");
     let timer;
     try {
-      const poster = new URL("./poster.js?v=4", import.meta.url);
+      const poster = new URL("./poster.js?v=5", import.meta.url);
       const qr = new URL("./vendor/qrcodegen.js", import.meta.url);
       if (attempts++) {
         for (const url of [poster, qr]) url.searchParams.set("retry", Date.now());
@@ -330,11 +394,13 @@ async function owner(id) {
       reload.hidden = false;
     } finally {
       clearTimeout(timer);
+      $("#poster-entry-status").removeAttribute("aria-busy");
       loading = false;
     }
   }
   reload.addEventListener("click", openPoster);
   function showView(id) {
+    notice("");
     for (const panel of app.querySelectorAll("[data-view]")) panel.hidden = panel.id !== id;
     const heading = $("#" + id + " :is(h1,h2)");
     heading.tabIndex = -1;
@@ -496,7 +562,10 @@ function admin() {
 }
 
 async function start() {
-  if (params.has("admin")) return admin();
+  if (params.has("admin")) {
+    $(".postal-snowfall").hidden = true;
+    return admin();
+  }
   if (params.has("preview")) return lights();
   for (const [mode, view] of [["owner", owner], ["t", guest], ["lights", lights]]) {
     if (!params.has(mode)) continue;
