@@ -128,16 +128,12 @@ async function guest(id) {
             <button type="button" id="choose-photo" class="plain">＋ 添加照片</button>
             <button type="button" id="clear-photo" class="plain" hidden>移除</button>
           </div>
-          <p class="muted gift-privacy">文字默认私密，照片仅树主人可见。</p>
+          <p class="muted gift-privacy">祝福和照片仅树主人可见。</p>
           <div class="signature-choice" role="radiogroup" aria-label="是否匿名">
             <label><input name="signature" type="radio" value="anonymous" checked><span>匿名送出</span></label>
             <label><input name="signature" type="radio" value="signed"><span>留下署名</span></label>
           </div>
           <input id="author" name="author" aria-label="你的署名" maxlength="24" autocomplete="off" placeholder="写下你的名字" hidden disabled>
-          <details class="gift-options">
-            <summary>公开分享设置（选填）</summary>
-            <label class="check"><input type="checkbox" name="share"><span>如果树主人公开分享灯树，我愿意显示文字和署名。照片不会公开。</span></label>
-          </details>
           <button type="submit" class="button">一键送出祝福 <span aria-hidden="true">✦</span></button>
           <p class="form-status" role="status"></p>
         </form>
@@ -217,11 +213,9 @@ async function guest(id) {
     if (signed && !author) throw new Error("请填写署名，或选择匿名送出。");
     const body = data.get("message").trim();
     const photo = selectedPhoto();
-    const shareOk = Boolean(body) && data.has("share");
     if (!body && !photo) throw new Error("请写下一句祝福，或添加一张照片。");
-    if (!pending || pending.body !== body || pending.author !== author ||
-        pending.shareOk !== shareOk || pending.photo !== photo) {
-      pending = { requestId: randomUuid(), visitorId, author, body, shareOk, photo };
+    if (!pending || pending.body !== body || pending.author !== author || pending.photo !== photo) {
+      pending = { requestId: randomUuid(), visitorId, author, body, shareOk: false, photo };
     }
     if (photo) {
       const upload = new FormData();
@@ -555,7 +549,7 @@ async function owner(id) {
   let showCover, importing, bookAttempts = 0;
   function prepareBook() {
     if (!importing) {
-      const path = "./book.js?v=4" + (bookAttempts++ ? "&retry=" + Date.now() : "");
+      const path = "./book.js?v=5" + (bookAttempts++ ? "&retry=" + Date.now() : "");
       importing = import(path).then(({ mountBook }) => {
         showCover = mountBook(root, tree, load, attachPhoto, () => {
           history.pushState({ treeView: "poster-editor" }, "");
