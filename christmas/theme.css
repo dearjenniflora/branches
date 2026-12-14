@@ -240,14 +240,12 @@ button.tree-profile-avatar { padding: 0; cursor: pointer; }
 
 body[data-christmas-branch] { min-height: 100dvh; }
 body[data-christmas-branch] #app { min-height: 0; }
+body[data-christmas-branch] :is(.use-panel, .postal-create-footer, #christmasCheck)[hidden] { display: none; }
+#christmasCheck { color: var(--postal-gold); text-align: center; font-size: .9rem; }
 body[data-christmas-branch] .page { min-height: auto; padding: 24px 0; }
 body[data-christmas-branch] .back { margin-bottom: 16px; }
 body[data-christmas-branch] .nav-link { white-space: nowrap; }
 body[data-christmas-branch] .christmas-branch-painting { max-height: 41dvh; object-fit: contain; }
-#christmasSaved { margin-top: 14px; padding-top: 10px; }
-#christmasSaved summary { cursor: pointer; font-size: .92rem; }
-#christmasSaved ul { max-height: 22vh; overflow: auto; list-style: none; padding: 0; }
-#christmasSaved a { display: block; padding-block: 8px; overflow-wrap: anywhere; }
 @media (max-width: 880px) {
   body[data-christmas-branch] .page { padding: 8px 0 0; }
   body[data-christmas-branch] .back { margin-bottom: 7px; min-height: 36px; padding: 6px 13px; }
@@ -270,14 +268,10 @@ body[data-christmas-branch] .christmas-branch-painting { max-height: 41dvh; obje
   body[data-christmas-branch] .tree-customization input { font-size: 16px; }
   body[data-christmas-branch] .use-actions .btn { padding-inline: 10px; }
   body[data-christmas-branch] .use-actions .btn-primary { min-height: 46px; }
-  #christmasSaved { margin-top: 5px; padding-top: 5px; }
-  body[data-christmas-branch] .detail-wrap:has(#christmasSaved:not([hidden])) .detail-problem { display: none; }
-  body[data-christmas-branch] .detail-wrap:has(#christmasSaved[open]) .christmas-branch-painting { display: none; }
 }
 @media (max-width: 880px) and (max-height: 720px) {
   body[data-christmas-branch] .detail-problem { display: none; }
   body[data-christmas-branch] .christmas-branch-painting { height: clamp(88px, calc(100dvh - 554px - env(safe-area-inset-bottom, 0px)), 170px); }
-  body[data-christmas-branch] .detail-wrap:has(#christmasSaved:not([hidden])) .christmas-branch-painting { height: max(80px, calc(100dvh - 584px - env(safe-area-inset-bottom, 0px))); }
   .avatar-actions button.tree-profile-avatar { width: 50px; font-size: 1.45rem; }
 }
 @media (max-width: 880px) and (max-height: 650px) {

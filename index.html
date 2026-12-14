@@ -2875,7 +2875,7 @@
     @media (max-width: 620px) { .goal-entry .btn { width: 100%; } .goal-card-open { min-height: 170px; } .nav-links { gap: 2px; } }
     @media (prefers-reduced-motion: reduce) { .goal-card { transition: none; } .goal-card:hover { transform: none; } }
   </style>
-  <link rel="stylesheet" href="christmas/theme.css?v=7">
+  <link rel="stylesheet" href="christmas/theme.css?v=8">
 </head>
 
 <body>
@@ -3856,14 +3856,12 @@
                 </section>
 
                 ${isChristmas && !isChristmasFile ? `
-                  <details class="detail-section" id="christmasSaved" hidden>
-                    <summary>我的圣诞树</summary><ul></ul>
-                  </details>
+                  <p id="christmasCheck" role="status">正在打开圣诞邮局…</p>
                 ` : ""}
 
               </div>
 
-              <aside class="use-panel">
+              <aside class="use-panel"${isChristmas && !isChristmasFile ? " hidden" : ""}>
 
                 <form
                   id="branchForm"
@@ -3935,7 +3933,7 @@
           </div>
         </main>
         ${isChristmas ? `<postal-sky aria-hidden="true"></postal-sky>
-        <footer class="postal-create-footer">
+        <footer class="postal-create-footer"${isChristmasFile ? "" : " hidden"}>
           <a href="${isChristmasFile ? CHRISTMAS_LIVE_URL : "#branch/" + CHRISTMAS_BRANCH}"
             ${isChristmasFile ? "" : 'onclick="focusChristmasCreation(event)"'}>创建我的圣诞树</a>
         </footer>` : ""}
@@ -3943,28 +3941,28 @@
     }
 
     function loadChristmasClient() {
-      return import("./christmas/client.js?v=7");
+      return import("./christmas/client.js?v=8");
     }
 
-    async function showChristmasTrees(section, countVisit) {
+    async function openChristmasBranch(check, countVisit) {
       try {
         const client = await loadChristmasClient();
-        if (!section.isConnected) return;
-        client.mountTreeCustomization(app.querySelector("#branchForm"));
+        if (!check.isConnected) return;
         if (countVisit) client.countVisit();
-        const list = section.querySelector("ul");
-        list.replaceChildren();
-        for (const [id, tree] of client.savedTrees()) {
-          const item = document.createElement("li");
-          const link = document.createElement("a");
-          link.href = client.activityLink("owner", id);
-          link.textContent = tree.name ? client.treeTitle(tree) : "打开我的圣诞树";
-          item.append(link);
-          list.append(item);
+        const existing = client.latestOwnerLink();
+        if (existing) {
+          location.replace(existing);
+          return;
         }
-        section.hidden = list.childElementCount === 0;
+        client.mountTreeCustomization(app.querySelector("#branchForm"));
+        check.hidden = true;
+        app.querySelector(".use-panel").hidden = false;
+        app.querySelector(".postal-create-footer").hidden = false;
       } catch {
-        if (section.isConnected) app.querySelector("#christmasStatus").textContent = "暂时无法加载，请刷新页面重试。";
+        if (check.isConnected) {
+          check.hidden = false;
+          check.textContent = "暂时无法加载，请刷新页面重试。";
+        }
       }
     }
 
@@ -3999,8 +3997,7 @@
         if (!form.isConnected) return;
         button.textContent = "正在点亮树灯…";
         button.dataset.step = "2";
-        window.addEventListener("pageshow", restore, { once: true });
-        location.assign(ownerLink);
+        location.replace(ownerLink);
       } catch (error) {
         status.textContent = error instanceof TypeError
           ? "暂时无法打开圣诞邮局，请稍后重试。"
@@ -5316,7 +5313,7 @@
     ========================================================= */
 
     function render() {
-      const christmasAlreadyOpen = app.querySelector("#christmasSaved") !== null;
+      const christmasAlreadyOpen = app.querySelector("#christmasCheck") !== null;
       const viewArt = {
         home: "monet-sunrise.png",
         matching: "monet-sunrise.png",
@@ -5389,10 +5386,10 @@
       }
 
       installTactileListeners();
-      const christmasSaved = app.querySelector("#christmasSaved");
-      if (christmasSaved) {
-        import("./christmas/sky.js?v=1").catch(() => {});
-        showChristmasTrees(christmasSaved, !christmasAlreadyOpen);
+      const christmasCheck = app.querySelector("#christmasCheck");
+      if (christmasCheck) {
+        import("./christmas/sky.js?v=2").catch(() => {});
+        openChristmasBranch(christmasCheck, !christmasAlreadyOpen);
       }
     }
 
@@ -5400,8 +5397,14 @@
     render();
 
     window.addEventListener("pageshow", event => {
-      const christmasSaved = event.persisted && app.querySelector("#christmasSaved");
-      if (christmasSaved) showChristmasTrees(christmasSaved, false);
+      const christmasCheck = event.persisted && app.querySelector("#christmasCheck");
+      if (christmasCheck) openChristmasBranch(christmasCheck, false);
+    });
+
+    window.addEventListener("storage", event => {
+      if (event.key !== "branches.christmas.trees") return;
+      const check = app.querySelector("#christmasCheck");
+      if (check) openChristmasBranch(check, false);
     });
 
     /* Make handlers visible to inline HTML events */

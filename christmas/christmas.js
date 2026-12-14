@@ -1,6 +1,6 @@
 import { lightTree, notice } from "./feedback.js?v=2";
 import { activityLink, api, countVisit, keyPattern, ownTrees, randomUuid, remember,
-  takePlantingReceipt, uuid, visitorId } from "./client.js?v=7";
+  latestOwnerLink, savedTrees, takePlantingReceipt, uuid, visitorId } from "./client.js?v=8";
 import { createTreeHref, showAvatar, treeTitle } from "./profile.js?v=4";
 import { treeStyles } from "./poster-config.js?v=4";
 
@@ -80,6 +80,21 @@ function artwork(container, lights = []) {
   container.replaceChildren(art);
 }
 
+function updateTreeLinks() {
+  if (params.has("owner") || $("#tree-home")) return;
+  const existing = latestOwnerLink();
+  const footer = $(".postal-create-footer");
+  const link = $("a", footer);
+  link.href = existing || createTreeHref;
+  link.textContent = existing ? "回到我的圣诞树" : "创建我的圣诞树";
+  footer.hidden = false;
+  const next = $("#gift-success a");
+  if (next) {
+    next.href = link.href;
+    next.textContent = existing ? "回到我的圣诞树" : "一键创建我的圣诞树";
+  }
+}
+
 async function guest(id) {
   const tree = await api("trees/" + id);
   render(`
@@ -132,7 +147,7 @@ async function guest(id) {
         <path class="delivery-stars" fill="#fff0bc" d="M26 28q1 10 10 11-9 1-10 11-1-10-10-11 9-1 10-11M163 7q1 9 9 10-8 1-9 10-1-9-9-10 8-1 9-10M58 4l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/>
       </svg>
       <h2 id="gift-success-title">祝福已送达</h2>
-      <a class="button" href="${createTreeHref}">一键创建我的圣诞树</a>
+      <a class="button"></a>
       <button type="button" class="plain" id="gift-close">留在这棵树</button>
     </dialog>
   `, treeTitle(tree));
@@ -152,6 +167,7 @@ async function guest(id) {
   }
   message.addEventListener("input", updateCount);
   updateCount();
+  updateTreeLinks();
   const dialog = $("#gift-success");
   $("#gift-close").addEventListener("click", () => {
     if (typeof dialog.close === "function") dialog.close();
@@ -269,13 +285,21 @@ function paginate(initial, load, display) {
 }
 
 async function owner(id) {
-  const fragment = location.hash.slice(1);
+  const fragment = params.has("owner") ? location.hash.slice(1) : "";
   const key = keyPattern.test(fragment) ? fragment : ownTrees()[id]?.key;
   if (!keyPattern.test(key)) {
     throw new Error("请使用创建时保存的私人管理链接打开这棵树。");
   }
   const load = before => api("trees/" + id + "/owner" + (before ? "?before=" + before : ""), { key });
-  const tree = await load();
+  // A public link remains public. Only a verified local owner key opens the inbox.
+  let tree;
+  try {
+    tree = await load();
+  } catch (error) {
+    if (params.has("t") && error.status === 403) return guest(id);
+    throw error;
+  }
+  $(".postal-create-footer").hidden = true;
   if (remember(id, { key, name: tree.name, avatar: tree.avatar }) && location.hash) {
     history.replaceState(null, "", location.pathname + location.search);
   }
@@ -328,6 +352,9 @@ async function owner(id) {
         <div class="copy-row"><input id="owner-link" type="password" readonly autocomplete="off"><button type="button" class="button" id="owner-copy">复制</button></div>
         <p class="copy-status" role="status"></p>
       </section>
+      <details class="surface link-panel" id="other-trees" hidden>
+        <summary>切换我的圣诞树</summary>
+      </details>
       <section class="surface premium">
         <div><p class="eyebrow">灯树纪念页</p><h2>把留言点成灯。</h2></div>
         <div class="premium-info">
@@ -348,6 +375,15 @@ async function owner(id) {
   `, treeTitle(tree));
   setText("#tree-heading", treeTitle(tree));
   showAvatar($("#tree-avatar"), tree.avatar, tree.name);
+  const others = $("#other-trees");
+  for (const [otherId, data] of savedTrees()) {
+    if (otherId === id) continue;
+    const link = document.createElement("a");
+    link.href = activityLink("owner", otherId);
+    link.textContent = data.name ? treeTitle(data) : "打开我的圣诞树";
+    others.append(link);
+    others.hidden = false;
+  }
   const spark = lightTree($(".owner-tree"));
   if (takePlantingReceipt(id)) {
     spark?.();
@@ -566,15 +602,30 @@ async function start() {
     $("postal-sky")?.remove();
     return admin();
   }
+  if (!params.has("owner") && !params.has("t")) updateTreeLinks();
   if (params.has("preview")) return lights();
   for (const [mode, view] of [["owner", owner], ["t", guest], ["lights", lights]]) {
     if (!params.has(mode)) continue;
     const id = params.get(mode);
     if (!uuid.test(id)) throw new Error("这个链接好像不完整，请重新打开分享链接。");
+    if (mode === "t" && keyPattern.test(ownTrees()[id]?.key)) return owner(id);
     return view(id);
   }
-  location.replace(createTreeHref);
+  location.replace(latestOwnerLink() || createTreeHref);
 }
+
+function refreshTreeLinks() {
+  if (params.has("admin") || $("#tree-home")) return;
+  if ($("#message-form") && keyPattern.test(ownTrees()[params.get("t")]?.key)) {
+    location.reload();
+    return;
+  }
+  updateTreeLinks();
+}
+window.addEventListener("pageshow", event => { if (event.persisted) refreshTreeLinks(); });
+window.addEventListener("storage", event => {
+  if (event.key === "branches.christmas.trees") refreshTreeLinks();
+});
 
 window.addEventListener("hashchange", () => {
   if (params.has("owner") && keyPattern.test(location.hash.slice(1))) location.reload();

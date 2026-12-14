@@ -64,13 +64,13 @@ class PostalSky extends HTMLElement {
     // so the ridge never rises over the footer or covers a control.
     function bank(i) {
       const edge = Math.abs(2 * i / (depth.length - 1) - 1) ** 4;
-      return 2 + edge * 9 + Math.min(1, depth[i]) *
-        (8 + edge * 16 + 2.5 * Math.cos(i * .48) + 1.6 * Math.sin(i * .96));
+      return 2 + edge * 8 + Math.min(1, depth[i]) *
+        (13 + edge * 25 + 3.4 * Math.cos(i * .48) + 2.2 * Math.sin(i * .96));
     }
     function settle(x) {
       const hit = Math.round(x / step);
       for (let i = Math.max(0, hit - 3); i <= Math.min(depth.length - 1, hit + 3); i++) {
-        depth[i] += .055 * (4 - Math.abs(i - hit));
+        depth[i] = Math.min(1, depth[i] + .073 * (4 - Math.abs(i - hit)));
       }
     }
     function drift(offset, color) {

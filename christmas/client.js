@@ -71,6 +71,7 @@ export async function api(path, { body, key, csv } = {}) {
       headers,
       body: body ? JSON.stringify(body) : undefined,
       credentials: "omit",
+      keepalive: path === "visits",
       signal: controller.signal
     });
   } catch {
@@ -81,7 +82,11 @@ export async function api(path, { body, key, csv } = {}) {
   if (response.status === 204) return;
   if (csv && response.ok) return response.blob();
   const result = await response.json().catch(() => null);
-  if (!response.ok || !result) throw new Error(result?.error || "邮局暂时忙，请稍后再试。");
+  if (!response.ok || !result) {
+    const error = new Error(result?.error || "邮局暂时忙，请稍后再试。");
+    error.status = response.status;
+    throw error;
+  }
   return result;
 }
 
@@ -95,7 +100,14 @@ export function savedTrees() {
     .reverse();
 }
 
+export function latestOwnerLink() {
+  const last = savedTrees()[0];
+  return last ? activityLink("owner", last[0]) : null;
+}
+
 export async function createTree(data) {
+  const existing = latestOwnerLink();
+  if (existing) return existing;
   const name = String(data.get("name") || "").trim();
   if (!name) throw new Error("请输入你的名字。");
   const avatar = String(data.get("avatar") || "initial");

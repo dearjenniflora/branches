@@ -1,4 +1,4 @@
-@import url("./theme.css?v=7");
+@import url("./theme.css?v=8");
 
 :root {
   color-scheme: dark;
@@ -340,3 +340,8 @@ body { padding-bottom: calc(52px + env(safe-area-inset-bottom, 0px)); }
   @keyframes postal-wait { to { background-position: right, center; } }
   .postal-page #poster-status[aria-busy]::after { transition: background-size .18s ease; }
 }
+
+.postal-page:has(.postal-create-footer[hidden]) postal-sky { bottom: env(safe-area-inset-bottom, 0px); }
+#other-trees { margin-top: 12px; }
+#other-trees summary { color: var(--gold); cursor: pointer; }
+#other-trees a { display: block; padding-top: 14px; overflow-wrap: anywhere; }
