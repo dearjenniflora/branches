@@ -2864,7 +2864,7 @@
     @media (max-width: 620px) { .goal-entry .btn { width: 100%; } .goal-card-open { min-height: 170px; } .nav-links { gap: 2px; } }
     @media (prefers-reduced-motion: reduce) { .goal-card { transition: none; } .goal-card:hover { transform: none; } }
   </style>
-  <link rel="stylesheet" href="christmas/theme.css?v=2">
+  <link rel="stylesheet" href="christmas/theme.css?v=3">
 </head>
 
 <body>
@@ -3800,7 +3800,7 @@
 
                 ${branch.slug === "friends-anon-question-box" ? "" : `<p class="detail-problem">${escapeHTML(branch.problem)}</p>`}
 
-                ${isChristmas ? `<img class="christmas-branch-painting" src="christmas/assets/tree-classic.png" alt="" fetchpriority="high">` : ""}
+                ${isChristmas ? `<img class="christmas-branch-painting" src="christmas/assets/tree-classic-small.webp" alt="" fetchpriority="high">` : ""}
 
                 ${branch.isDemo ? `<p class="detail-demo">概念演示：此枝尚未连接真实服务。</p>` : ""}
 
@@ -3821,9 +3821,9 @@
                 </section>
 
                 ${isChristmas && !isChristmasFile ? `
-                  <section class="detail-section" id="christmasSaved" hidden>
-                    <h3>我的圣诞树</h3><ul></ul>
-                  </section>
+                  <details class="detail-section" id="christmasSaved" hidden>
+                    <summary>我的圣诞树</summary><ul></ul>
+                  </details>
                 ` : ""}
 
               </div>
@@ -3936,7 +3936,6 @@
       event.preventDefault();
       const button = app.querySelector("#branchForm button[type=submit]");
       button?.focus();
-      button?.scrollIntoView({ block: "center" });
     }
 
     async function createChristmasTree(event) {

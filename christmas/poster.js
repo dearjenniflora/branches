@@ -1,5 +1,4 @@
-import qrcodegen from "./vendor/qrcodegen.js";
-import { avatarPresets, posterSize, posterText, treeStyles } from "./poster-config.js?v=1";
+import { avatarPresets, posterSize, posterText, treeStyles } from "./poster-config.js?v=2";
 
 import { choose, randomNickname } from "./profile.js?v=1";
 
@@ -7,20 +6,49 @@ const font = '"Postal Song", "STSong", "Songti SC", "Noto Serif CJK SC", SimSun,
 const imageCache = new Map();
 const { width, height, scale } = posterSize;
 
+function withTimeout(promise, ms) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error("加载超时")), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
 function getImage(url) {
   if (!imageCache.has(url)) {
-    const pending = new Promise((resolve, reject) => {
+    const pending = withTimeout(new Promise((resolve, reject) => {
       const image = new Image();
       image.onload = () => resolve(image);
       image.onerror = reject;
       image.src = url;
-    }).catch(error => {
+    }), 5000).catch(error => {
       imageCache.delete(url);
       throw error;
     });
     imageCache.set(url, pending);
   }
   return imageCache.get(url);
+}
+
+async function loadTree(style) {
+  // The small copy is normally already cached from the tree page or style picker.
+  try { return await getImage(style.full); }
+  catch {
+    try { return await getImage(style.image); }
+    catch { return getImage(style.original); }
+  }
+}
+
+async function exportPng(canvas) {
+  // Keep a real, long-pressable image in embedded WeChat browsers.
+  if (canvas.toBlob && !/MicroMessenger/i.test(navigator.userAgent)) {
+    const blob = await withTimeout(new Promise(resolve => canvas.toBlob(resolve, "image/png")), 4000)
+      .catch(() => null);
+    if (blob?.size) return URL.createObjectURL(blob);
+  }
+  const data = canvas.toDataURL("image/png");
+  if (!data.startsWith("data:image/png")) throw new Error();
+  return data;
 }
 
 function readSettings(key) {
@@ -215,6 +243,7 @@ function makeChoices(container, choices, name, selected, onChange) {
       swatch = document.createElement("img");
       swatch.src = new URL(choice.image, import.meta.url);
       swatch.alt = "";
+      swatch.addEventListener("error", () => { swatch.hidden = true; });
     } else {
       swatch = document.createElement("span");
       swatch.textContent = choice.label;
@@ -227,7 +256,7 @@ function makeChoices(container, choices, name, selected, onChange) {
   }
 }
 
-export function mountPoster(section, inviteUrl, profile = {}) {
+export function mountPoster(section, inviteUrl, profile, edit, qrcodegen) {
   if (!inviteUrl.searchParams.has("t") || Array.from(inviteUrl.searchParams).length !== 1 || inviteUrl.hash) {
     throw new Error("分享海报需要好友留言链接。");
   }
@@ -241,72 +270,93 @@ export function mountPoster(section, inviteUrl, profile = {}) {
     tree: Object.prototype.hasOwnProperty.call(treeStyles, saved.tree) ? saved.tree : "classic"
   };
   section.innerHTML = `
-    <h2 id="poster-heading" tabindex="-1">制作分享海报</h2>
-    <div class="poster-editor-grid">
-      <div class="poster-controls">
-        <label for="poster-nickname">海报昵称</label>
-        <div class="poster-name-row">
-          <input id="poster-nickname" maxlength="30" autocomplete="off">
-          <button class="button" type="button" id="poster-random-name">随机昵称</button>
-        </div>
-        <fieldset>
-          <legend>头像</legend>
-          <div id="poster-avatars" class="poster-avatars"></div>
-          <button class="plain" type="button" id="poster-random-avatar">随机头像</button>
-        </fieldset>
-        <fieldset>
-          <legend>圣诞树样式</legend>
-          <div id="poster-trees" class="poster-trees"></div>
-        </fieldset>
-      </div>
-      <div class="poster-preview">
-        <canvas aria-label="实时分享海报预览" role="img" width="${width * scale}" height="${height * scale}"></canvas>
-        <button class="button" type="button" id="poster-save" disabled>生成高清海报</button>
-        <p id="poster-status" role="status"></p>
+    <div class="poster-preview">
+      <canvas hidden aria-label="实时分享海报预览" role="img" width="${width * scale}" height="${height * scale}"></canvas>
+      <img id="poster-output" alt="带好友留言二维码的分享海报" hidden>
+      <div class="poster-progress">
+        <p id="poster-status" role="status">正在生成海报…</p>
+        <button class="button" type="button" id="poster-retry" hidden>重新生成</button>
       </div>
     </div>
-    <div class="poster-output" hidden>
-      <h3 tabindex="-1">保存分享海报</h3>
-      <p>在微信里长按图片保存，也可以下载 PNG。</p>
-      <img alt="带好友留言二维码的分享海报">
-      <a class="button" download="枝间圣诞邮局-分享海报.png">下载 PNG</a>
+    <div class="poster-controls">
+      <div id="poster-custom" hidden>
+        <div class="poster-name-row">
+          <input aria-label="海报昵称" id="poster-nickname" maxlength="30" autocomplete="off" placeholder="海报昵称">
+          <button class="plain" type="button" id="poster-random-name">随机昵称</button>
+        </div>
+        <div class="poster-name-row">
+          <div id="poster-avatars" class="poster-avatars" role="radiogroup" aria-label="头像"></div>
+          <button class="plain" type="button" id="poster-random-avatar">随机头像</button>
+        </div>
+      </div>
+      <div id="poster-share">
+        <div id="poster-trees" class="poster-trees" role="radiogroup" aria-label="圣诞树样式"></div>
+        <a id="poster-save" class="button" download="枝间圣诞邮局-分享海报.png" hidden>下载高清海报</a>
+        <p class="muted" id="poster-tip" hidden>在微信里长按上方图片即可保存</p>
+      </div>
     </div>
   `;
   const find = selector => section.querySelector(selector);
   const nicknameInput = find("#poster-nickname");
   const save = find("#poster-save");
+  const tip = find("#poster-tip");
   const status = find("#poster-status");
+  const progress = find(".poster-progress");
+  const retry = find("#poster-retry");
   const canvas = find("canvas");
-  const output = find(".poster-output");
+  const output = find("#poster-output");
   const colors = themeColors();
   const qr = qrcodegen.QrCode.encodeText(inviteUrl.href, qrcodegen.QrCode.Ecc.MEDIUM);
   const glyphs = "来给我的圣诞树挂个祝福吧！长按识别独立域名，不易被封枝间";
-  const fonts = document.fonts
-    ? Promise.all([400, 600].map(weight => document.fonts.load(`${weight} 32px "Postal Song"`, glyphs))).catch(() => {})
+  const fonts = document.fonts?.load
+    ? withTimeout(Promise.all([400, 600].map(weight => document.fonts.load(`${weight} 32px "Postal Song"`, glyphs))), 1500).catch(() => {})
     : Promise.resolve();
   let version = 0;
   let nextFrame;
+  let editing = false;
 
   function schedulePreview() {
     const revision = ++version;
-    save.disabled = true;
-    output.hidden = true;
+    const style = treeStyles[state.tree];
+    save.hidden = tip.hidden = output.hidden = retry.hidden = true;
+    if (output.src.startsWith("blob:")) URL.revokeObjectURL(output.src);
+    output.removeAttribute("src");
+    save.removeAttribute("href");
+    progress.hidden = false;
+    status.textContent = "正在生成海报…";
     if (nextFrame) cancelAnimationFrame(nextFrame);
     nextFrame = requestAnimationFrame(async () => {
       const avatar = avatarPresets.find(item => item.id === state.avatar);
       const nickname = state.nickname.trim() || defaultNickname;
       try {
         const [tree, avatarImage] = await Promise.all([
-          getImage(treeStyles[state.tree].image),
+          loadTree(style),
           avatar.image ? getImage(new URL(avatar.image, import.meta.url)).catch(() => null) : null,
           fonts
         ]);
         if (revision !== version) return;
         drawPoster(canvas, { colors, qr, nickname, avatar, avatarImage, tree });
-        status.textContent = "";
-        save.disabled = false;
+        if (editing) {
+          canvas.hidden = false;
+          progress.hidden = true;
+          return;
+        }
+        const src = await exportPng(canvas);
+        if (revision !== version) {
+          if (src.startsWith("blob:")) URL.revokeObjectURL(src);
+          return;
+        }
+        output.src = src;
+        if (output.decode) await withTimeout(output.decode(), 4000);
+        if (revision !== version) return;
+        save.href = src;
+        progress.hidden = canvas.hidden = true;
+        output.hidden = tip.hidden = save.hidden = false;
       } catch {
-        if (revision === version) status.textContent = "素材暂时无法加载，请切换树款或刷新后重试。";
+        if (revision !== version) return;
+        canvas.hidden = true;
+        status.textContent = "海报未能生成，请重试或换一款树。";
+        retry.hidden = false;
       }
     });
   }
@@ -331,18 +381,15 @@ export function mountPoster(section, inviteUrl, profile = {}) {
     find(`input[name="poster-avatar"][value="${id}"]`).checked = true;
     change("avatar", id);
   });
-  save.addEventListener("click", () => {
-    try {
-      const png = canvas.toDataURL("image/png");
-      if (png === "data:,") throw new Error();
-      output.querySelector("img").src = png;
-      output.querySelector("a").href = png;
-      output.hidden = false;
-      output.querySelector("h3").focus();
-    } catch {
-      status.textContent = "暂时无法生成图片，请刷新后重试。";
-    }
+  edit.hidden = false;
+  edit.addEventListener("click", () => {
+    editing = !editing;
+    edit.textContent = editing ? "完成" : "改昵称头像";
+    find("#poster-custom").hidden = !editing;
+    find("#poster-share").hidden = editing;
+    schedulePreview();
   });
+  retry.addEventListener("click", schedulePreview);
   writeSettings(storageKey, state);
   schedulePreview();
 }

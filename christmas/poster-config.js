@@ -1,6 +1,11 @@
+function treeStyle(id, label) {
+  const asset = suffix => new URL("./assets/tree-" + id + suffix, import.meta.url).href;
+  return { label, image: asset("-small.webp"), full: asset(".webp"), original: asset(".png") };
+}
+
 export const treeStyles = {
-  classic: { label: "经典红绿", image: new URL("./assets/tree-classic.png", import.meta.url).href },
-  frost: { label: "梦幻蓝白", image: new URL("./assets/tree-frost.png", import.meta.url).href }
+  classic: treeStyle("classic", "经典红绿"),
+  frost: treeStyle("frost", "梦幻蓝白")
 };
 
 export const nicknameParts = {

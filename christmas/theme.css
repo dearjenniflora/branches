@@ -109,7 +109,7 @@ body[data-christmas-branch] :is(.detail-section, .christmas-status) { color: var
   box-shadow: none;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  background-image: linear-gradient(0deg, #0a1021e8, transparent 57%), url("./assets/tree-classic.png"), var(--postal-snow);
+  background-image: linear-gradient(0deg, #0a1021e8, transparent 57%), url("./assets/tree-classic-small.webp"), var(--postal-snow);
   background-size: auto, auto 92%, auto;
   background-position: center, center 32%, center;
   background-repeat: no-repeat;
@@ -171,8 +171,21 @@ body[data-christmas-branch] { padding-bottom: calc(52px + env(safe-area-inset-bo
 .tree-profile-avatar[hidden] { display: none; }
 .tree-profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
 
-@media (max-width: 720px) {
-  body[data-christmas-branch] .christmas-branch-hero { position: relative; padding-right: min(29%, 104px); }
+body[data-christmas-branch] { min-height: 100dvh; }
+body[data-christmas-branch] #app { min-height: 0; }
+body[data-christmas-branch] .page { min-height: auto; padding: 24px 0; }
+body[data-christmas-branch] .back { margin-bottom: 16px; }
+body[data-christmas-branch] .nav-link { white-space: nowrap; }
+body[data-christmas-branch] .christmas-branch-painting { max-height: 37dvh; object-fit: contain; }
+#christmasSaved { margin-top: 14px; padding-top: 10px; }
+#christmasSaved summary { cursor: pointer; font-size: .92rem; }
+#christmasSaved ul { max-height: 22vh; overflow: auto; list-style: none; padding: 0; }
+#christmasSaved a { display: block; padding-block: 8px; overflow-wrap: anywhere; }
+@media (max-width: 880px) {
+  body[data-christmas-branch] .page { padding: 14px 0 0; }
+  body[data-christmas-branch] .back { margin-bottom: 12px; }
+  body[data-christmas-branch] .detail-wrap { gap: 12px; max-width: 480px; margin-inline: auto; }
+  body[data-christmas-branch] .nav-link { padding: 8px; }
   body[data-christmas-branch] .christmas-branch-hero .detail-title { font-size: clamp(2rem, 8vw, 3.4rem); }
   body[data-christmas-branch] .christmas-branch-painting {
     position: absolute;
@@ -182,4 +195,31 @@ body[data-christmas-branch] { padding-bottom: calc(52px + env(safe-area-inset-bo
     max-width: 82px;
     margin: 0;
   }
+  body[data-christmas-branch] .detail-wrap > .christmas-branch-hero:first-child {
+    position: relative;
+    padding: 18px min(29%, 100px) 18px 18px;
+  }
+  body[data-christmas-branch] .detail-title { margin-bottom: 8px; }
+  body[data-christmas-branch] .detail-problem { margin: 0; font-size: 14px; line-height: 1.55; }
+  body[data-christmas-branch] .use-panel { padding: 16px; }
+  body[data-christmas-branch] .use-actions { grid-template-columns: 1fr auto; margin: 0; }
+  body[data-christmas-branch] .use-actions .btn { padding-inline: 10px; font-size: 14px; }
+  body[data-christmas-branch] .tree-customization :is(input,textarea,select) { font-size: 16px; }
+  body[data-christmas-branch] .detail-wrap:has(.tree-customization[open]) .christmas-branch-hero { display: none; }
+  body[data-christmas-branch] .detail-wrap:has(#christmasSaved[open]) .detail-problem { display: none; }
+}
+
+@media (max-width: 880px) and (min-height: 700px) {
+  body[data-christmas-branch] .detail-wrap > .christmas-branch-hero:first-child {
+    text-align: center;
+    padding: 18px 22px;
+  }
+  body[data-christmas-branch] .christmas-branch-painting {
+    position: static;
+    width: 100%;
+    max-width: none;
+    height: clamp(120px, calc(100dvh - 560px - env(safe-area-inset-bottom, 0px)), 330px);
+    margin-top: 10px;
+  }
+  body[data-christmas-branch] .detail-wrap:has(#christmasSaved[open]) .christmas-branch-painting { display: none; }
 }

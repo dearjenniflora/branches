@@ -1,7 +1,7 @@
-import { activityLink, api, countVisit, createTree, keyPattern, ownTrees, randomUuid, remember,
-  savedTrees, uuid, visitorId } from "./client.js?v=4";
-import { createTreeHref, mountTreeCustomization, showAvatar, treeTitle } from "./profile.js?v=1";
-import { treeStyles } from "./poster-config.js?v=1";
+import { activityLink, api, countVisit, keyPattern, ownTrees, randomUuid, remember,
+  uuid, visitorId } from "./client.js?v=4";
+import { createTreeHref, showAvatar, treeTitle } from "./profile.js?v=1";
+import { treeStyles } from "./poster-config.js?v=2";
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const app = $("#app");
@@ -69,54 +69,6 @@ function artwork(container, lights = []) {
   });
   if (lights.length) art.removeAttribute("aria-hidden");
   container.replaceChildren(art);
-}
-
-function home() {
-  render(`
-    <section class="hero wrap">
-      <div class="hero-copy">
-        <p class="eyebrow">枝间 · 圣诞邮局</p>
-        <h1>把祝福，<br>挂在枝上<span>。</span></h1>
-        <p class="intro">种一棵自己的圣诞树，把邀请发给好友。<br>今年收到的每一句祝福，都可以免费读到。</p>
-        <a class="button" href="#plant">创建我的圣诞树 <span aria-hidden="true">↘</span></a>
-      </div>
-      <div class="art-slot"></div>
-    </section>
-    <section id="plant" class="wrap surface form-surface">
-      <div>
-        <p class="eyebrow">种一棵树</p>
-        <h2>一键创建圣诞树</h2>
-        <p class="muted">创建后，就能用二维码海报或链接邀请好友。</p>
-      </div>
-      <form id="plant-form">
-        <button type="submit" class="button">创建我的圣诞树 <span aria-hidden="true">↗</span></button>
-        <div data-tree-customization></div>
-        <p class="form-status" role="status"></p>
-      </form>
-    </section>
-    <section class="wrap surface saved-trees" id="saved" hidden>
-      <h2>我的圣诞树</h2><ul></ul>
-    </section>
-  `);
-  artwork($(".art-slot"));
-  countVisit();
-  const trees = savedTrees();
-  if (trees.length) {
-    $("#saved").hidden = false;
-    for (const [id, data] of trees) {
-      const item = document.createElement("li");
-      const link = document.createElement("a");
-      link.href = activityLink("owner", id);
-      link.textContent = data.name ? treeTitle(data) : "打开我的圣诞树";
-      item.append(link);
-      $("#saved ul").append(item);
-    }
-  }
-
-  mountTreeCustomization($("#plant-form"));
-  onSubmit("#plant-form", async data => {
-    location.assign(await createTree(data));
-  });
 }
 
 async function guest(id) {
@@ -210,6 +162,7 @@ function copyLink(buttonSelector, inputSelector, link) {
       status.textContent = "链接已复制。";
     } catch {
       input.type = "text";
+      input.hidden = false;
       input.focus();
       input.select();
       status.textContent = "链接已选中，请手动复制。";
@@ -272,77 +225,124 @@ async function owner(id) {
     history.replaceState(null, "", location.pathname + location.search);
   }
   render(`
-    <section class="wrap inner-heading">
-      <p class="eyebrow">我的圣诞树</p>
+    <section class="wrap owner-home" id="tree-home" data-view>
       <div class="owner-identity">
-        <span id="tree-avatar" class="tree-profile-avatar" aria-hidden="true" hidden></span><h1 id="tree-heading"></h1>
+        <span id="tree-avatar" class="tree-profile-avatar" aria-hidden="true" hidden></span>
+        <h1 id="tree-heading"></h1>
       </div>
-      <p class="intro">朋友的祝福会出现在下面，你可以随时回来免费读完。</p>
+      <img class="owner-tree" src="${treeStyles.classic.image}" alt="" fetchpriority="high">
+      <div class="share-actions">
+        <button type="button" class="button" id="open-poster" data-open="poster-editor">生成我的分享海报</button>
+        <p class="muted">推荐发到朋友圈，好友扫码即可送祝福</p>
+        <div class="copy-row">
+          <input id="invite-link" type="url" aria-label="好友留言链接" readonly hidden>
+          <button type="button" class="button secondary" id="invite-copy">复制留言链接</button>
+        </div>
+        <p class="copy-status" role="status"></p>
+      </div>
+      <nav class="owner-links" aria-label="我的圣诞树">
+        <button type="button" class="plain" data-open="tree-inbox">查看祝福${tree.messages.length ? " · " + tree.messages.length + (tree.nextBefore ? "+" : "") : ""}</button>
+        <button type="button" class="plain" data-open="tree-settings">管理圣诞树</button>
+      </nav>
     </section>
-    <div class="wrap link-grid">
-      <section class="surface link-panel">
-        <h2>邀请朋友送祝福</h2>
-        <button type="button" class="button poster-entry" id="open-poster" aria-expanded="false" aria-controls="poster-editor">制作二维码海报 ↗</button>
-        <p class="muted">推荐把海报发到朋友圈，好友扫码就能写祝福。</p>
-        <p id="poster-entry-status" role="status"></p>
-        <label for="invite-link">也可以分享留言链接</label>
-        <div class="copy-row"><input id="invite-link" type="url" readonly><button type="button" class="button" id="invite-copy">复制</button></div>
-        <p class="copy-status" role="status"></p>
-      </section>
-      <section class="surface link-panel">
-        <h2>保存私人管理链接</h2>
-        <label for="owner-link">换设备时用这条链接回来，请自行保存</label>
-        <div class="copy-row"><input id="owner-link" type="password" readonly autocomplete="off"><button type="button" class="button" id="owner-copy">复制</button></div>
-        <p class="copy-status" role="status"></p>
-      </section>
-    </div>
-    <section class="wrap surface poster-editor" id="poster-editor" hidden></section>
-    <section class="wrap inbox">
+    <section class="wrap poster-editor" id="poster-editor" data-view hidden>
+      <div class="view-bar">
+        <button class="plain" type="button" data-open="tree-home">‹ 我的树</button>
+        <h2 id="poster-heading">分享海报</h2>
+        <button class="plain" type="button" id="poster-edit" hidden>改昵称头像</button>
+      </div>
+      <div id="poster-content"></div>
+      <p id="poster-entry-status" role="status"></p>
+      <button class="button" type="button" id="poster-reload" hidden>重新加载</button>
+    </section>
+    <section class="wrap owner-page" id="tree-inbox" data-view hidden>
+      <button class="plain" type="button" data-open="tree-home">‹ 我的树</button>
       <h2>收到的留言</h2>
       <p class="muted" id="empty" hidden>还没有留言。把邀请链接发给朋友吧。</p>
       <ul class="letters" id="letters"></ul>
       <button type="button" class="plain" id="more" hidden>加载更多留言</button>
       <p id="page-status" role="status"></p>
     </section>
-    <section class="wrap surface premium">
-      <div><p class="eyebrow">灯树纪念页</p><h2>把留言点成灯。</h2></div>
-      <div class="premium-info">
-        <p class="muted" id="premium-status"></p>
-        <a class="plain" href="?preview=1">看看灯树示例 ↗</a>
-        <div id="publish-tools" hidden>
-          <p class="muted">公开页面仅展示已同意分享的留言。</p>
-          <button type="button" class="button" id="publish"></button>
-          <a id="lights-link" hidden>打开公开灯树 ↗</a>
-          <p id="publish-status" role="status"></p>
+    <section class="wrap owner-page" id="tree-settings" data-view hidden>
+      <button class="plain" type="button" data-open="tree-home">‹ 我的树</button>
+      <section class="surface link-panel">
+        <h2>保存私人管理链接</h2>
+        <label for="owner-link">换设备时用它查看祝福，请勿分享给他人。</label>
+        <div class="copy-row"><input id="owner-link" type="password" readonly autocomplete="off"><button type="button" class="button" id="owner-copy">复制</button></div>
+        <p class="copy-status" role="status"></p>
+      </section>
+      <section class="surface premium">
+        <div><p class="eyebrow">灯树纪念页</p><h2>把留言点成灯。</h2></div>
+        <div class="premium-info">
+          <p class="muted" id="premium-status"></p>
+          <a class="plain" href="?preview=1">看看灯树示例 ↗</a>
+          <div id="publish-tools" hidden>
+            <p class="muted">公开页面仅展示已同意分享的留言。</p>
+            <button type="button" class="button" id="publish"></button>
+            <a id="lights-link" hidden>打开公开灯树 ↗</a>
+            <p id="publish-status" role="status"></p>
+          </div>
         </div>
-      </div>
+      </section>
     </section>
   `, treeTitle(tree));
   setText("#tree-heading", treeTitle(tree));
   showAvatar($("#tree-avatar"), tree.avatar);
   const invite = activityLink("t", id);
   copyLink("#invite-copy", "#invite-link", invite);
-  $("#open-poster").addEventListener("click", async event => {
-    const button = event.currentTarget;
-    const section = $("#poster-editor");
-    button.disabled = true;
-    setText("#poster-entry-status", "");
+  const editor = $("#poster-content");
+  const reload = $("#poster-reload");
+  let loading = false;
+  let attempts = 0;
+  async function openPoster() {
+    if (editor.firstElementChild || loading) return;
+    loading = true;
+    reload.hidden = true;
+    setText("#poster-entry-status", "正在打开海报…");
+    let timer;
     try {
-      if (!section.firstElementChild) {
-        const { mountPoster } = await import("./poster.js?v=2");
-        if (!section.isConnected) return;
-        mountPoster(section, invite, tree);
+      const poster = new URL("./poster.js?v=3", import.meta.url);
+      const qr = new URL("./vendor/qrcodegen.js", import.meta.url);
+      if (attempts++) {
+        for (const url of [poster, qr]) url.searchParams.set("retry", Date.now());
       }
-      section.hidden = false;
-      button.setAttribute("aria-expanded", "true");
-      $("#poster-heading").focus();
+      const [{ mountPoster }, { default: qrcodegen }] = await Promise.race([
+        Promise.all([import(poster.href), import(qr.href)]),
+        new Promise((_, reject) => { timer = setTimeout(reject, 10000); })
+      ]);
+      if (!editor.isConnected) return;
+      mountPoster(editor, invite, tree, $("#poster-edit"), qrcodegen);
+      setText("#poster-entry-status", "");
     } catch {
-      section.replaceChildren();
-      setText("#poster-entry-status", "海报暂时无法打开，请稍后重试。");
+      editor.replaceChildren();
+      setText("#poster-entry-status", "海报加载失败，请检查网络后重试。");
+      reload.hidden = false;
     } finally {
-      button.disabled = false;
+      clearTimeout(timer);
+      loading = false;
     }
-  });
+  }
+  reload.addEventListener("click", openPoster);
+  function showView(id) {
+    for (const panel of app.querySelectorAll("[data-view]")) panel.hidden = panel.id !== id;
+    const heading = $("#" + id + " :is(h1,h2)");
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+    if (id === "poster-editor") openPoster();
+  }
+  for (const button of app.querySelectorAll("[data-open]")) {
+    button.addEventListener("click", () => {
+      const id = button.dataset.open;
+      if (id === "tree-home") history.back();
+      else {
+        history.pushState({ treeView: id }, "");
+        showView(id);
+      }
+    });
+  }
+  window.addEventListener("popstate", event => showView(event.state?.treeView || "tree-home"));
+  if (history.state?.treeView) showView(history.state.treeView);
   copyLink("#owner-copy", "#owner-link", activityLink("owner", id, key));
   $("#empty").hidden = tree.messages.length > 0;
   paginate(tree, load, messages => appendMessages($("#letters"), messages));
@@ -493,7 +493,7 @@ async function start() {
     if (!uuid.test(id)) throw new Error("这个链接好像不完整，请重新打开分享链接。");
     return view(id);
   }
-  home();
+  location.replace(createTreeHref);
 }
 
 window.addEventListener("hashchange", () => {
