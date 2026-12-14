@@ -1,4 +1,4 @@
-import { api } from "./client.js?v=9";
+import { api } from "./client.js?v=10";
 
 // Re-encode locally to keep the original file, name and EXIF off the server.
 async function compress(file) {
@@ -102,6 +102,8 @@ export function privatePhotoViewer(treeId, key) {
     status.textContent = "正在删除…";
     try {
       await api("trees/" + treeId + "/remove-photo?message=" + entry.id, { key, body: {} });
+      entry.message.has_photo = 0;
+      if (entry.only) entry.message.body = "照片已删除";
       entry.button.remove();
       if (entry.only) entry.body.textContent = "照片已删除";
       if (active === entry) dismiss();
@@ -116,7 +118,7 @@ export function privatePhotoViewer(treeId, key) {
     button.textContent = "查看照片";
     item.append(button);
     button.addEventListener("click", async () => {
-      const entry = active = { id: message.id, only: message.photo_only, button, body };
+      const entry = active = { message, id: message.id, only: message.photo_only, button, body };
       status.textContent = "正在打开照片…";
       if (dialog.showModal) dialog.showModal();
       else dialog.setAttribute("open", "");

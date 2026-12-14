@@ -1,4 +1,8 @@
-export { mountTreeCustomization, treeTitle } from "./profile.js?v=4";
+// Older cached branch pages still call this export directly.
+export async function mountTreeCustomization(form) {
+  const profile = await import("./profile.js?v=4");
+  if (form.isConnected) profile.mountTreeCustomization(form);
+}
 
 const local = ["localhost", "127.0.0.1"].includes(location.hostname);
 const apiBase = local

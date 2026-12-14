@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-140 -138 280 276">
+  <defs>
+    <linearGradient id="gold" x2=".94" y2=".3">
+      <stop stop-color="#794324"/><stop offset=".16" stop-color="#da9b4c"/><stop offset=".37" stop-color="#ffefad"/><stop offset=".46" stop-color="#f7d383"/><stop offset=".71" stop-color="#bb7430"/><stop offset=".9" stop-color="#f0c876"/><stop offset="1" stop-color="#955322"/>
+    </linearGradient>
+    <linearGradient id="silk" x2=".25" y2="1">
+      <stop stop-color="#ef8771"/><stop offset=".3" stop-color="#bc3839"/><stop offset=".76" stop-color="#831721"/><stop offset="1" stop-color="#440f19"/>
+    </linearGradient>
+    <radialGradient id="ruby" cx=".29" cy=".23" r=".73">
+      <stop stop-color="#ffc699"/><stop offset=".25" stop-color="#ea5f42"/><stop offset=".7" stop-color="#ac2228"/><stop offset="1" stop-color="#5e101b"/>
+    </radialGradient>
+    <g id="fir" fill="none" stroke-linecap="round">
+      <path stroke="#cbab60" stroke-width="1.4" d="M0 0Q-4-25 11-51"/>
+      <path stroke="#79986b" stroke-width="2.3" d="M0-5l-14-16M0-10l-14-21M0-16l-10-23M2-23l-6-24M5-31l-3-19M1-8l16-13M1-14l18-16M2-20l16-16M4-28l17-15M6-35l11-14"/>
+      <path stroke="#ebcc82" d="M0-3l-9-14M0-8l-10-18M0-14l-11-21M2-22l-9-20M4-31L0-47M0-8l10-11M0-13l15-15M2-18l13-17M4-26l13-15M5-32l10-13M6-37l6-11"/>
+    </g>
+    <g id="holly">
+      <path fill="#275447" stroke="#d5b270" d="M0 0Q-17-6-11-15Q-7-17-13-26Q-2-24 0-38Q4-25 14-26Q6-17 12-15Q16-6 0 0Z"/>
+      <path fill="#779564" d="M0-1Q-14-6-10-14Q-6-18-11-24Q-3-23 0-32Z"/>
+      <path stroke="#dfc982" fill="none" d="M0 0V-32M0-8l-6-6M0-14l6-6"/>
+    </g>
+    <g id="cluster" stroke="#ffcf8a" stroke-width=".55" fill="url(#ruby)">
+      <circle cx="-5" cy="0" r="4.8"/><circle cx="2" cy="-5" r="4.6"/><circle cx="4" cy="3" r="5.2"/>
+    </g>
+    <g id="bough">
+      <use xlink:href="#fir" transform="translate(0 -90) rotate(39) scale(.89)"/>
+      <use xlink:href="#fir" transform="translate(0 -88) rotate(107) scale(.8)"/>
+      <use xlink:href="#fir" transform="translate(14 -89) rotate(77) scale(.94)"/>
+      <use xlink:href="#holly" transform="translate(17 -88) rotate(51) scale(.8)"/>
+      <use xlink:href="#holly" transform="translate(17 -88) rotate(120) scale(.68)"/>
+      <use xlink:href="#cluster" transform="translate(17 -90)"/>
+      <circle cx="0" cy="-108" r="3.7" fill="url(#gold)" stroke="#fce4a3"/>
+    </g>
+    <g id="quarter">
+      <use xlink:href="#bough"/><use xlink:href="#bough" transform="rotate(30)"/><use xlink:href="#bough" transform="rotate(60)"/>
+    </g>
+    <g id="spark" fill="#fff2b9"><path d="M0-10Q1-1 7 0Q1 1 0 10Q-1 1-7 0Q-1-1 0-10"/></g>
+    <g id="bell" stroke="#ffdf99" stroke-width="1.2">
+      <circle cy="-4" r="5" fill="none" stroke-width="3"/>
+      <path fill="url(#gold)" d="M-29 51C-16 41-25 1 0-1C25 1 16 41 29 51Q1 61-29 51Z"/>
+      <path d="M-24 44Q0 50 24 44M-17 16Q0 21 17 16" stroke="#8b4e20" fill="none"/>
+      <path d="M-22 41Q0 47 22 41M-16 13Q0 18 16 13" fill="none"/>
+      <path fill="#663215" stroke-width="3" d="M-30 52C-27 45 27 45 30 52C26 61-26 61-30 52Z"/>
+      <circle cy="55" r="5.8" fill="url(#gold)"/>
+      <path fill="#874b24" stroke="none" d="M0 22l2.6 7L9 31l-6.4 2L0 40l-2.6-7L-9 31l6.4-2Z"/>
+    </g>
+    <g id="bow">
+      <path fill="url(#silk)" stroke="#d58a53" d="M0 0Q-10 40-52 54L-40 33L-60 30Q-25 25-7-3Z"/>
+      <path fill="url(#silk)" stroke="#ffbc73" d="M0 1Q-46-41-46-4Q-46 20 0 4Z"/>
+      <path fill="#6a1422" d="M-4 2Q-41-17-42 0Q-39 13-4 2Z"/>
+      <path stroke="#f07c57" d="M-6 3Q-33-5-40 3M-14-4Q-26-13-37-13" fill="none"/>
+    </g>
+  </defs>
+  <g fill="none" stroke="#e5bc6e"><circle r="93" stroke-width="3"/><circle r="77" stroke-dasharray="1 4"/><circle r="73" stroke-width=".6"/></g>
+  <use xlink:href="#quarter"/><use xlink:href="#quarter" transform="rotate(90)"/><use xlink:href="#quarter" transform="rotate(180)"/><use xlink:href="#quarter" transform="rotate(270)"/>
+  <use xlink:href="#spark" y="-66"/><use xlink:href="#spark" x="-64" y="1" transform="rotate(10)"/><use xlink:href="#spark" x="61" y="-14"/><use xlink:href="#spark" x="3" y="59"/>
+  <use xlink:href="#bell" transform="translate(-9 -11) rotate(23)"/><use xlink:href="#bell" transform="translate(8 -16) rotate(-21)"/>
+  <g transform="translate(0 -26) scale(.92)"><use xlink:href="#bow"/><use xlink:href="#bow" transform="scale(-1 1)"/><rect x="-9" y="-9" width="18" height="19" rx="6" fill="url(#silk)" stroke="#ffe4a2"/></g>
+</svg>

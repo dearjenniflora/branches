@@ -8,6 +8,33 @@
     content="枝间 BRANCHES — 看见你的需求，多小都值得被看见。"
   />
   <title>枝间 · BRANCHES</title>
+  <script>
+    if (location.hash === "#branch/christmas-post-office" && location.protocol !== "file:") {
+      // Start the return path before the rest of the site's scripts have loaded.
+      const warm = (rel, href, as) => {
+        const link = document.createElement("link");
+        link.rel = rel;
+        link.href = href;
+        if (as) link.as = as;
+        document.head.append(link);
+      };
+      warm("preconnect", "https://branches-api.dearjenniflora.com");
+      warm("preload", "./christmas/theme.css?v=8", "style");
+      warm("preload", "./christmas/assets/tree-stardust-mobile.webp", "image");
+      for (const path of ["profile.js?v=4", "poster-config.js?v=4", "avatar-format.js", "feedback.js?v=2", "sky.js?v=4"]) {
+        warm("modulepreload", "./christmas/" + path);
+      }
+      import("./christmas/client.js?v=10").then(client => {
+        if (location.hash !== "#branch/christmas-post-office" || document.querySelector("#christmasCheck")) return;
+        const existing = client.latestOwnerLink();
+        if (existing) {
+          window.returningToChristmasTree = true;
+          client.countVisit();
+          location.replace(existing);
+        }
+      }).catch(() => {});
+    }
+  </script>
 
   <style>
     /* =========================================================
@@ -3834,7 +3861,7 @@
                 ${branch.slug === "friends-anon-question-box" ? "" : `<p class="detail-problem">${escapeHTML(branch.problem)}</p>`}
 
                 ${isChristmas ? `<button type="button" class="christmas-branch-painting postal-tree" aria-label="让树灯闪一闪">
-                  <img src="christmas/assets/tree-stardust-small.webp" alt="" fetchpriority="high">
+                  <img src="christmas/assets/tree-stardust-mobile.webp" alt="" fetchpriority="high">
                 </button>` : ""}
 
                 ${branch.isDemo ? `<p class="detail-demo">概念演示：此枝尚未连接真实服务。</p>` : ""}
@@ -3941,20 +3968,22 @@
     }
 
     function loadChristmasClient() {
-      return import("./christmas/client.js?v=9");
+      return import("./christmas/client.js?v=10");
     }
 
     async function openChristmasBranch(check, countVisit) {
       try {
         const client = await loadChristmasClient();
-        if (!check.isConnected) return;
+        if (!check.isConnected || window.returningToChristmasTree) return;
         if (countVisit) client.countVisit();
         const existing = client.latestOwnerLink();
         if (existing) {
           location.replace(existing);
           return;
         }
-        client.mountTreeCustomization(app.querySelector("#branchForm"));
+        const { mountTreeCustomization } = await import("./christmas/profile.js?v=4");
+        if (!check.isConnected) return;
+        mountTreeCustomization(app.querySelector("#branchForm"));
         check.hidden = true;
         app.querySelector(".use-panel").hidden = false;
         app.querySelector(".postal-create-footer").hidden = false;

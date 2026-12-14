@@ -1,7 +1,7 @@
-import { photoPicker, privatePhotoViewer } from "./photos.js?v=1";
+import { photoPicker, privatePhotoViewer } from "./photos.js?v=2";
 import { lightTree, notice } from "./feedback.js?v=2";
 import { activityLink, api, countVisit, keyPattern, ownTrees, randomUuid, remember,
-  latestOwnerLink, savedTrees, takePlantingReceipt, uuid, visitorId } from "./client.js?v=9";
+  latestOwnerLink, savedTrees, takePlantingReceipt, uuid, visitorId } from "./client.js?v=10";
 import { createTreeHref, showAvatar, treeTitle } from "./profile.js?v=4";
 import { treeStyles } from "./poster-config.js?v=4";
 
@@ -49,7 +49,7 @@ function onSubmit(selector, action) {
     } finally {
       button.removeAttribute("aria-busy");
       button.replaceChildren(...label);
-      fields.forEach(field => { field.disabled = false; });
+      fields.forEach(field => { field.disabled = field.id === "author" && field.hidden; });
     }
   });
 }
@@ -110,7 +110,7 @@ async function guest(id) {
             <p id="greeting-note" class="intro" hidden></p>
           </div>
         </div>
-        <button class="gift-tree postal-tree" type="button" aria-label="让树灯闪一闪"><img src="${treeStyles.classic.image}" alt=""></button>
+        <button class="gift-tree postal-tree" type="button" aria-label="让树灯闪一闪"><img src="./assets/tree-stardust-stamp.webp" alt=""></button>
       </header>
       <section class="surface gift-note">
         <form id="message-form">
@@ -123,10 +123,13 @@ async function guest(id) {
             <button type="button" id="clear-photo" class="plain" hidden>移除</button>
           </div>
           <p class="muted gift-privacy">文字默认私密，照片仅树主人可见。</p>
+          <div class="signature-choice" role="radiogroup" aria-label="是否匿名">
+            <label><input name="signature" type="radio" value="anonymous" checked><span>匿名送出</span></label>
+            <label><input name="signature" type="radio" value="signed"><span>留下署名</span></label>
+          </div>
+          <input id="author" name="author" aria-label="你的署名" maxlength="24" autocomplete="off" placeholder="写下你的名字" hidden disabled>
           <details class="gift-options">
-            <summary>署名与分享设置（选填）</summary>
-            <label for="author">署名</label>
-            <input id="author" name="author" maxlength="24" placeholder="匿名的朋友">
+            <summary>公开分享设置（选填）</summary>
             <label class="check"><input type="checkbox" name="share"><span>如果树主人公开分享灯树，我愿意显示文字和署名。照片不会公开。</span></label>
           </details>
           <button type="submit" class="button">一键送出祝福 <span aria-hidden="true">✦</span></button>
@@ -167,6 +170,18 @@ async function guest(id) {
   }
   const spark = lightTree($(".gift-tree"));
   const message = $("#message");
+  const authorField = $("#author");
+  const syncSignature = () => {
+    const signed = $("#message-form input[name=signature]:checked").value === "signed";
+    authorField.hidden = authorField.disabled = !signed;
+    authorField.required = signed;
+    if (!signed) authorField.value = "";
+  };
+  $(".signature-choice").addEventListener("change", () => {
+    syncSignature();
+    if (!authorField.hidden) authorField.focus();
+  });
+  syncSignature();
   const selectedPhoto = photoPicker($("#message-form"), updateCount);
   function updateCount() {
     const size = message.value.length;
@@ -191,7 +206,9 @@ async function guest(id) {
   countVisit();
   let pending;
   onSubmit("#message-form", async data => {
-    const author = data.get("author").trim();
+    const signed = data.get("signature") === "signed";
+    const author = signed ? String(data.get("author") || "").trim() : "";
+    if (signed && !author) throw new Error("请填写署名，或选择匿名送出。");
     const body = data.get("message").trim();
     const photo = selectedPhoto();
     const shareOk = Boolean(body) && data.has("share");
@@ -212,6 +229,7 @@ async function guest(id) {
     }
     pending = undefined;
     $("#message-form").reset();
+    syncSignature();
     updateCount();
     $("#message-form").hidden = true;
     $("#sent").hidden = false;
@@ -258,7 +276,7 @@ function setupOwnerLink(link) {
   });
 }
 
-function appendMessages(list, messages, attachPhoto) {
+function appendMessages(list, messages) {
   for (const [index, message] of messages.entries()) {
     const item = document.createElement("li");
     item.className = "letter";
@@ -275,9 +293,7 @@ function appendMessages(list, messages, attachPhoto) {
       date.textContent = dateLabel.format(new Date(message.created_at));
       meta.append(date);
     }
-    item.append(body);
-    if (message.has_photo) attachPhoto?.(item, message, body);
-    item.append(meta);
+    item.append(body, meta);
     list.append(item);
   }
 }
@@ -321,6 +337,7 @@ async function owner(id) {
     if (params.has("t") && error.status === 403) return guest(id);
     throw error;
   }
+  const receivedAt = Date.now();
   $(".postal-create-footer").hidden = true;
   if (remember(id, { key, name: tree.name, avatar: tree.avatar }) && location.hash) {
     history.replaceState(null, "", location.pathname + location.search);
@@ -332,7 +349,7 @@ async function owner(id) {
         <h1 id="tree-heading"></h1>
       </div>
       <button type="button" class="owner-tree postal-tree" aria-label="让树灯闪一闪">
-        <img src="${treeStyles.classic.image}" alt="" fetchpriority="high">
+        <img src="./assets/tree-stardust-mobile.webp" alt="" fetchpriority="high">
       </button>
       <div class="share-actions">
         <button type="button" class="button" id="open-poster" data-open="poster-editor">生成我的分享海报</button>
@@ -358,18 +375,18 @@ async function owner(id) {
       <button class="button" type="button" id="poster-reload" hidden>重新加载</button>
     </section>
     <section class="wrap owner-page" id="tree-inbox" data-view hidden>
-      <button class="plain" type="button" data-open="tree-home">‹ 我的树</button>
-      <h2>收到的留言</h2>
+      <div class="view-bar">
+        <button type="button" class="plain" data-open="tree-home">‹ 我的树</button>
+        <h2>收到的祝福</h2>
+        <button type="button" class="plain" id="close-book" hidden>合上书</button>
+      </div>
+      <div id="blessing-book"></div>
       <dialog id="private-photo" class="gift-dialog" aria-label="仅你可见的照片">
         <img alt="朋友送来的照片" hidden>
         <p role="status"></p>
         <button id="close-photo" type="button" class="button">收起照片</button>
         <button id="delete-photo" type="button" class="plain" hidden>删除照片</button>
       </dialog>
-      <p class="muted" id="empty" hidden>还没有收到祝福。把分享海报发给朋友，邀请他们扫码留言吧。</p>
-      <ul class="letters" id="letters"></ul>
-      <button type="button" class="plain" id="more" hidden>加载更多留言</button>
-      <p id="page-status" role="status"></p>
     </section>
     <section class="wrap owner-page" id="tree-settings" data-view hidden>
       <button class="plain" type="button" data-open="tree-home">‹ 我的树</button>
@@ -461,6 +478,38 @@ async function owner(id) {
     }
   }
   reload.addEventListener("click", openPoster);
+  const root = $("#blessing-book");
+  const attachPhoto = privatePhotoViewer(id, key);
+  let showCover, importing, bookAttempts = 0;
+  function prepareBook() {
+    if (!importing) {
+      const path = "./book.js?v=1" + (bookAttempts++ ? "&retry=" + Date.now() : "");
+      importing = import(path).then(({ mountBook }) => {
+        showCover = mountBook(root, tree, load, attachPhoto, () => {
+          history.replaceState({ treeView: "poster-editor" }, "");
+          showView("poster-editor");
+        }, (count, cursor) => {
+          $('[data-open="tree-inbox"]').textContent = "查看祝福" + (count ? " · " + count + (cursor ? "+" : "") : "");
+        }, receivedAt);
+      }).catch(error => {
+        importing = null;
+        throw error;
+      });
+    }
+    return importing;
+  }
+  async function openBook() {
+    if (!showCover) {
+      root.textContent = "正在取出祝福册…";
+      try { await prepareBook(); }
+      catch {
+        root.innerHTML = '<button type="button" class="plain">祝福册加载失败，点此重试</button>';
+        root.firstElementChild.onclick = openBook;
+        return;
+      }
+    }
+    showCover();
+  }
   function showView(id) {
     notice("");
     for (const panel of app.querySelectorAll("[data-view]")) panel.hidden = panel.id !== id;
@@ -469,6 +518,7 @@ async function owner(id) {
     heading.focus({ preventScroll: true });
     window.scrollTo(0, 0);
     if (id === "poster-editor") openPoster();
+    if (id === "tree-inbox") openBook();
   }
   for (const button of app.querySelectorAll("[data-open]")) {
     button.addEventListener("click", () => {
@@ -483,9 +533,16 @@ async function owner(id) {
   window.addEventListener("popstate", event => showView(event.state?.treeView || "tree-home"));
   if (history.state?.treeView) showView(history.state.treeView);
   setupOwnerLink(activityLink("owner", id, key));
-  $("#empty").hidden = tree.messages.length > 0;
-  const attachPhoto = privatePhotoViewer(id, key);
-  paginate(tree, load, messages => appendMessages($("#letters"), messages, attachPhoto));
+  if (!navigator.connection?.saveData) {
+    const warmBook = () => {
+      prepareBook().catch(() => {});
+      const artwork = new Image();
+      artwork.fetchPriority = "low";
+      artwork.src = "./assets/book-wreath.svg";
+    };
+    if (window.requestIdleCallback) window.requestIdleCallback(warmBook);
+    else setTimeout(warmBook, 600);
+  }
   setText("#premium-status", tree.paid ? "灯树已经解锁。" : gesturePrice + " · 心愿圣诞树 · 兑换解锁");
   if (!tree.paid) return;
   const publish = $("#publish");
