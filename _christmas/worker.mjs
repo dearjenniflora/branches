@@ -1,6 +1,6 @@
 import { avatarSize, isEmoji, jpegPrefix, maxAvatarLength } from "../christmas/avatar-format.js";
 
-import { albumPage, sampleAlbum } from "./album.mjs";
+import { albumPage } from "./album.mjs";
 
 const PREFIX = "/christmas-api/";
 const UUID = /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/;
@@ -152,7 +152,7 @@ async function route(request, env) {
     const unlocked = Boolean(await env.DB.prepare("SELECT 1 FROM album_purchases WHERE tree_id = ?")
       .bind(id).first());
     if (action === "album-status") {
-      return json({ unlocked, sample: sampleAlbum(), checkout: env.ALBUM_CHECKOUT || null });
+      return json({ unlocked, checkout: env.ALBUM_CHECKOUT || null });
     }
     if (!unlocked) fail(403, "这棵树尚未解锁祝福册导出。");
     const cursor = Number(url.searchParams.get("before") ?? Number.MAX_SAFE_INTEGER);

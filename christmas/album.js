@@ -1,31 +1,121 @@
 import { api, ownTrees } from "./client.js?v=12";
 
-export async function showAlbum(panel, id, key) {
-  if (panel.dataset.busy) return;
+import { paperStyle, heading, letter, signature } from "./album-paper.js";
+
+function preview(host, id, key, name, first, load) {
+  const root = host.attachShadow({ mode: "open" });
+  root.innerHTML = `<style>${paperStyle.replace("body{", ":host{")}
+    :host{display:block;text-align:left;color-scheme:light}
+    button{display:block;margin:12px auto;color:#ffdfa1;font:14px/1.6 system-ui,sans-serif;
+      background:#14312f;border:1px solid #b28b5166;padding:9px 16px;border-radius:18px}
+    article button{color:#71411b;background:#eee0bf}
+    img{max-height:32dvh}
+    .empty{text-align:center;color:#f6d391;font-size:15px}
+  </style><main>${heading(name)}</main>`;
+  const pages = root.querySelector("main");
+  const urls = [];
+  let active = true;
+  const visible = "IntersectionObserver" in window && new IntersectionObserver(entries => {
+    for (const { isIntersecting, target } of entries) {
+      if (!isIntersecting || !active) continue;
+      visible.unobserve(target);
+      target.click();
+    }
+  }, { root: host });
+
+  async function showPhoto(button, number) {
+    if (!active || button.disabled) return;
+    button.disabled = true;
+    button.textContent = "正在取照片…";
+    try {
+      const blob = await api("trees/" + id + "/photo?message=" + number, { key, photo: true });
+      if (!active || !button.isConnected) return;
+      const image = new Image();
+      image.alt = "随信照片";
+      image.src = URL.createObjectURL(blob);
+      urls.push(image.src);
+      button.replaceWith(image);
+    } catch (error) {
+      button.disabled = error.status === 404;
+      button.textContent = button.disabled ? "照片已删除" : "重新加载照片";
+    }
+  }
+
+  function append(page) {
+    for (const row of page.messages) {
+      const photo = row.has_photo ? '<button type="button">查看随信照片</button>' : "";
+      pages.insertAdjacentHTML("beforeend", letter(row, photo));
+      if (photo) {
+        const button = pages.lastElementChild.querySelector("button");
+        button.onclick = () => showPhoto(button, row.id);
+        if (visible) visible.observe(button);
+      }
+    }
+    if (!page.nextBefore) {
+      if (!first.messages.length) pages.insertAdjacentHTML("beforeend", '<p class="empty">这里等着你的第一封来信 ✦</p>');
+      pages.insertAdjacentHTML("beforeend", signature);
+      return;
+    }
+    const more = document.createElement("button");
+    more.textContent = "继续预览更早的来信";
+    more.onclick = async () => {
+      more.disabled = true;
+      more.textContent = "正在取信…";
+      try {
+        const next = await load(page.nextBefore);
+        if (!active) return;
+        more.remove();
+        append(next);
+      } catch {
+        more.disabled = false;
+        more.textContent = "取信失败，点击重试";
+      }
+    };
+    pages.append(more);
+  }
+  append(first);
+  return () => {
+    active = false;
+    if (visible) visible.disconnect();
+    for (const url of urls) URL.revokeObjectURL(url);
+    host.remove();
+  };
+}
+
+export async function showAlbum(panel, id, key, name, mailbox, load) {
+  if (panel.dataset.busy || panel.hidden) return;
   panel.releaseAlbum?.();
+  panel.releasePreview?.();
   const endpoint = "trees/" + id + "/album";
   panel.innerHTML = `<h2>圣诞祝福册</h2>
     <p class="muted">把所有来信与照片装进一册，离线也能翻阅。</p>
-    <iframe sandbox title="导出效果示例，虚构来信" hidden></iframe>
-    <p class="album-caption" hidden>导出示例 · 虚构来信</p>
+    <div class="album-preview" tabindex="0" role="region" aria-label="我的祝福册预览"></div>
+    <p class="album-caption">导出预览 · 上下滑动翻阅</p>
     <div class="album-action"></div>
-    <p class="form-status" role="status">正在取出样册…</p>`;
-  const frame = panel.querySelector("iframe");
+    <p class="form-status" role="status">正在整理你的来信…</p>`;
+  const host = panel.querySelector(".album-preview");
   const action = panel.querySelector(".album-action");
   const status = panel.querySelector(".form-status");
-  let info;
+  const retry = () => showAlbum(panel, id, key, name, mailbox, load);
+  let info, first;
   try {
-    info = await api(endpoint + "-status", { key });
+    [info, first] = await Promise.all([api(endpoint + "-status", { key }), mailbox.refresh()]);
   } catch (error) {
+    if (!host.isConnected) return;
     status.textContent = error.message;
     action.innerHTML = '<button class="plain">重试</button>';
-    action.firstChild.onclick = () => showAlbum(panel, id, key);
+    action.firstChild.onclick = retry;
     return;
   }
-  if (!frame.isConnected) return;
+  if (!host.isConnected || panel.hidden) return;
   status.textContent = "";
-  frame.srcdoc = info.sample;
-  frame.hidden = panel.querySelector(".album-caption").hidden = false;
+  panel.releasePreview = preview(host, id, key, name, first, load);
+  if (!first.messages.length) {
+    panel.querySelector(".album-caption").textContent = "收到祝福后，就能在这里预览和导出了。";
+    action.innerHTML = '<button class="button">生成我的分享海报</button>';
+    action.firstChild.onclick = () => document.getElementById("open-poster").click();
+    return;
+  }
   if (!info.unlocked) {
     action.innerHTML = `<p>这棵树一次解锁，不限次数导出</p>`;
     if (info.checkout && /^https:\/\/afdian\.com\//.test(info.checkout)) {
@@ -39,7 +129,7 @@ export async function showAlbum(panel, id, key) {
       const refresh = document.createElement("button");
       refresh.className = "plain";
       refresh.textContent = "已购买，刷新权限";
-      refresh.onclick = () => showAlbum(panel, id, key);
+      refresh.onclick = retry;
       action.append(refresh);
     } else {
       action.insertAdjacentHTML("beforeend", '<button class="button" disabled>解锁导出 · 即将开放</button>');

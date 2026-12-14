@@ -684,8 +684,8 @@ async function owner(id) {
   }
   async function openAlbum() {
     try {
-      const { showAlbum } = await import("./album.js?v=1");
-      await showAlbum($("#tree-album"), id, key);
+      const { showAlbum } = await import("./album.js?v=2");
+      await showAlbum($("#tree-album"), id, key, tree.name, mailbox, load);
     } catch {
       notice("样册暂时打不开，请稍后再试。");
     }
@@ -700,6 +700,7 @@ async function owner(id) {
     if (id === "poster-editor") openPoster();
     if (id === "tree-inbox") openBook();
     if (id === "tree-album") openAlbum();
+    else if (!$("#tree-album").dataset.busy) $("#tree-album").releasePreview?.();
     if (id === "tree-home") mailbox.checkHome();
   }
   backWithinView = () => {
