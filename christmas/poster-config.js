@@ -21,6 +21,5 @@ export const posterText = {
   secondLine: ["挂个", "祝福", "吧！"],
   scan: "长按识别",
   invitation: nickname => `给${nickname}挂个祝福`,
-  subline: "独立域名，不易被封",
   brand: "枝间 · BRANCHES"
 };

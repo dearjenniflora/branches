@@ -193,17 +193,17 @@ function paintSharing(ctx, colors, qr, nickname) {
   const y = 810;
   const side = paintQr(ctx, qr, colors, x, y);
   const textX = x + side + 29;
+  const centerY = y + side / 2;
   ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
   ctx.fillStyle = colors.white;
   ctx.font = `600 33px ${font}`;
-  ctx.fillText(posterText.scan, textX, 854);
+  ctx.fillText(posterText.scan, textX, centerY - 22);
   ctx.font = `400 30px ${font}`;
-  ctx.fillText(posterText.invitation(nickname), textX, 894, width - textX - 76);
-  ctx.fillStyle = colors.brass;
-  ctx.font = `400 22px ${font}`;
-  ctx.fillText(posterText.subline, textX, 927);
+  ctx.fillText(posterText.invitation(nickname), textX, centerY + 22, width - textX - 76);
 
   ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
   ctx.fillStyle = colors.gold;
   ctx.font = `600 22px ${font}`;
   ctx.fillText(posterText.brand, width / 2, 966);
@@ -254,7 +254,8 @@ export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, savePr
   const output = find("#poster-output");
   const colors = themeColors();
   const qr = qrcodegen.QrCode.encodeText(inviteUrl.href, qrcodegen.QrCode.Ecc.MEDIUM);
-  const glyphs = "来给我的圣诞树挂个祝福吧！长按识别独立域名，不易被封枝间";
+  const glyphs = [posterText.firstLine, ...posterText.secondLine, posterText.scan,
+    posterText.invitation(""), posterText.brand].join("");
   const fonts = document.fonts?.load
     ? withTimeout(Promise.all([400, 600].map(weight => document.fonts.load(`${weight} 32px "Postal Song"`, glyphs))), 1500).catch(() => {})
     : Promise.resolve();
