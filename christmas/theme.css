@@ -139,6 +139,23 @@ body[data-christmas-branch] :is(.detail-section, .christmas-status) { color: var
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+a.postal-credit {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 0 5px;
+  color: var(--postal-brass);
+  font: 400 .78rem/1.4 system-ui, sans-serif;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.postal-credit span:first-child { color: var(--postal-muted); margin-right: 4px; }
+.postal-credit:is(:hover, :focus-visible) { color: var(--postal-gold); text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 359px) {
+  body[data-christmas-branch] .postal-create-footer a { padding-inline: 4px; }
+  .postal-credit span:first-child { margin-right: 0; }
+}
 body[data-christmas-branch] { padding-bottom: calc(52px + env(safe-area-inset-bottom, 0px)); }
 
 .tree-customization {

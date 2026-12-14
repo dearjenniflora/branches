@@ -433,6 +433,7 @@ async function owner(id) {
       </div>
       <nav class="owner-links" aria-label="我的圣诞树">
         <button type="button" class="plain" data-open="tree-settings">管理圣诞树</button>
+        <a class="postal-credit" href="https://afdian.com/a/dearjenniflora" target="_blank" rel="noopener noreferrer" aria-label="在爱发电查看圣诞邮局作者 dearjenniflora 的主页（新窗口打开）"><span>作者 dearjenniflora</span>爱发电 <span aria-hidden="true">↗</span></a>
       </nav>
     </section>
     <section class="wrap poster-editor" id="poster-editor" data-view hidden>
