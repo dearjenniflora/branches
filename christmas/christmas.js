@@ -10,6 +10,7 @@ const dateLabel = new Intl.DateTimeFormat("zh-CN", {
   timeZone: "Asia/Shanghai", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit"
 });
 const params = new URLSearchParams(location.search);
+const gesturePrice = "¥1.99";
 const sample = [
   { author: "未晚", body: "希望你今年积攒的勇气，明年都能用在喜欢的事上。" },
   { author: "Jamie", body: "谢谢你听我说了这么多心事。下次见面，还是去那家咖啡店吧。" },
@@ -206,10 +207,10 @@ async function guest(id) {
   });
 }
 
-function copyLink(buttonSelector, inputSelector, link) {
-  const input = $(inputSelector);
+function setupOwnerLink(link) {
+  const input = $("#owner-link");
   input.value = link.href;
-  const button = $(buttonSelector);
+  const button = $("#owner-copy");
   const label = button.textContent;
   let reset;
   button.addEventListener("click", async () => {
@@ -220,7 +221,7 @@ function copyLink(buttonSelector, inputSelector, link) {
       clearTimeout(reset);
       button.textContent = "✓ 已复制";
       button.classList.add("copied");
-      notice(inputSelector === "#owner-link" ? "私人管理链接已复制，请妥善保管" : "留言链接已复制，可以发给好友了");
+      notice("私人管理链接已复制，请妥善保管");
       reset = setTimeout(() => {
         button.textContent = label;
         button.classList.remove("copied");
@@ -315,14 +316,13 @@ async function owner(id) {
       <div class="share-actions">
         <button type="button" class="button" id="open-poster" data-open="poster-editor">生成我的分享海报</button>
         <p class="muted">海报自带二维码，好友一扫就能写祝福</p>
-        <div class="copy-row">
-          <input id="invite-link" type="url" aria-label="好友留言链接" readonly hidden>
-          <button type="button" class="button secondary" id="invite-copy">一键复制留言链接</button>
-        </div>
-        <p class="copy-status" role="status"></p>
+        <button type="button" class="button secondary" data-open="tree-inbox">查看祝福${tree.messages.length ? " · " + tree.messages.length + (tree.nextBefore ? "+" : "") : ""}</button>
+        <aside class="gesture-offer" aria-label="手势互动预告"${tree.paid ? " hidden" : ""}>
+          <strong>${gesturePrice}</strong>
+          <div>与朋友们的祝福进行手势交互吧<small>即将开放 · 查看祝福免费</small></div>
+        </aside>
       </div>
       <nav class="owner-links" aria-label="我的圣诞树">
-        <button type="button" class="plain" data-open="tree-inbox">查看祝福${tree.messages.length ? " · " + tree.messages.length + (tree.nextBefore ? "+" : "") : ""}</button>
         <button type="button" class="plain" data-open="tree-settings">管理圣诞树</button>
       </nav>
     </section>
@@ -339,7 +339,7 @@ async function owner(id) {
     <section class="wrap owner-page" id="tree-inbox" data-view hidden>
       <button class="plain" type="button" data-open="tree-home">‹ 我的树</button>
       <h2>收到的留言</h2>
-      <p class="muted" id="empty" hidden>还没有留言。把邀请链接发给朋友吧。</p>
+      <p class="muted" id="empty" hidden>还没有收到祝福。把分享海报发给朋友，邀请他们扫码留言吧。</p>
       <ul class="letters" id="letters"></ul>
       <button type="button" class="plain" id="more" hidden>加载更多留言</button>
       <p id="page-status" role="status"></p>
@@ -390,7 +390,6 @@ async function owner(id) {
     notice("你的圣诞树已种好");
   }
   const invite = activityLink("t", id);
-  copyLink("#invite-copy", "#invite-link", invite);
   async function saveProfile(profile) {
     await api("trees/" + id + "/profile", { key, body: profile });
     Object.assign(tree, profile);
@@ -456,10 +455,10 @@ async function owner(id) {
   }
   window.addEventListener("popstate", event => showView(event.state?.treeView || "tree-home"));
   if (history.state?.treeView) showView(history.state.treeView);
-  copyLink("#owner-copy", "#owner-link", activityLink("owner", id, key));
+  setupOwnerLink(activityLink("owner", id, key));
   $("#empty").hidden = tree.messages.length > 0;
   paginate(tree, load, messages => appendMessages($("#letters"), messages));
-  setText("#premium-status", tree.paid ? "灯树已经解锁。" : "¥4.90 · 付费解锁即将开放");
+  setText("#premium-status", tree.paid ? "灯树已经解锁。" : gesturePrice + " · 手势互动即将开放");
   if (!tree.paid) return;
   const publish = $("#publish");
   const link = $("#lights-link");

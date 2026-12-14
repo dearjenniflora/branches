@@ -122,15 +122,35 @@ th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--lin
 .owner-tree {
   display: block;
   width: 100%;
-  height: clamp(110px, calc(100vh - 384px), 460px);
-  height: clamp(110px, calc(100dvh - 384px - env(safe-area-inset-bottom, 0px)), 460px);
-  object-fit: contain;
+  flex: 1 0 110px;
+  aspect-ratio: auto;
+  min-height: 110px;
+  max-height: 460px;
   margin: 12px auto;
 }
 .share-actions, .owner-links { width: min(100%, 350px); margin-inline: auto; }
 .share-actions .button, #poster-save { width: 100%; border-radius: 24px; min-height: 46px; }
 .share-actions .muted, #poster-tip { font-size: .8rem; margin: 6px 0 9px; }
-.share-actions .copy-row { flex-direction: column-reverse; }
+.gesture-offer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding-block: 9px;
+  color: var(--dark);
+  background: linear-gradient(90deg, transparent, #24334eb3 22%, #24334eb3 78%, transparent);
+  font: 500 clamp(.82rem, 3.8vw, .94rem)/1.5 var(--serif);
+  text-align: left;
+}
+.gesture-offer strong {
+  color: var(--gold);
+  font: 600 1.35rem Georgia, var(--serif);
+  white-space: nowrap;
+  text-shadow: 0 0 14px #f2c37855;
+}
+.gesture-offer div { border-left: 1px solid var(--line); padding-left: 12px; }
+.gesture-offer small { display: block; color: var(--muted); font: .75rem/1.5 system-ui, sans-serif; margin-top: 2px; }
 .button.secondary { background: var(--postal-input); color: var(--gold); border-color: var(--postal-brass); }
 .owner-links { display: flex; justify-content: space-around; margin-top: 7px; }
 .owner-links button, .view-bar button { font-size: .89rem; text-decoration: none; }
@@ -173,6 +193,10 @@ th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--lin
 #poster-entry-status { color: var(--gold); }
 #poster-entry-status:empty { display: none; }
 @media (max-height: 690px) {
+  .owner-home { padding-block: 5px; }
+  .owner-tree { margin-block: 5px; }
+  .gesture-offer { padding-block: 5px; margin-top: 8px; }
+  .owner-links { margin-top: 0; }
   .gift-page .gift-heading { min-height: 62px; margin-bottom: 8px; }
   .gift-page .gift-tree { max-height: 71px; }
   .gift-page .gift-note { padding: 12px; }
