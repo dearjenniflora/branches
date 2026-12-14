@@ -469,21 +469,33 @@ body[data-christmas-branch] button[data-step="2"]::after { transform: scaleX(1);
   body[data-christmas-branch] .use-actions .btn-primary span { display: none; }
 }
 
-/* The same return control on the creation branch and standalone postal views. */
+/* Reserve a second row directly below the Chinese wordmark. */
+body[data-christmas-branch] .navbar { height: auto; }
+body[data-christmas-branch] .nav-inner, .postal-page .bar {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto 40px;
+  padding-block: 7px 0;
+  gap: 1px 10px;
+}
+body[data-christmas-branch] .nav-links, .postal-page .postmark {
+  grid-area: 1 / 2;
+  justify-self: end;
+}
 .postal-back {
+  grid-area: 2 / 1;
+  justify-self: start;
   display: inline-flex;
-  flex: 0 0 42px;
-  height: 42px;
   align-items: center;
   justify-content: center;
-  margin-left: -9px;
+  width: 44px;
+  height: 40px;
   color: var(--postal-gold);
   border-radius: 50%;
   -webkit-tap-highlight-color: transparent;
 }
 .postal-back:is(:hover, :active, :focus-visible) { background: #edc7841a; }
 .postal-back:active svg { transform: translateX(-2px); }
-body[data-christmas-branch] .postal-back + .brand { margin-right: auto; }
 @media (max-width: 360px) {
   body[data-christmas-branch] .nav-link { padding-inline: 6px; }
 }

@@ -413,6 +413,10 @@ async function owner(id) {
   if (remember(id, { key, name: tree.name, avatar: tree.avatar }) && location.hash) {
     history.replaceState(null, "", location.pathname + location.search);
   }
+  const gestureOffer = `<a class="gesture-offer" href="../?branch=wish-tree#branch/wish-tree" target="_top" rel="noreferrer"${tree.paid ? " hidden" : ""}>
+          <strong>${gesturePrice}</strong>
+          <div>心愿圣诞树 · 手势互动 ↗<small>查看演示与兑换 · 阅读邮局祝福免费</small></div>
+        </a>`;
   render(`
     <section class="wrap owner-home" id="tree-home" data-view>
       <div class="owner-identity">
@@ -426,10 +430,7 @@ async function owner(id) {
         <button type="button" class="button" id="open-poster" data-open="poster-editor">生成我的分享海报</button>
         <p class="muted">海报自带二维码，好友一扫就能写祝福</p>
         <button type="button" class="button secondary" data-open="tree-inbox">查看祝福${tree.messages.length ? " · " + tree.messages.length + (tree.nextBefore ? "+" : "") : ""}</button>
-        <a class="gesture-offer" href="../?branch=wish-tree#branch/wish-tree" target="_top" rel="noreferrer" style="text-decoration:none"${tree.paid ? " hidden" : ""}>
-          <strong>${gesturePrice}</strong>
-          <div>心愿圣诞树 · 手势互动 ↗<small>查看演示与兑换 · 阅读邮局祝福免费</small></div>
-        </a>
+        ${gestureOffer}
       </div>
       <nav class="owner-links" aria-label="我的圣诞树">
         <button type="button" class="plain" data-open="tree-settings">管理圣诞树</button>
@@ -458,6 +459,7 @@ async function owner(id) {
         <button type="button" class="plain" id="close-book" hidden>合上书</button>
       </div>
       <div id="blessing-book"></div>
+      ${gestureOffer}
       <dialog id="private-photo" class="gift-dialog" aria-label="仅你可见的照片">
         <img alt="朋友送来的照片" hidden>
         <p role="status"></p>
@@ -560,7 +562,7 @@ async function owner(id) {
   let showCover, importing, bookAttempts = 0;
   function prepareBook() {
     if (!importing) {
-      const path = "./book.js?v=1" + (bookAttempts++ ? "&retry=" + Date.now() : "");
+      const path = "./book.js?v=2" + (bookAttempts++ ? "&retry=" + Date.now() : "");
       importing = import(path).then(({ mountBook }) => {
         showCover = mountBook(root, tree, load, attachPhoto, () => {
           history.pushState({ treeView: "poster-editor" }, "");

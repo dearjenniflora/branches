@@ -6,6 +6,7 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, updateCount, 
   root.innerHTML = `
     <div class="binding">
       <div class="leaves"></div>
+      <div class="book-sparks" aria-hidden="true"></div>
     </div>
     <nav class="turn-controls" aria-label="祝福册翻页">
       <button type="button" class="plain" data-prev>‹ 上一页</button>
@@ -13,7 +14,16 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, updateCount, 
       <button type="button" class="plain" data-next>下一页 ›</button>
     </nav>
     <p role="status" class="book-note"></p>`;
+  const binding = root.querySelector(".binding");
   const leaves = root.querySelector(".leaves");
+  const sparks = root.querySelector(".book-sparks");
+  for (let i = 0; i < 10; i++) {
+    const star = document.createElement("i");
+    star.textContent = "✦";
+    star.style.setProperty("--flight", (i * 10 - 45) + "deg");
+    star.style.setProperty("--delay", (i * 83 % 270) + "ms");
+    sparks.append(star);
+  }
   const prev = root.querySelector("[data-prev]");
   const next = root.querySelector("[data-next]");
   const folio = root.querySelector(".folio");
@@ -40,10 +50,17 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, updateCount, 
     return el;
   }
 
-  function paper(message) {
+  function paper(position, side) {
+    const message = cards[position];
     const page = document.createElement("article");
-    page.className = "book-face book-paper";
+    page.className = "book-face book-paper " + side;
     page.tabIndex = -1;
+    if (!message && side === "right") {
+      page.classList.add("endpaper");
+      page.innerHTML = `<img src="./assets/book-wreath.svg" alt="" draggable="false">
+        <p>愿你所愿，<br>皆有星光。</p><small>Merry Christmas</small>`;
+      return page;
+    }
     page.innerHTML = `
       <header><span aria-hidden="true">✧　❄　✧</span><time></time></header>
       <div class="book-writing" tabindex="0"><p></p></div>
@@ -51,6 +68,7 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, updateCount, 
     const writing = page.querySelector(".book-writing");
     const body = writing.querySelector("p");
     if (message) {
+      page.setAttribute("aria-label", "第 " + (position + 1) + " 页");
       body.textContent = message.body;
       page.classList.toggle("short", message.body.length <= 12);
       if (message.created_at) page.querySelector("time").textContent = dates.format(new Date(message.created_at));
@@ -70,14 +88,66 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, updateCount, 
 
   function controls() {
     const shut = index < 0;
-    const end = index >= cards.length - 1 && !cursor;
+    const end = index + 2 >= cards.length && !cursor;
     prev.hidden = close.hidden = shut;
     prev.textContent = index === 0 ? "‹ 封面" : "‹ 上一页";
     next.textContent = shut ? "轻触翻开  ›" : end ? "合上书" : "下一页 ›";
     folio.hidden = shut;
-    folio.textContent = cards.length ? (index + 1) + " / " + cards.length + (cursor ? "+" : "") : "等待来信";
+    const range = index + 2 <= cards.length ? (index + 1) + "–" + (index + 2) : index + 1;
+    folio.textContent = cards.length ? range + " / " + cards.length + (cursor ? "+" : "") : "等待来信";
     for (const button of [prev, next, close]) button.disabled = busy;
     root.setAttribute("aria-busy", String(busy));
+  }
+
+  // Turn the front and back of one leaf about the same spine. The two
+  // stationary pages stay readable underneath it. Reverse the motion on return.
+  async function flip(earlier, later, reverse) {
+    if (!leaves.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const opening = earlier.length === 1;
+    const front = opening ? earlier[0] : earlier[1];
+    const [back, base] = later;
+    const duration = opening ? 890 : 720;
+    const motions = [];
+    function play(element, frames) {
+      motions.push(element.animate(frames, {
+        duration, easing: "cubic-bezier(.37,.06,.22,1)", fill: "both",
+        direction: reverse ? "reverse" : "normal"
+      }));
+    }
+    front.classList.add("flipping");
+    back.classList.add("flipping");
+    if (opening) {
+      const scale = front.offsetWidth / base.offsetWidth;
+      play(base, [
+        { transform: "translateX(" + (-front.offsetWidth / 2) + "px) scaleX(" + scale + ")", filter: "brightness(.68)" },
+        { transform: "translateX(0) scaleX(1)", filter: "brightness(1)", offset: .65 },
+        { transform: "none", filter: "brightness(1)" }
+      ]);
+    }
+    const hinge = opening ? "translateX(50%) " : "";
+    play(front, [
+      { transform: "none", filter: "brightness(1)" },
+      { transform: (opening ? "translateX(24%) " : "") + "rotateY(-38deg) skewY(-2deg)", filter: "brightness(1.08)", offset: .26 },
+      { transform: hinge + "rotateY(-92deg) skewY(-4deg)", filter: "brightness(.63)", offset: .51 },
+      { transform: hinge + "rotateY(-94deg)", filter: "brightness(.63)" }
+    ]);
+    play(back, [
+      { transform: "rotateY(94deg)", filter: "brightness(.6)" },
+      { transform: "rotateY(92deg) skewY(4deg)", filter: "brightness(.6)", offset: .49 },
+      { transform: "rotateY(28deg) skewY(2deg)", filter: "brightness(.92)", offset: .77 },
+      { transform: "rotateY(0deg)", filter: "brightness(1)" }
+    ]);
+    if (!opening) {
+      play(earlier[0], [{filter:"brightness(1)"}, {filter:"brightness(.76)"}, {filter:"brightness(.72)"}]);
+      play(base, [{filter:"brightness(.7)"}, {filter:"brightness(.95)"}, {filter:"brightness(1)"}]);
+    }
+    try {
+      await Promise.all(motions.map(m => m.finished || new Promise(done => { m.onfinish = m.oncancel = done; })));
+    } finally {
+      motions.forEach(m => m.cancel());
+      front.classList.remove("flipping");
+      back.classList.remove("flipping");
+    }
   }
 
   async function turn(to) {
@@ -87,51 +157,57 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, updateCount, 
     note.textContent = "";
     controls();
     try {
-      if (to >= cards.length && cursor) {
+      // A server batch can end between the two pages of a spread.
+      while (to >= 0 && to + 1 >= cards.length && cursor) {
         note.textContent = "正在取下一封祝福…";
         const page = await load(cursor);
         if (run !== token) return;
+        if (page.nextBefore === cursor) throw new Error("重复的翻页位置");
         cards.push(...page.messages);
         cursor = page.nextBefore;
         note.textContent = "";
       }
       if (to >= cards.length && index >= 0) to = -1;
-      const old = leaves.firstElementChild;
-      const fresh = to < 0 ? cover() : paper(cards[to]);
-      const forward = to > index;
-      const turning = forward ? old : fresh;
-      leaves.append(fresh);
+      const old = Array.from(leaves.children);
+      const fresh = to < 0 ? [cover()] : [paper(to, "left"), paper(to + 1, "right")];
+      const reverse = to < index;
+      const opening = index === -1;
+      old.forEach(face => face.setAttribute("aria-hidden", "true"));
+      leaves.append(...fresh);
+      binding.classList.toggle("spread", to >= 0);
+      binding.classList.add("turning");
+      sparks.classList.toggle("lit", opening);
+      try {
+        await flip(reverse ? fresh : old, reverse ? old : fresh, reverse);
+      } catch {
+        // Browsers without the full animation API still show the new pages.
+      }
+      if (run !== token) return;
+      old.forEach(face => face.remove());
       index = to;
-      old.setAttribute("aria-hidden", "true");
-      if (turning.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        turning.classList.add("turning");
-        const motion = turning.animate([
-          { transform: "rotateY(0deg)", filter: "brightness(1)" },
-          { transform: "rotateY(-42deg) skewY(-2deg)", filter: "brightness(.88)", offset: .45 },
-          { transform: "rotateY(-98deg)", filter: "brightness(.57)" }
-        ], { duration: turning.matches(".book-cover") ? 660 : 470,
-          easing: "cubic-bezier(.33,.03,.24,1)", direction: forward ? "normal" : "reverse", fill: "both" });
-        if (motion.finished) await motion.finished.catch(() => {});
-        else await new Promise(done => { motion.onfinish = motion.oncancel = done; });
-        old.remove();
-        motion.cancel();
-        turning.classList.remove("turning");
-      } else old.remove();
-      if (run === token && !root.closest("[hidden]")) fresh.focus({ preventScroll: true });
+      binding.classList.remove("turning");
+      if (!root.closest("[hidden]")) fresh[0].focus({ preventScroll: true });
     } catch {
-      note.textContent = "暂时取不到祝福，请再点一次下一页。";
+      if (run === token) note.textContent = "暂时取不到祝福，请再试一次。";
     } finally {
       if (run === token) { busy = false; controls(); }
     }
   }
 
-  prev.onclick = () => turn(index - 1);
-  next.onclick = () => turn(index + 1);
+  function step(direction) {
+    if (index < 0) {
+      if (direction > 0) turn(0);
+    } else {
+      turn(Math.max(-1, index + direction * 2));
+    }
+  }
+  prev.onclick = () => step(-1);
+  next.onclick = () => step(1);
   close.onclick = () => turn(-1);
   root.addEventListener("keydown", event => {
     if (!["ArrowRight", "ArrowLeft"].includes(event.key)) return;
     event.preventDefault();
-    turn(index + (event.key === "ArrowRight" ? 1 : -1));
+    step(event.key === "ArrowRight" ? 1 : -1);
   });
   let start;
   leaves.addEventListener("touchstart", e => {
@@ -141,7 +217,7 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, updateCount, 
     if (!start) return;
     const dx = e.changedTouches[0].clientX - start.clientX;
     const dy = e.changedTouches[0].clientY - start.clientY;
-    if (Math.abs(dx) > Math.max(45, Math.abs(dy) * 1.6)) turn(index + (dx < 0 ? 1 : -1));
+    if (Math.abs(dx) > Math.max(45, Math.abs(dy) * 1.6)) step(dx < 0 ? 1 : -1);
     start = null;
   }, {passive:true});
 
@@ -149,6 +225,8 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, updateCount, 
     const token = ++run;
     busy = false;
     index = -1;
+    binding.classList.remove("turning", "spread");
+    sparks.classList.remove("lit");
     leaves.replaceChildren(cover());
     note.textContent = "";
     controls();
