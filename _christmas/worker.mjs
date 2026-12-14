@@ -87,13 +87,17 @@ async function route(request, env) {
     const user = bearer(request) ? await sessionUser(env.DB, request) : null;
     return createTree(env.DB, await readBody(request, maxAvatarLength + 8192), user);
   }
-  if (method === "GET" && parts.length === 2 && parts[0] === "admin" &&
-      ["stats", "stats.csv", "trees", "messages"].includes(parts[1])) {
-    if (!env.ADMIN_KEY) fail(503, "管理员入口尚未配置。");
-    if (!await equalSecret(bearer(request), env.ADMIN_KEY)) {
-      await limit(env.ADMIN_ATTEMPTS, ip);
-      fail(401, "管理密钥无效。");
+  if (parts.length === 2 && parts[0] === "admin") {
+    if (method === "GET" && parts[1] === "password") {
+      await limit(env.VISITS, ip);
+      return json({ configured: Boolean(await adminVerifier(env.DB)) });
     }
+    const password = method === "POST" && parts[1] === "password";
+    if (!password && !(method === "GET" && ["stats", "stats.csv", "trees", "messages"].includes(parts[1]))) {
+      fail(404, "找不到这个页面。");
+    }
+    const current = await checkAdmin(request, env, ip);
+    if (password) return setAdminPassword(request, env.DB, current);
     const days = url.searchParams.get("days") || "all";
     if (!["1", "7", "30", "all"].includes(days)) fail(400, "统计范围无效。");
     const start = days === "all" ? "1970-01-01" :
@@ -200,6 +204,40 @@ async function limit(binding, key) {
 function bearer(request) {
   const header = request.headers.get("Authorization") || "";
   return header.startsWith("Bearer ") ? header.slice(7) : "";
+}
+
+async function adminVerifier(db) {
+  const row = await db.prepare("SELECT verifier FROM postal_admin WHERE id = 1").first();
+  return row ? row.verifier : null;
+}
+
+async function checkAdmin(request, env, ip) {
+  const current = await adminVerifier(env.DB);
+  const key = bearer(request);
+  // The original key works only before setup. It cannot override an installed password.
+  if (current === null) {
+    if (!env.ADMIN_KEY) fail(503, "管理员入口尚未配置。");
+    if (await equalSecret(key, env.ADMIN_KEY)) return null;
+  } else if (SECRET.test(key) && await equalSecret(await hash("postal-admin:" + key), current)) {
+    return current;
+  }
+  await limit(env.ADMIN_ATTEMPTS, ip);
+  fail(401, current === null ? "原管理密钥不正确。" : "管理密码不正确或已变更，请重新登录。");
+}
+
+async function setAdminPassword(request, db, current) {
+  const { action, nextKey } = await readBody(request, 512);
+  if (action !== (current === null ? "setup" : "change")) fail(409, "密码状态已变更，请刷新页面。");
+  if (typeof nextKey !== "string" || !SECRET.test(nextKey)) fail(400, "新密码格式无效。");
+  const next = await hash("postal-admin:" + nextKey);
+  if (await equalSecret(next, current)) fail(400, "新密码与当前密码相同。");
+  const saved = current === null
+    ? await db.prepare("INSERT INTO postal_admin(id, verifier) VALUES (1, ?) ON CONFLICT(id) DO NOTHING")
+      .bind(next).run()
+    : await db.prepare("UPDATE postal_admin SET verifier = ? WHERE id = 1 AND verifier = ?")
+      .bind(next, current).run();
+  if (!saved.meta.changes) fail(409, "密码状态已变更，请刷新页面。");
+  return json({ saved: true });
 }
 
 async function equalSecret(candidate, expected) {

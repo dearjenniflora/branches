@@ -107,3 +107,24 @@ td button{padding:0;border:0;background:none;color:#315f8b;text-decoration:under
 @media(max-width:380px){.tabs nav{gap:8px}.tabs nav button{font-size:12px}.tabs{padding:0 8px}.tools{gap:4px}select{padding:8px}}
 .daily tr>:first-child{position:sticky;left:0;background-color:#f7f8fa;white-space:nowrap;min-width:0}
 .daily tbody td:first-child{background-color:white}
+#change{background:none;border:0;padding:2px 0}
+#login:has(#setup:not([hidden])){margin-block:5vh}
+#setup label,#editor label{margin-top:16px}
+#setup p,#reload{font-size:13px}
+#reload a{text-decoration:underline}
+#editor{width:min(430px,92%);padding:0;border:0;border-radius:16px;color:inherit}
+#editor::backdrop{background:#101e35a3}
+#editor h2{margin:0}
+#editor .row{margin-top:24px}
+#editor button{margin:0;height:44px;white-space:nowrap}
+#editor #cancel{min-width:90px}
+#change-error{color:#ab3926}
+.entry p:empty{display:none}
+@media(max-width:440px){
+  header .wrap{gap:4px}
+  header nav{gap:8px;font-size:12px;white-space:nowrap}
+  #logout{padding-left:8px}
+  header strong{font-size:16px}
+  header strong svg{width:24px}
+  #login:has(#setup:not([hidden])) .cover{height:86px;background-size:76px auto,cover}
+}

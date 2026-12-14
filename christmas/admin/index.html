@@ -7,8 +7,8 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://branches-api.dearjenniflora.com http://127.0.0.1:8787; object-src 'none'; form-action 'none'; base-uri 'none'">
   <title>圣诞邮局 · 运营后台</title>
-  <link rel="stylesheet" href="./admin.css">
-  <script type="module" src="./admin.js"></script>
+  <link rel="stylesheet" href="./admin.css?v=2">
+  <script type="module" src="./admin.js?v=2"></script>
 </head>
 <body>
   <header>
@@ -18,21 +18,54 @@
           <path d="M2 11h28v18H2zM2 11l14 11 14-11M2 29l10-10m8 0 10 10"/>
           <path d="M16 1v7m-3.5-3.5h7M7 4v5M4.5 6.5h5M25 4v5m-2.5-2.5h5"/>
         </g></svg>圣诞邮局 <small>BRANCHES</small></strong>
-      <nav><a href="../../wish-tree/admin/">兑换管理 ↗</a><button id="logout" hidden>退出</button></nav>
+      <nav>
+        <a href="../../wish-tree/admin/">兑换管理 ↗</a>
+        <button id="change" hidden>修改密码</button>
+        <button id="logout" hidden>退出</button>
+      </nav>
     </div>
   </header>
   <main class="wrap">
-    <form id="login" autocomplete="off">
+    <form id="login">
       <div class="cover"></div>
       <div class="entry">
         <h1>运营后台</h1>
-        <label for="key">圣诞邮局管理密钥</label>
-        <input id="key" type="password" autocomplete="off" required autofocus>
-        <button class="primary">进入后台</button>
-        <p>在 Mac 钥匙串中搜索<br><b>Branches Christmas Admin</b></p>
+        <input type="hidden" name="username" autocomplete="username" value="圣诞邮局管理员">
+        <div id="signin" hidden>
+          <label for="key">管理密码</label>
+          <input id="key" name="password" type="password" autocomplete="current-password" required disabled>
+        </div>
+        <div id="setup" hidden>
+          <p>首次设置需验证原管理密钥。可在 Mac 钥匙串中搜索 <b>Branches Christmas Admin</b>。设置后只用密码登录。</p>
+          <label for="original">原管理密钥</label>
+          <input id="original" type="password" autocomplete="off" required disabled>
+          <label for="initial">设置管理密码</label>
+          <input id="initial" name="initial" type="password" autocomplete="new-password" placeholder="12 至 128 个字符" required disabled>
+          <label for="confirm">再次输入密码</label>
+          <input id="confirm" type="password" autocomplete="new-password" required disabled>
+        </div>
+        <button class="primary" disabled>正在连接…</button>
+        <p id="reload" hidden><a href="./">已设置密码？刷新登录</a></p>
         <p id="login-error" role="alert"></p>
       </div>
     </form>
+    <dialog id="editor" aria-labelledby="change-title">
+      <form id="password-form" class="entry">
+        <h2 id="change-title">修改管理密码</h2>
+        <input type="hidden" name="username" autocomplete="username" value="圣诞邮局管理员">
+        <label for="current">当前密码</label>
+        <input id="current" type="password" autocomplete="current-password" required>
+        <label for="next-password">新密码</label>
+        <input id="next-password" type="password" autocomplete="new-password" placeholder="12 至 128 个字符" required>
+        <label for="repeat">再次输入新密码</label>
+        <input id="repeat" type="password" autocomplete="new-password" required>
+        <p id="change-error" role="alert"></p>
+        <div class="row">
+          <button type="button" id="cancel">取消</button>
+          <button class="primary">保存新密码</button>
+        </div>
+      </form>
+    </dialog>
     <section id="dashboard" hidden>
       <div class="heading row">
         <h1>运营概览</h1>

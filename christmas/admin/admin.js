@@ -29,6 +29,48 @@ const columns = {
 let key, report, kind = "trees", query = "", offset = 0;
 const size = 30;
 
+// Site-specific salt for the single postal administrator, independent of wish-tree.
+async function derive(password) {
+  const encoder = new TextEncoder();
+  const material = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({
+    name: "PBKDF2", hash: "SHA-256", iterations: 600000,
+    salt: encoder.encode("postal-admin:9af1a7ce-b5db-4b1d-b195-1483554defc4")
+  }, material, 256);
+  return Array.from(new Uint8Array(bits), byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function savePassword(action, credential, password, confirmation) {
+  if (password !== confirmation) throw new Error("两次输入的密码不一致。");
+  if (!password.trim() || [...password].length < 12 || [...password].length > 128) {
+    throw new Error("请使用 12 至 128 个字符，不能全为空格。");
+  }
+  const nextKey = await derive(password);
+  await api("admin/password", { key: credential, body: { action, nextKey } });
+  key = nextKey;
+}
+
+function loginMode(configured) {
+  $("#setup").hidden = $("#reload").hidden = configured;
+  $("#signin").hidden = !configured;
+  $("#key").disabled = !configured;
+  for (const field of $("#setup").querySelectorAll("input")) field.disabled = configured;
+  $("#login h1").textContent = configured ? "运营后台" : "设置管理密码";
+  $("#login button").textContent = configured ? "进入后台" : "设置密码并登录";
+  $("#login button").disabled = false;
+}
+
+async function prepareLogin() {
+  try {
+    const { configured } = await api("admin/password");
+    loginMode(configured);
+  } catch (error) {
+    $("#login-error").textContent = error.message;
+    $("#login button").textContent = "重新连接";
+    $("#login button").disabled = false;
+  }
+}
+
 function metrics(target, entries) {
   $(target).replaceChildren(...entries.map(([label, value]) => {
     const group = document.createElement("div");
@@ -97,7 +139,9 @@ async function display() {
 
 function logout() {
   key = report = undefined;
-  $("#dashboard").hidden = $("#logout").hidden = true;
+  $("#editor").close();
+  $("#password-form").reset();
+  $("#dashboard").hidden = $("#logout").hidden = $("#change").hidden = true;
   $("#login").hidden = false;
   $("#login").reset();
   $("tbody").replaceChildren();
@@ -107,16 +151,22 @@ function logout() {
   kind = "trees";
 }
 
-async function run(action) {
-  const controls = document.querySelectorAll("button:not(#logout),input,select");
+async function run(action, success = "") {
+  const controls = document.querySelectorAll("button:not(#logout):enabled,input:enabled,select:enabled");
   controls.forEach(el => el.disabled = true);
   $("#login-error").textContent = "";
   $("#status").textContent = "正在读取…";
   try {
     await action();
-    $("#status").textContent = "";
+    $("#status").textContent = success;
   } catch (error) {
-    if (error.status === 401 || !$("#login").hidden) logout();
+    if (error.status === 401) logout();
+    if (!$("#login").hidden) key = undefined;
+    if ($("#editor").open) {
+      $("#status").textContent = "";
+      $("#change-error").textContent = error.message;
+      return;
+    }
     $($("#login").hidden ? "#status" : "#login-error").textContent = error.message;
   } finally {
     controls.forEach(el => el.disabled = false);
@@ -131,7 +181,7 @@ async function refresh() {
   $("#summary").hidden = false;
   $("#login").reset();
   $("#login").hidden = true;
-  $("#logout").hidden = $("#dashboard").hidden = false;
+  $("#logout").hidden = $("#dashboard").hidden = $("#change").hidden = false;
   await display();
   $("#records").hidden = false;
 }
@@ -152,12 +202,38 @@ function select(next, term = "", at = 0) {
 
 $("#login").onsubmit = event => {
   event.preventDefault();
+  if ($("#signin").hidden && $("#setup").hidden) return location.reload();
+  const setup = !$("#setup").hidden;
+  let saved = false;
   run(async () => {
-    key = $("#key").value.trim();
-    if (!keyPattern.test(key)) throw new Error("请检查管理密钥格式。");
+    if (setup) {
+      const original = $("#original").value.trim();
+      if (!keyPattern.test(original)) throw new Error("请检查原管理密钥格式。");
+      await savePassword("setup", original, $("#initial").value, $("#confirm").value);
+      saved = true;
+      $("#login").reset();
+    } else {
+      key = await derive($("#key").value);
+    }
     await refresh();
-  });
+  }).finally(() => { if (saved) loginMode(true); });
 };
+$("#change").onclick = () => {
+  $("#change-error").textContent = "";
+  $("#editor").showModal();
+};
+$("#cancel").onclick = () => $("#editor").close();
+$("#editor").onclose = () => $("#password-form").reset();
+$("#password-form").onsubmit = event => {
+  event.preventDefault();
+  $("#change-error").textContent = "";
+  run(async () => {
+    if (await derive($("#current").value) !== key) throw new Error("当前密码不正确。");
+    await savePassword("change", key, $("#next-password").value, $("#repeat").value);
+    $("#editor").close();
+  }, "密码已更新，其他页面需要重新登录。");
+};
+prepareLogin();
 $("#logout").onclick = () => location.reload();
 window.addEventListener("pagehide", logout);
 window.addEventListener("pageshow", event => { if (event.persisted) location.reload(); });
