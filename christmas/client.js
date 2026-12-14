@@ -30,8 +30,17 @@ export function remember(id, data) {
 
 export let visitorId = saved("visitor");
 if (!uuid.test(visitorId)) {
-  visitorId = crypto.randomUUID();
+  visitorId = randomUuid();
   keep("visitor", visitorId);
+}
+
+export function randomUuid() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
 }
 
 function secret() {
@@ -48,6 +57,8 @@ export function activityLink(mode, id, key) {
 
 export async function api(path, { body, key, csv } = {}) {
   let response;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12000);
   try {
     const headers = {};
     if (body) headers["Content-Type"] = "application/json";
@@ -57,10 +68,12 @@ export async function api(path, { body, key, csv } = {}) {
       headers,
       body: body ? JSON.stringify(body) : undefined,
       credentials: "omit",
-      signal: AbortSignal.timeout(12000)
+      signal: controller.signal
     });
   } catch {
     throw new Error("暂时连不上圣诞邮局，请检查网络后重试。");
+  } finally {
+    clearTimeout(timer);
   }
   if (response.status === 204) return;
   if (csv && response.ok) return response.blob();
@@ -88,7 +101,7 @@ export async function createTree(data) {
     try { pendingTree = JSON.parse(sessionStorage.getItem(storage + "pending-tree")); } catch {}
   }
   if (!pendingTree || pendingTree.name !== name || pendingTree.greeting !== greeting) {
-    pendingTree = { id: crypto.randomUUID(), ownerKey: secret(), name, greeting, visitorId };
+    pendingTree = { id: randomUuid(), ownerKey: secret(), name, greeting, visitorId };
   }
   try { sessionStorage.setItem(storage + "pending-tree", JSON.stringify(pendingTree)); } catch {}
   const { id, ownerKey } = pendingTree;

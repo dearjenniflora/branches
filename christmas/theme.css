@@ -1,0 +1,119 @@
+@font-face {
+  font-family: "Postal Song";
+  src: local("STSong"), local("华文宋体"), url("./assets/postal-serif.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+}
+
+:root {
+  --postal-night: #10182e;
+  --postal-deep: #091021;
+  --postal-blue: #253552;
+  --postal-surface: #17233b;
+  --postal-input: #101a30;
+  --postal-line: #8f9cb746;
+  --postal-white: #f8efdd;
+  --postal-muted: #c1c8d6;
+  --postal-gold: #edc784;
+  --postal-brass: #c2aa85;
+  --postal-serif: "Postal Song", "STSong", "Songti SC", "Noto Serif CJK SC", SimSun, serif;
+  --postal-snow:
+    radial-gradient(circle at 10% 22%, #f9f7eead 0 1px, transparent 2px),
+    radial-gradient(circle at 29% 17%, #f9f7ee85 0 1px, transparent 2px),
+    radial-gradient(circle at 17% 56%, #f9f7ee91 0 1px, transparent 2px),
+    radial-gradient(circle at 76% 26%, #f9f7eead 0 1px, transparent 2.5px),
+    radial-gradient(circle at 87% 42%, #f9f7ee70 0 1px, transparent 2px),
+    radial-gradient(circle at 64% 10%, #f9f7ee63 0 1px, transparent 2px),
+    radial-gradient(circle at 9% 83%, #f9f7ee89 0 1px, transparent 2px),
+    radial-gradient(circle at 91% 77%, #f9f7ee94 0 1px, transparent 2px);
+}
+
+body[data-christmas-branch] {
+  color-scheme: dark;
+  color: var(--postal-white);
+  background: var(--postal-snow), radial-gradient(ellipse at 38% 26%, var(--postal-blue), var(--postal-night) 54%, var(--postal-deep));
+  background-attachment: fixed;
+}
+body[data-christmas-branch]::before,
+body[data-christmas-branch]::after { display: none; }
+body[data-christmas-branch] .navbar {
+  color: var(--postal-white);
+  background: #10182eed;
+  border-color: var(--postal-line);
+  box-shadow: none;
+}
+body[data-christmas-branch] :is(.brand, .brand-cn, .brand-en, .detail-title, .detail-problem, .field-label, .text-action) {
+  color: var(--postal-white);
+}
+body[data-christmas-branch] .nav-link {
+  color: var(--postal-white);
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+body[data-christmas-branch] .nav-link:is(.active, :hover),
+body[data-christmas-branch] .back {
+  color: var(--postal-gold);
+  background: var(--postal-surface);
+  border-color: var(--postal-line);
+  box-shadow: none;
+}
+body[data-christmas-branch] .detail-wrap > div:first-child,
+body[data-christmas-branch] .use-panel {
+  background: var(--postal-surface);
+  border: 1px solid var(--postal-line);
+  box-shadow: none;
+}
+body[data-christmas-branch] .detail-wrap > .christmas-branch-hero:first-child {
+  background: var(--postal-snow), radial-gradient(ellipse at 55% 67%, var(--postal-blue), var(--postal-surface) 68%, var(--postal-night));
+}
+body[data-christmas-branch] .detail-title { font-family: var(--postal-serif); color: var(--postal-white); }
+body[data-christmas-branch] .detail-problem { color: var(--postal-muted); }
+body[data-christmas-branch] :is(.btn-primary, .btn-primary:hover) {
+  border-color: var(--postal-gold);
+  background: var(--postal-gold);
+  color: var(--postal-deep);
+  box-shadow: none;
+}
+body[data-christmas-branch] :is(.btn-secondary, .btn-secondary:hover) {
+  border-color: var(--postal-line);
+  background: var(--postal-input);
+  color: var(--postal-white);
+  box-shadow: none;
+}
+body[data-christmas-branch] :is(.field, .inset-field) {
+  background: var(--postal-input);
+  color: var(--postal-white);
+  border-color: var(--postal-line);
+  box-shadow: none;
+}
+body[data-christmas-branch] ::placeholder { color: var(--postal-muted); }
+body[data-christmas-branch] :is(.detail-section, .christmas-status) { color: var(--postal-gold); }
+.christmas-branch-painting {
+  display: block;
+  width: min(61%, 238px);
+  height: auto;
+  margin: 18px auto 0;
+}
+.branch-node[data-slug="christmas-post-office"] {
+  background: radial-gradient(ellipse at 55% 62%, var(--postal-blue), var(--postal-night) 73%);
+  color: var(--postal-white);
+  border-color: var(--postal-line);
+}
+.branch-node[data-slug="christmas-post-office"]::before {
+  inset: 0;
+  height: auto;
+  border: 0;
+  border-radius: inherit;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background-image: linear-gradient(0deg, #0a1021e8, transparent 57%), url("./assets/tree-classic.png"), var(--postal-snow);
+  background-size: auto, auto 92%, auto;
+  background-position: center, center 32%, center;
+  background-repeat: no-repeat;
+}
+.branch-node[data-slug="christmas-post-office"] :is(.branch-name, .branch-arrow) {
+  color: var(--postal-white);
+}

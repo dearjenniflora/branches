@@ -1,5 +1,6 @@
-import { activityLink, api, countVisit, createTree, keyPattern, ownTrees, remember,
-  savedTrees, uuid, visitorId } from "./client.js?v=2";
+import { activityLink, api, countVisit, createTree, keyPattern, ownTrees, randomUuid, remember,
+  savedTrees, uuid, visitorId } from "./client.js?v=3";
+import { treeStyles } from "./poster-config.js?v=1";
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const app = $("#app");
@@ -43,26 +44,26 @@ function onSubmit(selector, action) {
 
 function artwork(container, lights = []) {
   const art = $("#tree-art").content.firstElementChild.cloneNode(true);
+  $(".tree-painting", art).src = treeStyles.classic.image;
   const ornaments = $(".ornaments", art);
   const spots = [[47, 27], [57, 38], [38, 41], [46, 49], [61, 52], [30, 57], [52, 62],
     [71, 68], [40, 69], [22, 73], [61, 76], [48, 81], [76, 80], [34, 81], [54, 72]];
   spots.forEach(([left, top], index) => {
     const message = lights[index];
-    const light = document.createElement(message ? "button" : "i");
+    if (!message) return;
+    const light = document.createElement("button");
     light.className = "ornament";
     light.style.left = left + "%";
     light.style.top = top + "%";
-    if (message) {
-      light.type = "button";
-      light.setAttribute("aria-label", "阅读 " + message.author + " 的留言");
-      light.addEventListener("click", () => {
-        const card = $("#featured-message");
-        $(".message-content", card).textContent = message.body;
-        $(".message-author", card).textContent = "—— " + message.author;
-        card.hidden = false;
-        card.focus();
-      });
-    }
+    light.type = "button";
+    light.setAttribute("aria-label", "阅读 " + message.author + " 的留言");
+    light.addEventListener("click", () => {
+      const card = $("#featured-message");
+      $(".message-content", card).textContent = message.body;
+      $(".message-author", card).textContent = "—— " + message.author;
+      card.hidden = false;
+      card.focus();
+    });
     ornaments.append(light);
   });
   if (lights.length) art.removeAttribute("aria-hidden");
@@ -160,7 +161,7 @@ async function guest(id) {
     const shareOk = data.has("share");
     if (!body) throw new Error("请写下一句祝福。");
     if (!pending || pending.body !== body || pending.author !== author || pending.shareOk !== shareOk) {
-      pending = { requestId: crypto.randomUUID(), visitorId, author, body, shareOk };
+      pending = { requestId: randomUuid(), visitorId, author, body, shareOk };
     }
     await api("trees/" + id + "/messages", { body: pending });
     pending = undefined;
@@ -258,6 +259,8 @@ async function owner(id) {
         <label for="invite-link">把这条链接发给朋友</label>
         <div class="copy-row"><input id="invite-link" type="url" readonly><button type="button" class="button" id="invite-copy">复制</button></div>
         <p class="copy-status" role="status"></p>
+        <button type="button" class="plain poster-entry" id="open-poster" aria-expanded="false" aria-controls="poster-editor">制作分享海报 ↗</button>
+        <p id="poster-entry-status" role="status"></p>
       </section>
       <section class="surface link-panel">
         <h2>保存私人管理链接</h2>
@@ -266,6 +269,7 @@ async function owner(id) {
         <p class="copy-status" role="status"></p>
       </section>
     </div>
+    <section class="wrap surface poster-editor" id="poster-editor" hidden></section>
     <section class="wrap inbox">
       <h2>收到的留言</h2>
       <p class="muted" id="empty" hidden>还没有留言。把邀请链接发给朋友吧。</p>
@@ -288,7 +292,29 @@ async function owner(id) {
     </section>
   `, tree.name);
   setText("#tree-heading", tree.name);
-  copyLink("#invite-copy", "#invite-link", activityLink("t", id));
+  const invite = activityLink("t", id);
+  copyLink("#invite-copy", "#invite-link", invite);
+  $("#open-poster").addEventListener("click", async event => {
+    const button = event.currentTarget;
+    const section = $("#poster-editor");
+    button.disabled = true;
+    setText("#poster-entry-status", "");
+    try {
+      if (!section.firstElementChild) {
+        const { mountPoster } = await import("./poster.js?v=1");
+        if (!section.isConnected) return;
+        mountPoster(section, invite);
+      }
+      section.hidden = false;
+      button.setAttribute("aria-expanded", "true");
+      $("#poster-heading").focus();
+    } catch {
+      section.replaceChildren();
+      setText("#poster-entry-status", "海报暂时无法打开，请稍后重试。");
+    } finally {
+      button.disabled = false;
+    }
+  });
   copyLink("#owner-copy", "#owner-link", activityLink("owner", id, key));
   $("#empty").hidden = tree.messages.length > 0;
   paginate(tree, load, messages => appendMessages($("#letters"), messages));

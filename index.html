@@ -2864,6 +2864,7 @@
     @media (max-width: 620px) { .goal-entry .btn { width: 100%; } .goal-card-open { min-height: 170px; } .nav-links { gap: 2px; } }
     @media (prefers-reduced-motion: reduce) { .goal-card { transition: none; } .goal-card:hover { transform: none; } }
   </style>
+  <link rel="stylesheet" href="christmas/theme.css?v=1">
 </head>
 
 <body>
@@ -3805,13 +3806,15 @@
 
             <section class="detail-wrap">
 
-              <div>
+              <div${isChristmas ? ' class="christmas-branch-hero"' : ""}>
 
                 <h1 class="detail-title">
                   ${escapeHTML(branch.displayName)}
                 </h1>
 
                 ${branch.slug === "friends-anon-question-box" ? "" : `<p class="detail-problem">${escapeHTML(branch.problem)}</p>`}
+
+                ${isChristmas ? `<img class="christmas-branch-painting" src="christmas/assets/tree-classic.png" alt="" fetchpriority="high">` : ""}
 
                 ${branch.isDemo ? `<p class="detail-demo">概念演示：此枝尚未连接真实服务。</p>` : ""}
 
@@ -3914,7 +3917,7 @@
     }
 
     function loadChristmasClient() {
-      return import("./christmas/client.js?v=2");
+      return import("./christmas/client.js?v=3");
     }
 
     async function showChristmasTrees(section, countVisit) {
@@ -5283,6 +5286,7 @@
         ? MONET_ART_BY_BRANCH[state.currentSlug]
         : viewArt[state.view];
       document.body.dataset.view = state.view;
+      document.body.toggleAttribute("data-christmas-branch", state.view === "branch" && state.currentSlug === CHRISTMAS_BRANCH);
       document.body.style.setProperty(
         "--page-art",
         `url("assets/monet/${artwork || "monet-sunrise.png"}")`
