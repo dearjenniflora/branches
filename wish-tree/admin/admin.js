@@ -2,6 +2,16 @@
 const $ = selector => document.querySelector(selector);
 const setText = (selector, text) => { $(selector).textContent = text; };
 let adminKey = "";
+// Unique salt for this single administrator. Keep in sync with admin_password.py.
+async function derive(password) {
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bytes = await crypto.subtle.deriveBits({
+    name: "PBKDF2", hash: "SHA-256", iterations: 600000,
+    salt: encoder.encode("wish-tree:6b4ca29b315d9ace40e0974c0e5f3505")
+  }, key, 256);
+  return Array.from(new Uint8Array(bytes), n => n.toString(16).padStart(2, "0")).join("");
+}
 const base = ["localhost","127.0.0.1"].includes(location.hostname)
   ? "http://127.0.0.1:8787/wish-api/"
   : "https://branches-api.dearjenniflora.com/wish-api/";
@@ -37,7 +47,7 @@ async function refreshWish(initial = false) {
   setText("#batches", stats.batches.map(b => b.batch + "　未兑换 " + b.unused + " / " + b.issued).join("\n"));
 }
 onSubmit("#login", async data => {
-  adminKey = data.get("key").trim();
+  adminKey = await derive(data.get("key"));
   $("#key").value = "";
   await refreshWish(true);
   $("#login").hidden = true;
@@ -72,3 +82,14 @@ window.addEventListener("pageshow", event => { if (event.persisted) location.rel
     setText("#manage-code .form-status", "已处理。");
     await refreshWish();
   });
+
+onSubmit("#password-form", async data => {
+  if (data.get("next") !== data.get("repeat")) throw new Error("两次输入的新密码不一致。");
+  if (!data.get("next").trim()) throw new Error("密码不能全为空格。");
+  if (await derive(data.get("current")) !== adminKey) throw new Error("当前密码不正确。");
+  const nextKey = await derive(data.get("next"));
+  await wishApi({ action: "password", nextKey });
+  adminKey = nextKey;
+  $("#password-form").reset();
+  setText("#password-form .form-status", "密码已更新，其他页面请重新登录。");
+});

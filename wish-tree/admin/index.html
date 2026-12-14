@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>兑换管理 · 心愿圣诞树</title>
 <style>
@@ -24,12 +25,15 @@ button{background:#ffe4af;color:#362609;font-weight:600}
 button:disabled{opacity:.5}
 #logout{background:transparent;color:#ffe4af;font-size:14px}
 .form-status{color:#ffe4af;font-size:14px}.form-status:empty{display:none}
+#change{margin:18px 0}
+#change summary{padding:10px 0;font-size:16px}
+#change label:not(:first-child){margin-top:14px}
 </style></head>
 <body><main>
 <header><h1>心愿圣诞树 · 兑换管理</h1><button id="logout" hidden>退出</button></header>
 <form id="login" autocomplete="off">
-<label for="key">管理密钥</label>
-<input id="key" name="key" type="password" required autocomplete="off">
+<label for="key">管理密码</label>
+<input id="key" name="key" type="password" required autocomplete="current-password">
 <button>进入后台</button>
 <p class="form-status" role="status"></p>
 </form>
@@ -66,4 +70,18 @@ button:disabled{opacity:.5}
             <button class="button" type="submit">确认处理</button>
             <p class="form-status" role="status"></p>
           </form>
-</div><a href="../">查看兑换页 ↗</a></main><script src="admin.js?v=1"></script></body></html>
+<details id="change">
+  <summary>修改管理密码</summary>
+  <form id="password-form">
+    <label for="current">当前密码</label>
+    <input id="current" type="password" name="current" autocomplete="current-password" required>
+    <label for="next">新密码</label>
+    <input id="next" name="next" type="password" required minlength="12" maxlength="128" autocomplete="new-password" aria-describedby="password-help">
+    <p id="password-help" class="muted">请使用 12 至 128 个字符。保存后，其他页面需用新密码重新登录。</p>
+    <label for="repeat">再次输入新密码</label>
+    <input id="repeat" type="password" name="repeat" required autocomplete="new-password">
+    <button>保存新密码</button>
+    <p class="form-status" role="status"></p>
+  </form>
+</details>
+</div><a href="../">查看兑换页 ↗</a></main><script src="admin.js?v=2"></script></body></html>
