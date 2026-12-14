@@ -29,6 +29,10 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, updateCount, 
   const folio = root.querySelector(".folio");
   const note = root.querySelector(".book-note");
   const close = document.querySelector("#close-book");
+  const compact = matchMedia("(max-width: 700px), (pointer: coarse) and (max-height: 540px)");
+  let pageCount = compact.matches ? 1 : 2;
+  let bookmark = 0;
+  binding.classList.toggle("single", pageCount === 1);
   let index = -1, busy = false, run = 0;
   let cards = tree.messages.slice(), cursor = tree.nextBefore;
   let fetched = receivedAt;
@@ -86,23 +90,96 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, updateCount, 
     return page;
   }
 
+  function faces(at) {
+    if (at < 0) return [cover()];
+    if (pageCount === 1) return [paper(at, "single-page")];
+    return [paper(at, "left"), paper(at + 1, "right")];
+  }
+
   function controls() {
     const shut = index < 0;
-    const end = index + 2 >= cards.length && !cursor;
+    const end = index + pageCount >= cards.length && !cursor;
     prev.hidden = close.hidden = shut;
     prev.textContent = index === 0 ? "‹ 封面" : "‹ 上一页";
     next.textContent = shut ? "轻触翻开  ›" : end ? "合上书" : "下一页 ›";
     folio.hidden = shut;
-    const range = index + 2 <= cards.length ? (index + 1) + "–" + (index + 2) : index + 1;
+    const range = pageCount === 2 && index + 2 <= cards.length ? (index + 1) + "–" + (index + 2) : index + 1;
     folio.textContent = cards.length ? range + " / " + cards.length + (cursor ? "+" : "") : "等待来信";
     for (const button of [prev, next, close]) button.disabled = busy;
     root.setAttribute("aria-busy", String(busy));
+  }
+
+  // Remember which side the reader interacted with when a spread folds down.
+  function rememberPage(event) {
+    const page = event.target.closest(".book-paper:not(.endpaper)");
+    if (!busy && page && index >= 0) bookmark = index + Number(page.classList.contains("right"));
+  }
+  leaves.addEventListener("pointerdown", rememberPage);
+  leaves.addEventListener("focusin", rememberPage);
+  function syncLayout() {
+    const count = compact.matches ? 1 : 2;
+    if (busy || count === pageCount) return;
+    pageCount = count;
+    binding.classList.toggle("single", count === 1);
+    if (index < 0) return;
+    const current = leaves.children[bookmark - index];
+    index = Math.floor(bookmark / count) * count;
+    // Keep the current node so photo controls and long messages stay in place.
+    if (count === 1) {
+      current.classList.remove("left", "right");
+      current.classList.add("single-page");
+      for (const page of Array.from(leaves.children)) if (page !== current) page.remove();
+    } else {
+      current.classList.remove("single-page");
+      if (bookmark === index) {
+        current.classList.add("left");
+        leaves.append(paper(index + 1, "right"));
+      } else {
+        current.classList.add("right");
+        leaves.prepend(paper(index, "left"));
+      }
+    }
+    controls();
+  }
+  if (compact.addEventListener) compact.addEventListener("change", syncLayout);
+  else compact.addListener(syncLayout);
+
+  async function flipSingle(front, base, reverse) {
+    const opening = front.classList.contains("book-cover");
+    const options = {
+      duration: opening ? 720 : 530, easing: "cubic-bezier(.34,.06,.26,1)",
+      direction: reverse ? "reverse" : "normal", fill: "both"
+    };
+    const offset = front.offsetLeft - base.offsetLeft;
+    front.classList.add("flipping");
+    const motions = [
+      front.animate([
+        { transform: "none", filter: "brightness(1)" },
+        { transform: "translateX(" + (-offset / 2) + "px) rotateY(-38deg) skewY(-2deg)", filter: "brightness(1.06)", offset: .42 },
+        { transform: "translateX(" + (-offset) + "px) rotateY(-98deg)", filter: "brightness(.63)" }
+      ], options),
+      base.animate([
+        { transform: "translateX(" + offset + "px) scaleX(" + front.offsetWidth / base.offsetWidth + ")", filter: "brightness(.72)" },
+        { transform: "none", filter: "brightness(1)" }
+      ], options)
+    ];
+    try { await finishMotions(motions); }
+    finally { front.classList.remove("flipping"); }
+  }
+
+  async function finishMotions(motions) {
+    try {
+      await Promise.all(motions.map(m => m.finished || new Promise(done => { m.onfinish = m.oncancel = done; })));
+    } finally {
+      motions.forEach(m => m.cancel());
+    }
   }
 
   // Turn the front and back of one leaf about the same spine. The two
   // stationary pages stay readable underneath it. Reverse the motion on return.
   async function flip(earlier, later, reverse) {
     if (!leaves.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (pageCount === 1) return flipSingle(earlier[0], later[0], reverse);
     const opening = earlier.length === 1;
     const front = opening ? earlier[0] : earlier[1];
     const [back, base] = later;
@@ -142,9 +219,8 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, updateCount, 
       play(base, [{filter:"brightness(.7)"}, {filter:"brightness(.95)"}, {filter:"brightness(1)"}]);
     }
     try {
-      await Promise.all(motions.map(m => m.finished || new Promise(done => { m.onfinish = m.oncancel = done; })));
+      await finishMotions(motions);
     } finally {
-      motions.forEach(m => m.cancel());
       front.classList.remove("flipping");
       back.classList.remove("flipping");
     }
@@ -158,7 +234,7 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, updateCount, 
     controls();
     try {
       // A server batch can end between the two pages of a spread.
-      while (to >= 0 && to + 1 >= cards.length && cursor) {
+      while (to >= 0 && to + pageCount > cards.length && cursor) {
         note.textContent = "正在取下一封祝福…";
         const page = await load(cursor);
         if (run !== token) return;
@@ -169,7 +245,7 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, updateCount, 
       }
       if (to >= cards.length && index >= 0) to = -1;
       const old = Array.from(leaves.children);
-      const fresh = to < 0 ? [cover()] : [paper(to, "left"), paper(to + 1, "right")];
+      const fresh = faces(to);
       const reverse = to < index;
       const opening = index === -1;
       old.forEach(face => face.setAttribute("aria-hidden", "true"));
@@ -185,12 +261,13 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, updateCount, 
       if (run !== token) return;
       old.forEach(face => face.remove());
       index = to;
+      bookmark = Math.max(0, to);
       binding.classList.remove("turning");
       if (!root.closest("[hidden]")) fresh[0].focus({ preventScroll: true });
     } catch {
       if (run === token) note.textContent = "暂时取不到祝福，请再试一次。";
     } finally {
-      if (run === token) { busy = false; controls(); }
+      if (run === token) { busy = false; syncLayout(); controls(); }
     }
   }
 
@@ -198,7 +275,7 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, updateCount, 
     if (index < 0) {
       if (direction > 0) turn(0);
     } else {
-      turn(Math.max(-1, index + direction * 2));
+      turn(Math.max(-1, index + direction * pageCount));
     }
   }
   prev.onclick = () => step(-1);
@@ -225,6 +302,7 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, updateCount, 
     const token = ++run;
     busy = false;
     index = -1;
+    syncLayout();
     binding.classList.remove("turning", "spread");
     sparks.classList.remove("lit");
     leaves.replaceChildren(cover());

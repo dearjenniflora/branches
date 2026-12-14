@@ -562,7 +562,7 @@ async function owner(id) {
   let showCover, importing, bookAttempts = 0;
   function prepareBook() {
     if (!importing) {
-      const path = "./book.js?v=2" + (bookAttempts++ ? "&retry=" + Date.now() : "");
+      const path = "./book.js?v=3" + (bookAttempts++ ? "&retry=" + Date.now() : "");
       importing = import(path).then(({ mountBook }) => {
         showCover = mountBook(root, tree, load, attachPhoto, () => {
           history.pushState({ treeView: "poster-editor" }, "");

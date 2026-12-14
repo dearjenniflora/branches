@@ -444,6 +444,11 @@ body { padding-bottom: calc(52px + env(safe-area-inset-bottom, 0px)); }
   width: min(100%, calc(var(--height) * 1.52));
   --closed: min(93%, calc(var(--height) * .746));
 }
+.binding.single {
+  --height: clamp(244px, min(116vw, 100vh - 326px), 530px);
+  --height: clamp(244px, min(116vw, 100dvh - 326px - env(safe-area-inset-bottom, 0px)), 530px);
+  width: min(97%, 415px, calc(var(--height) * 1.12));
+}
 .binding::before {
   content: "";
   position: absolute;
@@ -579,6 +584,18 @@ body { padding-bottom: calc(52px + env(safe-area-inset-bottom, 0px)); }
   padding-inline: 4.2% 5.7%;
   border-radius: 6% 3% 2% 5% / 2% 1.6% 1.5% 3%;
 }
+.book-paper.single-page {
+  width: 100%;
+  padding: clamp(17px, 7%, 32px) 9% clamp(17px, 7%, 32px) 11%;
+  border-radius: 5px 12px 12px 5px;
+}
+.single-page .book-writing p {
+  font-size: 1rem;
+  font-size: clamp(16px, 6.8cqw, 19px);
+  line-height: 1.85;
+}
+.single-page time { font-size: .78rem; }
+.book-paper.single-page footer { font-size: .94rem; }
 .book-paper::before {
   content: "";
   position: absolute;
@@ -656,7 +673,7 @@ body { padding-bottom: calc(52px + env(safe-area-inset-bottom, 0px)); }
 @media (max-width: 360px) {
   #tree-inbox .gesture-offer { gap: 8px; }
   #tree-inbox .gesture-offer div { padding-left: 8px; }
-  .book-paper footer i { display: none; }
+  .book-paper:not(.single-page) footer i { display: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .book-cover::after { content: ""; position: absolute; inset: 0; background: linear-gradient(112deg,transparent 36%,#fff7ce21 49%,transparent 62%); pointer-events: none; animation: glint 7s ease-in-out infinite; }
