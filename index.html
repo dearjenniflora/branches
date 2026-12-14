@@ -1600,6 +1600,10 @@
       text-underline-offset: 4px;
     }
 
+    .christmas-status:empty {
+      display: none;
+    }
+
     .home-action {
       width: 100%;
     }
@@ -2894,7 +2898,20 @@
     const AI_PROXY =
       "https://branches-api.dearjenniflora.com";
 
+    const CHRISTMAS_BRANCH = "christmas-post-office";
+    const CHRISTMAS_LIVE_URL = "https://branches.dearjenniflora.com/?branch=christmas#branch/" + CHRISTMAS_BRANCH;
+
     const branches = [
+      {
+        slug: CHRISTMAS_BRANCH,
+        displayName: "圣诞邮局",
+        type: "Link Branch",
+        typeZh: "链接枝",
+        name: "圣诞邮局",
+        problem: "种下你的圣诞树，邀请好友留言，用私人管理链接免费读完每一条祝福。",
+        keywords: ["圣诞邮局", "圣诞树", "圣诞留言", "圣诞祝福", "Christmas tree"],
+        color: "rgba(138,166,139,.44)"
+      },
       {
         slug: "teach-me-like-this",
         displayName: "把难读的内容讲明白",
@@ -3036,6 +3053,7 @@
     ];
 
     const MONET_ART_BY_BRANCH = {
+      [CHRISTMAS_BRANCH]: "monet-japanese-bridge.jpg",
       "teach-me-like-this": "monet-water-lilies.jpg",
       "training-branch": "monet-cliff-walk.jpg",
       "less-ai-more-me": "monet-giverny-spring.jpg",
@@ -3282,7 +3300,7 @@
                 <h1 class="hero-title">从一个小麻烦<br>开始。</h1>
                 <p class="hero-description">说出现在卡住你的事，找到一枝能帮上忙的东西。</p>
                 <button class="home-discover" type="button" onclick="go('branches')">直接看看已有的枝 <span aria-hidden="true">↗</span></button>
-                <a class="home-christmas" href="./christmas/">圣诞邮局 <span aria-hidden="true">↗</span></a>
+                <a class="home-christmas" href="#branch/${CHRISTMAS_BRANCH}">圣诞邮局 <span aria-hidden="true">↗</span></a>
               </div>
 
               <div class="home-action">
@@ -3362,6 +3380,10 @@
       state.lastNeed = need;
       state.matchUnavailable = false;
       rememberNeed(need);
+      if (/圣诞(?:邮局|树|留言|祝福)|christmas\s+tree/i.test(need)) {
+        go("branch", CHRISTMAS_BRANCH);
+        return;
+      }
       const requestId = ++matchSequence;
 
       state.view = "matching";
@@ -3487,6 +3509,20 @@
 
     function branchForm(branch) {
       switch (branch.slug) {
+
+        case CHRISTMAS_BRANCH:
+          return `
+            <div class="field-group">
+              <label class="field-label" for="christmasTreeName">树的名字</label>
+              <input id="christmasTreeName" name="name" class="field inset-field" maxlength="30"
+                required placeholder="例如：小枝的圣诞树" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="christmasGreeting">给朋友的邀请语（选填）</label>
+              <textarea id="christmasGreeting" name="greeting" class="field inset-field" maxlength="140"
+                placeholder="今年想收到你的一句祝福。"></textarea>
+            </div>
+          `;
 
         case "studio-transcriber":
           return `
@@ -3751,6 +3787,8 @@
 
       const saved = read(STORAGE.saved);
       const isSaved = saved.includes(branch.slug);
+      const isChristmas = branch.slug === CHRISTMAS_BRANCH;
+      const isChristmasFile = isChristmas && location.protocol === "file:";
 
       return `
         ${navbar()}
@@ -3793,25 +3831,31 @@
                 >
                 </section>
 
+                ${isChristmas && !isChristmasFile ? `
+                  <section class="detail-section" id="christmasSaved" hidden>
+                    <h3>我的圣诞树</h3><ul></ul>
+                  </section>
+                ` : ""}
+
               </div>
 
               <aside class="use-panel">
 
                 <form
                   id="branchForm"
-                  onsubmit="${branch.slug === "friends-anon-question-box" ? "createQuestionBox(event)" : branch.slug === "audio-to-everywhere" || branch.slug === "studio-copywriter" ? "runStudio(event)" : branch.slug === "studio-transcriber" ? "event.preventDefault();confirmStudioTranscript()" : branch.slug === "studio-video" ? "event.preventDefault();makeStudioVideo()" : branch.slug === "studio-notifier" ? "sendStudioNotice(event)" : `runBranch(event,'${branch.slug}')`}"
+                  onsubmit="${isChristmas ? "createChristmasTree(event)" : branch.slug === "friends-anon-question-box" ? "createQuestionBox(event)" : branch.slug === "audio-to-everywhere" || branch.slug === "studio-copywriter" ? "runStudio(event)" : branch.slug === "studio-transcriber" ? "event.preventDefault();confirmStudioTranscript()" : branch.slug === "studio-video" ? "event.preventDefault();makeStudioVideo()" : branch.slug === "studio-notifier" ? "sendStudioNotice(event)" : `runBranch(event,'${branch.slug}')`}"
                 >
 
-                  ${branchForm(branch)}
+                  ${isChristmasFile ? `<p>当前是本地预览。打开线上圣诞邮局就能种树并生成分享链接。</p>` : branchForm(branch)}
 
                   <div class="use-actions">
 
-                    <button
+                    ${isChristmasFile ? `<a class="btn btn-primary tactile" href="${CHRISTMAS_LIVE_URL}">打开线上圣诞邮局 <span aria-hidden="true">↗</span></a>` : `<button
                       type="submit"
                       class="btn btn-primary tactile"
                     >
-                      ${branch.slug === "friends-anon-question-box" ? "创建提问箱" : branch.slug === "audio-to-everywhere" ? "3 · 生成三种文案" : branch.slug === "studio-transcriber" ? "确认转写稿" : branch.slug === "studio-copywriter" ? "生成三种文案" : branch.slug === "studio-video" ? "生成配音与视频" : branch.slug === "studio-notifier" ? "发送站内通知" : "生成结果"} <span aria-hidden="true">→</span>
-                    </button>
+                      ${isChristmas ? "种树并生成分享链接" : branch.slug === "friends-anon-question-box" ? "创建提问箱" : branch.slug === "audio-to-everywhere" ? "3 · 生成三种文案" : branch.slug === "studio-transcriber" ? "确认转写稿" : branch.slug === "studio-copywriter" ? "生成三种文案" : branch.slug === "studio-video" ? "生成配音与视频" : branch.slug === "studio-notifier" ? "发送站内通知" : "生成结果"} <span aria-hidden="true">→</span>
+                    </button>`}
 
                     <button
                       type="button"
@@ -3824,9 +3868,10 @@
 
                   </div>
 
+                  ${isChristmas && !isChristmasFile ? `<p id="christmasStatus" class="christmas-status" role="status"></p>` : ""}
                 </form>
 
-                ${branch.slug === "friends-anon-question-box" ? "" : `<div class="adaptation">
+                ${isChristmas || branch.slug === "friends-anon-question-box" ? "" : `<div class="adaptation">
 
                   <button
                     class="text-action"
@@ -3866,6 +3911,53 @@
           </div>
         </main>
       `;
+    }
+
+    function loadChristmasClient() {
+      return import("./christmas/client.js?v=2");
+    }
+
+    async function showChristmasTrees(section, countVisit) {
+      try {
+        const client = await loadChristmasClient();
+        if (!section.isConnected) return;
+        if (countVisit) client.countVisit();
+        const list = section.querySelector("ul");
+        list.replaceChildren();
+        for (const [id, tree] of client.savedTrees()) {
+          const item = document.createElement("li");
+          const link = document.createElement("a");
+          link.href = client.activityLink("owner", id);
+          link.textContent = tree.name || "打开我的圣诞树";
+          item.append(link);
+          list.append(item);
+        }
+        section.hidden = list.childElementCount === 0;
+      } catch {
+        // The form exposes load errors when the visitor tries to create a tree.
+      }
+    }
+
+    async function createChristmasTree(event) {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const button = form.querySelector("button[type=submit]");
+      if (!button || button.disabled) return;
+      const data = new FormData(form);
+      const status = form.querySelector("#christmasStatus");
+      button.disabled = true;
+      status.textContent = "";
+      try {
+        const client = await loadChristmasClient();
+        const ownerLink = await client.createTree(data);
+        if (form.isConnected) location.assign(ownerLink);
+      } catch (error) {
+        status.textContent = error instanceof TypeError
+          ? "暂时无法打开圣诞邮局，请稍后重试。"
+          : error.message;
+      } finally {
+        button.disabled = false;
+      }
     }
 
     function branchDescription(slug) {
@@ -5175,6 +5267,7 @@
     ========================================================= */
 
     function render() {
+      const christmasAlreadyOpen = app.querySelector("#christmasSaved") !== null;
       const viewArt = {
         home: "monet-sunrise.png",
         matching: "monet-sunrise.png",
@@ -5242,10 +5335,17 @@
       }
 
       installTactileListeners();
+      const christmasSaved = app.querySelector("#christmasSaved");
+      if (christmasSaved) showChristmasTrees(christmasSaved, !christmasAlreadyOpen);
     }
 
     routeFromHash();
     render();
+
+    window.addEventListener("pageshow", event => {
+      const christmasSaved = event.persisted && app.querySelector("#christmasSaved");
+      if (christmasSaved) showChristmasTrees(christmasSaved, false);
+    });
 
     /* Make handlers visible to inline HTML events */
     window.go = go;

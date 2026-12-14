@@ -11,12 +11,17 @@
   <meta property="og:description" content="种下一棵圣诞树，把今年的祝福挂在枝上。">
   <title>圣诞邮局 · 枝间</title>
   <link rel="stylesheet" href="./christmas.css">
-  <script src="./christmas.js" type="module"></script>
+  <script>
+    if (location.protocol === "file:") {
+      location.replace("https://branches.dearjenniflora.com/?branch=christmas#branch/christmas-post-office");
+    }
+  </script>
+  <script src="./christmas.js?v=2" type="module"></script>
 </head>
 <body>
   <header class="bar">
     <a class="brand" href="/" aria-label="回到枝间首页">枝间 <span>BRANCHES</span></a>
-    <a class="postmark" href="./">圣诞邮局 <span aria-hidden="true">✦</span></a>
+    <a class="postmark" href="../?branch=christmas#branch/christmas-post-office">圣诞邮局 <span aria-hidden="true">✦</span></a>
   </header>
   <main id="app" aria-live="polite"><p class="loading">正在打开圣诞邮局……</p></main>
   <noscript><p class="loading">请开启 JavaScript 后重新打开活动页面。</p></noscript>

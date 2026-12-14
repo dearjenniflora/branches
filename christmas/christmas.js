@@ -1,88 +1,18 @@
+import { activityLink, api, countVisit, createTree, keyPattern, ownTrees, remember,
+  savedTrees, uuid, visitorId } from "./client.js?v=2";
+
 const $ = (selector, root = document) => root.querySelector(selector);
 const app = $("#app");
-const local = ["localhost", "127.0.0.1"].includes(location.hostname);
-const apiBase = local
-  ? "http://127.0.0.1:8787/christmas-api/"
-  : "https://branches-api.dearjenniflora.com/christmas-api/";
-const uuid = /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/;
-const keyPattern = /^[\da-f]{64}$/;
 const dateLabel = new Intl.DateTimeFormat("zh-CN", {
   timeZone: "Asia/Shanghai", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit"
 });
 const params = new URLSearchParams(location.search);
-const storage = "branches.christmas.";
 const sample = [
   { author: "未晚", body: "希望你今年积攒的勇气，明年都能用在喜欢的事上。" },
   { author: "Jamie", body: "谢谢你听我说了这么多心事。下次见面，还是去那家咖啡店吧。" },
   { author: "匿名的朋友", body: "冷的时候记得戴围巾。圣诞快乐，天天快乐。" },
   { author: "小竹", body: "好久不见，等第一场雪的时候一起吃火锅。" }
 ];
-
-function saved(key) {
-  try { return localStorage.getItem(storage + key); } catch { return null; }
-}
-
-function keep(key, value) {
-  try {
-    localStorage.setItem(storage + key, value);
-    return true;
-  } catch { return false; }
-}
-
-function ownTrees() {
-  try { return JSON.parse(saved("trees")) || {}; } catch { return {}; }
-}
-
-function remember(id, data) {
-  const trees = ownTrees();
-  trees[id] = { ...trees[id], ...data };
-  return keep("trees", JSON.stringify(trees));
-}
-
-let visitorId = saved("visitor");
-if (!uuid.test(visitorId)) {
-  visitorId = crypto.randomUUID();
-  keep("visitor", visitorId);
-}
-
-function secret() {
-  return Array.from(crypto.getRandomValues(new Uint8Array(32)), byte =>
-    byte.toString(16).padStart(2, "0")).join("");
-}
-
-function activityLink(mode, id, key) {
-  const url = new URL("./", location.href);
-  url.searchParams.set(mode, id);
-  if (key) url.hash = key;
-  return url;
-}
-
-async function api(path, { body, key, csv } = {}) {
-  let response;
-  try {
-    const headers = {};
-    if (body) headers["Content-Type"] = "application/json";
-    if (key) headers.Authorization = "Bearer " + key;
-    response = await fetch(apiBase + path, {
-      method: body ? "POST" : "GET",
-      headers,
-      body: body ? JSON.stringify(body) : undefined,
-      credentials: "omit",
-      signal: AbortSignal.timeout(12000)
-    });
-  } catch {
-    throw new Error("暂时连不上圣诞邮局，请检查网络后重试。");
-  }
-  if (response.status === 204) return;
-  if (csv && response.ok) return response.blob();
-  const result = await response.json().catch(() => null);
-  if (!response.ok || !result) throw new Error(result?.error || "邮局暂时忙，请稍后再试。");
-  return result;
-}
-
-function countVisit() {
-  api("visits", { body: {} }).catch(() => {});
-}
 
 function render(html, title = "圣诞邮局") {
   document.title = title + " · 枝间";
@@ -171,10 +101,10 @@ function home() {
   `);
   artwork($(".art-slot"));
   countVisit();
-  const trees = Object.entries(ownTrees()).filter(([id, data]) => uuid.test(id) && keyPattern.test(data?.key));
+  const trees = savedTrees();
   if (trees.length) {
     $("#saved").hidden = false;
-    for (const [id, data] of trees.reverse()) {
+    for (const [id, data] of trees) {
       const item = document.createElement("li");
       const link = document.createElement("a");
       link.href = activityLink("owner", id);
@@ -184,21 +114,8 @@ function home() {
     }
   }
 
-  let pending;
-  try { pending = JSON.parse(sessionStorage.getItem(storage + "pending-tree")); } catch {}
   onSubmit("#plant-form", async data => {
-    const name = data.get("name").trim();
-    const greeting = data.get("greeting").trim();
-    if (!name) throw new Error("请给你的树写一个名字。");
-    if (!pending || pending.name !== name || pending.greeting !== greeting) {
-      pending = { id: crypto.randomUUID(), ownerKey: secret(), name, greeting, visitorId };
-    }
-    try { sessionStorage.setItem(storage + "pending-tree", JSON.stringify(pending)); } catch {}
-    const { id, ownerKey } = pending;
-    await api("trees", { body: pending });
-    remember(id, { name, key: ownerKey });
-    try { sessionStorage.removeItem(storage + "pending-tree"); } catch {}
-    location.assign(activityLink("owner", id, ownerKey));
+    location.assign(await createTree(data));
   });
 }
 
@@ -227,7 +144,7 @@ async function guest(id) {
       </form>
       <div id="sent" hidden>
         <h3 tabindex="-1">祝福已经挂上树了。</h3>
-        <a href="./#plant">我也想种一棵树 ↗</a>
+        <a href="../?branch=christmas#branch/christmas-post-office">我也想种一棵树 ↗</a>
         <button type="button" class="plain" id="again">再写一张</button>
       </div>
     </section>

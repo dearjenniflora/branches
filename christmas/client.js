@@ -1,0 +1,100 @@
+const local = ["localhost", "127.0.0.1"].includes(location.hostname);
+const apiBase = local
+  ? "http://127.0.0.1:8787/christmas-api/"
+  : "https://branches-api.dearjenniflora.com/christmas-api/";
+export const uuid = /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/;
+export const keyPattern = /^[\da-f]{64}$/;
+const storage = "branches.christmas.";
+let pendingTree;
+
+function saved(key) {
+  try { return localStorage.getItem(storage + key); } catch { return null; }
+}
+
+function keep(key, value) {
+  try {
+    localStorage.setItem(storage + key, value);
+    return true;
+  } catch { return false; }
+}
+
+export function ownTrees() {
+  try { return JSON.parse(saved("trees")) || {}; } catch { return {}; }
+}
+
+export function remember(id, data) {
+  const trees = ownTrees();
+  trees[id] = { ...trees[id], ...data };
+  return keep("trees", JSON.stringify(trees));
+}
+
+export let visitorId = saved("visitor");
+if (!uuid.test(visitorId)) {
+  visitorId = crypto.randomUUID();
+  keep("visitor", visitorId);
+}
+
+function secret() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(32)), byte =>
+    byte.toString(16).padStart(2, "0")).join("");
+}
+
+export function activityLink(mode, id, key) {
+  const url = new URL("./", import.meta.url);
+  url.searchParams.set(mode, id);
+  if (key) url.hash = key;
+  return url;
+}
+
+export async function api(path, { body, key, csv } = {}) {
+  let response;
+  try {
+    const headers = {};
+    if (body) headers["Content-Type"] = "application/json";
+    if (key) headers.Authorization = "Bearer " + key;
+    response = await fetch(apiBase + path, {
+      method: body ? "POST" : "GET",
+      headers,
+      body: body ? JSON.stringify(body) : undefined,
+      credentials: "omit",
+      signal: AbortSignal.timeout(12000)
+    });
+  } catch {
+    throw new Error("暂时连不上圣诞邮局，请检查网络后重试。");
+  }
+  if (response.status === 204) return;
+  if (csv && response.ok) return response.blob();
+  const result = await response.json().catch(() => null);
+  if (!response.ok || !result) throw new Error(result?.error || "邮局暂时忙，请稍后再试。");
+  return result;
+}
+
+export function countVisit() {
+  api("visits", { body: {} }).catch(() => {});
+}
+
+export function savedTrees() {
+  return Object.entries(ownTrees())
+    .filter(([id, tree]) => uuid.test(id) && keyPattern.test(tree?.key))
+    .reverse();
+}
+
+export async function createTree(data) {
+  const name = data.get("name").trim();
+  const greeting = data.get("greeting").trim();
+  if (!name) throw new Error("请给你的树写一个名字。");
+
+  if (!pendingTree) {
+    try { pendingTree = JSON.parse(sessionStorage.getItem(storage + "pending-tree")); } catch {}
+  }
+  if (!pendingTree || pendingTree.name !== name || pendingTree.greeting !== greeting) {
+    pendingTree = { id: crypto.randomUUID(), ownerKey: secret(), name, greeting, visitorId };
+  }
+  try { sessionStorage.setItem(storage + "pending-tree", JSON.stringify(pendingTree)); } catch {}
+  const { id, ownerKey } = pendingTree;
+  await api("trees", { body: pendingTree });
+  remember(id, { name, key: ownerKey });
+  pendingTree = undefined;
+  try { sessionStorage.removeItem(storage + "pending-tree"); } catch {}
+  return activityLink("owner", id, ownerKey);
+}
