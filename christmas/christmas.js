@@ -409,7 +409,7 @@ async function owner(id) {
   }
   const gestureOffer = `<a class="gesture-offer" href="../?branch=wish-tree#branch/wish-tree" target="_top" rel="noreferrer"${tree.paid ? " hidden" : ""}>
           <strong>${gesturePrice}</strong>
-          <div>心愿圣诞树 · 手势互动 ↗<small>查看演示与兑换 · 阅读邮局祝福免费</small></div>
+          <div>心愿圣诞树 · 手势互动 ↗<small><span data-opening>查看演示</span> · 阅读邮局祝福免费</small></div>
         </a>`;
   render(`
     <section class="wrap owner-home" id="tree-home" data-view>
@@ -482,6 +482,18 @@ async function owner(id) {
       </section>
     </section>
   `, treeTitle(tree));
+  if (!tree.paid) {
+    const labels = app.querySelectorAll("[data-opening]");
+    import("../wish-tree/opening.js?v=1").then(async ({ openingText }) => {
+      labels.forEach(label => { label.textContent = openingText(); });
+      const response = await fetch("https://branches-api.dearjenniflora.com/wish-api/store", {
+        cache: "no-store", credentials: "omit"
+      });
+      if (response.ok && (await response.json()).url) {
+        labels.forEach(label => { label.textContent = "查看演示与兑换"; });
+      }
+    }).catch(() => {});
+  }
   setText("#tree-heading", treeTitle(tree));
   showAvatar($("#tree-avatar"), tree.avatar, tree.name);
   const others = $("#other-trees");

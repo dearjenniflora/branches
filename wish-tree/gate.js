@@ -1,3 +1,4 @@
+import { openingText } from "./opening.js?v=1";
 const el = id => document.getElementById(id);
 const base = ["localhost","127.0.0.1"].includes(location.hostname)
   ? "http://127.0.0.1:8787/wish-api/"
@@ -46,10 +47,14 @@ async function enter(access) {
   const content = await request("experience", { headers: { Authorization: "Bearer " + access } });
   if (!content) return false;
   if (!content.html?.startsWith("<!doctype html>")) throw new Error("加载失败，请刷新页面。");
+  showTree(content.html);
+  return true;
+}
+function showTree(html) {
   // Replace the gate only with the authenticated Worker response. No credentials in URLs or exported cards.
   demo.pause();
   document.open();
-  document.write(content.html);
+  document.write(html);
   document.close();
   return true;
 }
@@ -94,9 +99,45 @@ async function init() {
     if (url && priceFen === 199) {
       el("buy").href = url;
       el("label").textContent = "去爱发电购买兑换码 ↗";
-    } else el("label").textContent = "即将开售";
+    } else el("label").textContent = openingText();
   } catch {
     if (el("label")) el("label").textContent = "暂时无法查询商品";
   }
 }
-init();
+
+// An invitation never reads the buyer's browser credentials, even on the sender's device.
+function unpackCard(data) {
+  const { title, wish, theme, photos } = data;
+  if (typeof title !== "string" || title.length > 28 || typeof wish !== "string" || wish.length > 36 ||
+      ![0,1,2].includes(theme) || !Array.isArray(photos) || photos.length > 12 ||
+      !photos.every(p => typeof p === "string" && /^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+=*$/.test(p))) {
+    throw new Error("贺卡内容不完整，请联系分享人。");
+  }
+  return { title, wish, theme, photos };
+}
+async function openGift(id) {
+  el("gift-state").hidden = false;
+  try {
+    const secret = location.hash.slice(1);
+    if (!/^[a-f0-9]{64}$/.test(id) || !/^[a-f0-9]{64}$/.test(secret)) throw new Error("请复制完整的贺卡链接，包括 # 后的内容。");
+    const { html, iv, box } = await request("open-card", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({id,version:query.get("v")})
+    });
+    const unhex = s => Uint8Array.from(s.match(/../g), pair => parseInt(pair,16));
+    const key = await crypto.subtle.importKey("raw", unhex(secret), "AES-GCM", false, ["decrypt"]);
+    const raw = atob(box);
+    const bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    const plain = await crypto.subtle.decrypt({name:"AES-GCM",iv:unhex(iv)}, key, bytes);
+    const card = unpackCard(JSON.parse(new TextDecoder().decode(plain)));
+    const json = JSON.stringify(card).replaceAll("<","\\u003c");
+    showTree(html.replace('id="packed" type="application/json">null', () => 'id="packed" type="application/json">' + json));
+  } catch (error) {
+    el("gift-message").textContent = error.name === "Error" ? error.message : "贺卡链接已更新或不完整，请向分享人索取新链接。";
+    el("retry").hidden = false;
+    el("retry").onclick = () => location.reload();
+  }
+}
+const query = new URLSearchParams(location.search);
+if (query.has("gift")) openGift(query.get("gift"));
+else init();

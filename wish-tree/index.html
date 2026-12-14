@@ -61,8 +61,13 @@ input::placeholder{font-size:14px;color:#bcc3cf}
 form button{color:var(--warm);font-weight:500;background:#f7d59518;padding-inline:18px}
 form button:disabled{opacity:.62}form button:hover{background:#f7d59529}
 #buy[href]:hover{filter:brightness(1.08)}
+#gift-state{position:fixed;inset:0;display:grid;align-content:center;justify-items:center;gap:16px;padding:30px;text-align:center}
+#gift-message{font-size:18px;color:var(--warm);font-family:"Songti SC",serif}
+#retry{padding:8px 16px;border-radius:40px;border:1px solid #ffe4af60;background:#ffe4af12;color:var(--warm)}
 </style></head>
 <body>
+<script>if(new URLSearchParams(location.search).has("gift")) document.body.classList.add("gift");</script>
+<style>.gift main,.gift nav{display:none}</style>
 <div id="stars" aria-hidden="true"></div>
 <nav><a href="../#branches" target="_top">枝间</a><a href="../?branch=christmas-flow#branch/christmas-post-office" target="_top">圣诞邮局</a></nav>
 <main>
@@ -74,7 +79,7 @@ form button:disabled{opacity:.62}form button:hover{background:#f7d59529}
     <div class="eyebrow">✦　CHRISTMAS WISH</div>
     <h1>心愿圣诞树</h1>
     <p class="copy">张开手，星光散落。握起拳，圣诞树亮起。<br>挂上你的照片，写一句只属于你们的祝福。</p>
-    <div class="features"><span>手势互动</span><span>照片与祝福</span><span>导出互动贺卡</span></div>
+    <div class="features"><span>手势互动</span><span>照片与祝福</span><span>分享贺卡链接</span></div>
 
     <a id="buy" target="_blank" rel="noopener noreferrer"><strong>¥1.99</strong><span id="label">正在查询…</span></a>
     <form id="redeem">
@@ -85,5 +90,9 @@ form button:disabled{opacity:.62}form button:hover{background:#f7d59529}
     <p id="notice">每个码绑定一个浏览器。请在常用浏览器中兑换，避免使用无痕模式或清除网站数据。手势互动需开启摄像头。</p>
   </article>
 </main>
-<script src="gate.js?v=1" defer></script>
+<section id="gift-state" role="status" hidden>
+  <p id="gift-message">正在点亮你的心愿圣诞树…</p>
+  <button type="button" id="retry" hidden>重新打开</button>
+</section>
+<script type="module" src="gate.js?v=2"></script>
 </body></html>
