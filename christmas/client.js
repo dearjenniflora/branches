@@ -1,6 +1,4 @@
-import { avatarPresets } from "./poster-config.js?v=1";
-import { choose, randomNickname } from "./profile.js?v=1";
-export { mountTreeCustomization, treeTitle } from "./profile.js?v=1";
+export { mountTreeCustomization, treeTitle } from "./profile.js?v=2";
 
 const local = ["localhost", "127.0.0.1"].includes(location.hostname);
 const apiBase = local
@@ -28,7 +26,8 @@ export function ownTrees() {
 
 export function remember(id, data) {
   const trees = ownTrees();
-  trees[id] = { ...trees[id], ...data };
+  // Only the title needs a marker here. Keep photos out of the local key store.
+  trees[id] = { ...trees[id], ...data, avatar: data.avatar ? true : undefined };
   return keep("trees", JSON.stringify(trees));
 }
 
@@ -99,7 +98,8 @@ export function savedTrees() {
 export async function createTree(data) {
   const name = String(data.get("name") || "").trim();
   const greeting = String(data.get("greeting") || "").trim();
-  const avatar = String(data.get("avatar") || "");
+  if (!name) throw new Error("请输入你的名字。");
+  const avatar = String(data.get("avatar") || "initial");
   const options = JSON.stringify([name, greeting, avatar]);
 
   if (!pendingTree) {
@@ -107,8 +107,7 @@ export async function createTree(data) {
   }
   if (!pendingTree || pendingTree.options !== options) {
     const payload = {
-      id: randomUuid(), ownerKey: secret(), name: name || randomNickname(), greeting, visitorId,
-      avatar: (avatarPresets.find(preset => preset.id === avatar) || choose(avatarPresets)).id
+      id: randomUuid(), ownerKey: secret(), name, greeting, visitorId, avatar
     };
     pendingTree = { options, payload };
   }

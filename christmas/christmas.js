@@ -1,7 +1,7 @@
 import { activityLink, api, countVisit, keyPattern, ownTrees, randomUuid, remember,
-  uuid, visitorId } from "./client.js?v=4";
-import { createTreeHref, showAvatar, treeTitle } from "./profile.js?v=1";
-import { treeStyles } from "./poster-config.js?v=2";
+  uuid, visitorId } from "./client.js?v=5";
+import { createTreeHref, showAvatar, treeTitle } from "./profile.js?v=2";
+import { treeStyles } from "./poster-config.js?v=3";
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const app = $("#app");
@@ -113,7 +113,7 @@ async function guest(id) {
     </dialog>
   `, treeTitle(tree));
   setText("#tree-heading", treeTitle(tree));
-  showAvatar($("#tree-avatar"), tree.avatar);
+  showAvatar($("#tree-avatar"), tree.avatar, tree.name);
   if (tree.greeting) {
     setText("#greeting-note", tree.greeting);
     $("#greeting-note").hidden = false;
@@ -290,9 +290,17 @@ async function owner(id) {
     </section>
   `, treeTitle(tree));
   setText("#tree-heading", treeTitle(tree));
-  showAvatar($("#tree-avatar"), tree.avatar);
+  showAvatar($("#tree-avatar"), tree.avatar, tree.name);
   const invite = activityLink("t", id);
   copyLink("#invite-copy", "#invite-link", invite);
+  async function saveProfile(profile) {
+    await api("trees/" + id + "/profile", { key, body: profile });
+    Object.assign(tree, profile);
+    remember(id, { key, ...profile });
+    setText("#tree-heading", treeTitle(tree));
+    document.title = treeTitle(tree) + " · 枝间";
+    showAvatar($("#tree-avatar"), tree.avatar, tree.name);
+  }
   const editor = $("#poster-content");
   const reload = $("#poster-reload");
   let loading = false;
@@ -304,7 +312,7 @@ async function owner(id) {
     setText("#poster-entry-status", "正在打开海报…");
     let timer;
     try {
-      const poster = new URL("./poster.js?v=3", import.meta.url);
+      const poster = new URL("./poster.js?v=4", import.meta.url);
       const qr = new URL("./vendor/qrcodegen.js", import.meta.url);
       if (attempts++) {
         for (const url of [poster, qr]) url.searchParams.set("retry", Date.now());
@@ -314,7 +322,7 @@ async function owner(id) {
         new Promise((_, reject) => { timer = setTimeout(reject, 10000); })
       ]);
       if (!editor.isConnected) return;
-      mountPoster(editor, invite, tree, $("#poster-edit"), qrcodegen);
+      mountPoster(editor, invite, tree, $("#poster-edit"), qrcodegen, saveProfile);
       setText("#poster-entry-status", "");
     } catch {
       editor.replaceChildren();

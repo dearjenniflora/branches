@@ -2875,7 +2875,7 @@
     @media (max-width: 620px) { .goal-entry .btn { width: 100%; } .goal-card-open { min-height: 170px; } .nav-links { gap: 2px; } }
     @media (prefers-reduced-motion: reduce) { .goal-card { transition: none; } .goal-card:hover { transform: none; } }
   </style>
-  <link rel="stylesheet" href="christmas/theme.css?v=3">
+  <link rel="stylesheet" href="christmas/theme.css?v=4">
 </head>
 
 <body>
@@ -3868,7 +3868,7 @@
                   onsubmit="${isChristmas ? "createChristmasTree(event)" : branch.slug === "friends-anon-question-box" ? "createQuestionBox(event)" : branch.slug === "audio-to-everywhere" || branch.slug === "studio-copywriter" ? "runStudio(event)" : branch.slug === "studio-transcriber" ? "event.preventDefault();confirmStudioTranscript()" : branch.slug === "studio-video" ? "event.preventDefault();makeStudioVideo()" : branch.slug === "studio-notifier" ? "sendStudioNotice(event)" : `runBranch(event,'${branch.slug}')`}"
                 >
 
-                  ${isChristmasFile ? `<p>当前是本地预览。打开线上圣诞邮局就能种树并生成分享链接。</p>` : isChristmas ? "" : branchForm(branch)}
+                  ${isChristmasFile ? `<p>当前是本地预览。打开线上圣诞邮局就能种树并生成分享链接。</p>` : isChristmas ? `<div data-tree-customization></div>` : branchForm(branch)}
 
                   <div class="use-actions">
 
@@ -3890,7 +3890,7 @@
 
                   </div>
 
-                  ${isChristmas && !isChristmasFile ? `<div data-tree-customization></div><p id="christmasStatus" class="christmas-status" role="status"></p>` : ""}
+                  ${isChristmas && !isChristmasFile ? `<p id="christmasStatus" class="christmas-status" role="status"></p>` : ""}
                 </form>
 
                 ${isChristmas || branch.slug === "friends-anon-question-box" ? "" : `<div class="adaptation">
@@ -3940,7 +3940,7 @@
     }
 
     function loadChristmasClient() {
-      return import("./christmas/client.js?v=4");
+      return import("./christmas/client.js?v=5");
     }
 
     async function showChristmasTrees(section, countVisit) {
@@ -3961,14 +3961,13 @@
         }
         section.hidden = list.childElementCount === 0;
       } catch {
-        // The form exposes load errors when the visitor tries to create a tree.
+        if (section.isConnected) app.querySelector("#christmasStatus").textContent = "暂时无法加载，请刷新页面重试。";
       }
     }
 
     function focusChristmasCreation(event) {
       event.preventDefault();
-      const button = app.querySelector("#branchForm button[type=submit]");
-      button?.focus();
+      app.querySelector("#christmasName")?.focus();
     }
 
     async function createChristmasTree(event) {

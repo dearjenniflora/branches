@@ -1,4 +1,4 @@
-@import url("./theme.css?v=3");
+@import url("./theme.css?v=4");
 
 :root {
   color-scheme: dark;
@@ -133,7 +133,7 @@ th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--lin
 .share-actions .copy-row { flex-direction: column-reverse; }
 .button.secondary { background: var(--postal-input); color: var(--gold); border-color: var(--postal-brass); }
 .owner-links { display: flex; justify-content: space-around; margin-top: 7px; }
-.owner-links button, .view-bar button, .poster-name-row button { font-size: .89rem; text-decoration: none; }
+.owner-links button, .view-bar button { font-size: .89rem; text-decoration: none; }
 .owner-page { max-width: 760px; margin-block: 8px 18px; }
 .owner-page > h2, .owner-page .premium { margin-top: 16px; }
 .owner-page > .plain { margin-bottom: 8px; }
@@ -143,19 +143,12 @@ th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--lin
 .view-bar button:first-child { justify-self: start; }
 .view-bar button:last-child { justify-self: end; }
 .poster-controls { margin: 10px auto 0; max-width: 350px; }
-.poster-name-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
-.poster-name-row button { white-space: nowrap; min-width: 62px; }
-.poster-name-row input { min-width: 0; }
-.poster-avatars, .poster-trees { display: flex; flex-wrap: wrap; gap: 8px; }
-.poster-avatars label, .poster-trees label { position: relative; display: inline-flex; align-items: center; gap: 7px; cursor: pointer; border: 1px solid var(--postal-line); }
-.poster-avatars label { border-radius: 50%; padding: 3px; }
+.poster-trees { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.poster-trees label { position: relative; display: inline-flex; align-items: center; gap: 7px; cursor: pointer; border: 1px solid var(--postal-line); }
 .poster-trees label { flex: 1; justify-content: center; border-radius: 24px; padding: 2px 5px; min-height: 44px; }
-.poster-trees { margin-bottom: 10px; }
-.poster-avatars label:has(:checked), .poster-trees label:has(:checked) { border-color: var(--postal-gold); box-shadow: 0 0 0 1px var(--postal-gold); }
-.poster-avatars input[type=radio]:checked + :is(img, span) { outline: 1px solid var(--postal-gold); outline-offset: 2px; }
-.poster-avatars label:focus-within, .poster-trees label:focus-within { outline: 2px solid var(--postal-gold); outline-offset: 2px; }
+.poster-trees label:has(:checked) { border-color: var(--postal-gold); box-shadow: 0 0 0 1px var(--postal-gold); }
+.poster-trees label:focus-within { outline: 2px solid var(--postal-gold); outline-offset: 2px; }
 .poster-controls input[type=radio] { position: absolute; width: 1px; height: 1px; opacity: 0; margin: 0; }
-.poster-avatars span, .poster-avatars img { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; object-fit: cover; font-family: var(--serif); }
 .poster-trees img { width: 27px; height: 36px; object-fit: contain; }
 .poster-preview {
   --poster-space: 330px;
@@ -184,10 +177,6 @@ th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--lin
 }
 #poster-entry-status { color: var(--gold); }
 #poster-entry-status:empty { display: none; }
-@media (max-width: 360px) {
-  .poster-avatars { gap: 4px; }
-  .poster-avatars span, .poster-avatars img { width: 32px; height: 32px; }
-}
 @media (max-height: 690px) {
   .gift-page .gift-heading { min-height: 62px; margin-bottom: 8px; }
   .gift-page .gift-tree { max-height: 65px; }

@@ -8,13 +8,8 @@ export const treeStyles = {
   frost: treeStyle("frost", "梦幻蓝白")
 };
 
-export const nicknameParts = {
-  adjectives: ["安静的", "温柔的", "闪闪的", "迷糊的", "勇敢的", "暖呼呼的"],
-  nouns: ["雪松", "小鹿", "灯盏", "雪球", "橘子", "月亮", "星星", "梅花"]
-};
-
-// Add image: "./assets/avatars/example.png" to replace a temporary monogram.
-export const avatarPresets = [
+// Read-only mapping for previously created trees.
+export const legacyAvatars = [
   { id: "pine", label: "松", background: "#365a54", ink: "#f3dfb5" },
   { id: "snow", label: "雪", background: "#455a7a", ink: "#f2f0f5" },
   { id: "star", label: "星", background: "#745445", ink: "#f6dca7" },

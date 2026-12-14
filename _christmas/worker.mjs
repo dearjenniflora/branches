@@ -1,3 +1,5 @@
+import { avatarSize, isEmoji, jpegPrefix, maxAvatarLength } from "../christmas/avatar-format.js";
+
 const PREFIX = "/christmas-api/";
 const UUID = /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/;
 const SECRET = /^[\da-f]{64}$/;
@@ -61,7 +63,7 @@ async function route(request, env) {
   }
   if (method === "POST" && parts.length === 1 && parts[0] === "trees") {
     await limit(env.WRITES, ip);
-    return createTree(env.DB, await readBody(request));
+    return createTree(env.DB, await readBody(request, maxAvatarLength + 8192));
   }
   if (method === "GET" && parts.length === 2 && parts[0] === "admin" &&
       ["stats", "stats.csv"].includes(parts[1])) {
@@ -90,6 +92,16 @@ async function route(request, env) {
     const page = await getMessages(env.DB, id, url.searchParams.get("before"));
     return json({ name: tree.name, ...(tree.avatar ? { avatar: tree.avatar } : {}),
       paid: tree.paid === 1, published: tree.published === 1, ...page });
+  }
+  if (method === "POST" && action === "profile") {
+    await limit(env.WRITES, ip);
+    await getOwnedTree(env.DB, id, bearer(request));
+    const input = await readBody(request, maxAvatarLength + 8192);
+    const name = clean(input.name, 30, "名字");
+    const { avatar, custom } = avatarFields(input.avatar ?? "initial");
+    await env.DB.prepare("UPDATE trees SET name = ?, avatar = ?, custom_avatar = ? WHERE id = ?")
+      .bind(name, avatar, custom, id).run();
+    return json({ saved: true });
   }
   if (method === "POST" && action === "publish") {
     await limit(env.WRITES, ip);
@@ -135,7 +147,7 @@ async function hash(value) {
   return Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
-async function readBody(request) {
+async function readBody(request, maxBytes = 8192) {
   if (request.headers.get("Content-Type")?.split(";")[0] !== "application/json" || !request.body) {
     fail(415, "请使用活动页面发送。");
   }
@@ -148,7 +160,7 @@ async function readBody(request) {
       const { value, done } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > 8192) {
+      if (size > maxBytes) {
         await reader.cancel();
         fail(413, "内容太长，请缩短后重试。");
       }
@@ -175,6 +187,40 @@ function requireId(value) {
   return value;
 }
 
+// Only accept compact, square JPEG thumbnails. Never fetch user-provided URLs.
+function isThumbnail(value) {
+  if (value.length > maxAvatarLength || !value.startsWith(jpegPrefix)) return false;
+  const data = value.slice(jpegPrefix.length);
+  if (data.length % 4 || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) return false;
+  const bytes = atob(data);
+  const byte = i => bytes.charCodeAt(i);
+  const word = i => byte(i) * 256 + byte(i + 1);
+  if (word(0) !== 0xffd8 || word(bytes.length - 2) !== 0xffd9) return false;
+  let frame = false;
+  for (let i = 2; i + 4 < bytes.length; ) {
+    const marker = word(i);
+    const size = word(i + 2);
+    if (byte(i) !== 0xff || size < 2 || i + size + 2 >= bytes.length) return false;
+    if (marker === 0xffda) return frame;
+    if (marker === 0xffc0 || marker === 0xffc2) {
+      if (frame || size < 8 || word(i + 5) !== avatarSize || word(i + 7) !== avatarSize) return false;
+      frame = true;
+    }
+    i += size + 2;
+  }
+  return false;
+}
+
+function avatarFields(value) {
+  if (value == null || ["initial", "pine", "snow", "star", "moon"].includes(value)) {
+    return { avatar: value ?? null, custom: null };
+  }
+  if (typeof value === "string" && (isEmoji(value) || isThumbnail(value))) {
+    return { avatar: null, custom: value };
+  }
+  fail(400, "请选择一个 emoji 或重新上传图片。");
+}
+
 async function createTree(db, input) {
   const id = requireId(input.id);
   const visitorId = requireId(input.visitorId);
@@ -184,21 +230,18 @@ async function createTree(db, input) {
   const ownerHash = await hash(input.ownerKey);
   const name = clean(input.name, 30, "树的名字");
   const greeting = clean(input.greeting, 140, "邀请语", false);
-  const avatar = input.avatar ?? null;
-  if (avatar !== null && (typeof avatar !== "string" || !/^[a-z][a-z0-9-]{0,23}$/.test(avatar))) {
-    fail(400, "请选择可用的头像。");
-  }
+  const { avatar, custom } = avatarFields(input.avatar);
   const result = await db.prepare(`
-    INSERT INTO trees (id, owner_hash, visitor_id, name, greeting, avatar) VALUES (?, ?, ?, ?, ?, ?)
+    INSERT INTO trees (id, owner_hash, visitor_id, name, greeting, avatar, custom_avatar) VALUES (?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO NOTHING
-  `).bind(id, ownerHash, visitorId, name, greeting, avatar).run();
+  `).bind(id, ownerHash, visitorId, name, greeting, avatar, custom).run();
   if (!result.meta.changes) await getOwnedTree(db, id, input.ownerKey);
   return json({ id }, result.meta.changes ? 201 : 200);
 }
 
 async function getTree(db, id) {
   const tree = await db.prepare(`
-    SELECT name, greeting, avatar, owner_hash, published,
+    SELECT name, greeting, COALESCE(custom_avatar, avatar) AS avatar, owner_hash, published,
       EXISTS(SELECT 1 FROM payments WHERE tree_id = trees.id) AS paid
     FROM trees WHERE id = ?
   `).bind(id).first();

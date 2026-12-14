@@ -1,6 +1,6 @@
-import { avatarPresets, posterSize, posterText, treeStyles } from "./poster-config.js?v=2";
+import { posterSize, posterText, treeStyles } from "./poster-config.js?v=3";
 
-import { choose, randomNickname } from "./profile.js?v=1";
+import { avatarStyle, mountAvatarPicker } from "./profile.js?v=2";
 
 const font = '"Postal Song", "STSong", "Songti SC", "Noto Serif CJK SC", SimSun, serif';
 const imageCache = new Map();
@@ -135,9 +135,11 @@ function paintAvatar(ctx, avatar, avatarImage, x, y, radius) {
   } else {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.font = `400 ${radius + 1}px ${font}`;
+    ctx.font = avatar.emoji
+      ? '30px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif'
+      : `400 ${radius + 1}px ${font}`;
     ctx.fillStyle = avatar.ink;
-    ctx.fillText(avatar.label, x, y + 1);
+    ctx.fillText(avatar.label, x, y + 1, radius * 1.65);
   }
   ctx.restore();
 }
@@ -238,35 +240,24 @@ function makeChoices(container, choices, name, selected, onChange) {
     input.setAttribute("aria-label", choice.label);
     input.addEventListener("change", () => onChange(choice.id));
 
-    let swatch;
-    if (choice.image) {
-      swatch = document.createElement("img");
-      swatch.src = new URL(choice.image, import.meta.url);
-      swatch.alt = "";
-      swatch.addEventListener("error", () => { swatch.hidden = true; });
-    } else {
-      swatch = document.createElement("span");
-      swatch.textContent = choice.label;
-      swatch.style.backgroundColor = choice.background;
-      swatch.style.color = choice.ink;
-    }
-    label.append(input, swatch);
-    if (name === "poster-tree") label.append(document.createTextNode(choice.label));
+    const swatch = document.createElement("img");
+    swatch.src = choice.image;
+    swatch.alt = "";
+    swatch.addEventListener("error", () => { swatch.hidden = true; });
+    label.append(input, swatch, document.createTextNode(choice.label));
     container.append(label);
   }
 }
 
-export function mountPoster(section, inviteUrl, profile, edit, qrcodegen) {
+export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, saveProfile) {
   if (!inviteUrl.searchParams.has("t") || Array.from(inviteUrl.searchParams).length !== 1 || inviteUrl.hash) {
     throw new Error("分享海报需要好友留言链接。");
   }
   const storageKey = "branches.christmas.poster." + inviteUrl.searchParams.get("t");
   const saved = readSettings(storageKey);
-  const defaultNickname = profile.avatar ? profile.name : randomNickname();
   const state = {
-    nickname: typeof saved.nickname === "string" ? saved.nickname.slice(0, 30) : defaultNickname,
-    avatar: (avatarPresets.find(item => item.id === saved.avatar) ||
-      avatarPresets.find(item => item.id === profile.avatar) || choose(avatarPresets)).id,
+    nickname: profile.name,
+    avatar: profile.avatar || "initial",
     tree: Object.prototype.hasOwnProperty.call(treeStyles, saved.tree) ? saved.tree : "classic"
   };
   section.innerHTML = `
@@ -280,14 +271,10 @@ export function mountPoster(section, inviteUrl, profile, edit, qrcodegen) {
     </div>
     <div class="poster-controls">
       <div id="poster-custom" hidden>
-        <div class="poster-name-row">
-          <input aria-label="海报昵称" id="poster-nickname" maxlength="30" autocomplete="off" placeholder="海报昵称">
-          <button class="plain" type="button" id="poster-random-name">随机昵称</button>
-        </div>
-        <div class="poster-name-row">
-          <div id="poster-avatars" class="poster-avatars" role="radiogroup" aria-label="头像"></div>
-          <button class="plain" type="button" id="poster-random-avatar">随机头像</button>
-        </div>
+        <input aria-label="名字" id="poster-nickname" maxlength="30" autocomplete="nickname" placeholder="输入你的名字" required>
+        <div data-avatar-picker></div>
+        <div class="avatar-status" id="profile-status" role="status"></div>
+        <div class="profile-note">保存后，名字和头像也会更新到好友留言页。</div>
       </div>
       <div id="poster-share">
         <div id="poster-trees" class="poster-trees" role="radiogroup" aria-label="圣诞树样式"></div>
@@ -326,12 +313,12 @@ export function mountPoster(section, inviteUrl, profile, edit, qrcodegen) {
     status.textContent = "正在生成海报…";
     if (nextFrame) cancelAnimationFrame(nextFrame);
     nextFrame = requestAnimationFrame(async () => {
-      const avatar = avatarPresets.find(item => item.id === state.avatar);
-      const nickname = state.nickname.trim() || defaultNickname;
+      const nickname = state.nickname.trim() || profile.name;
+      const avatar = avatarStyle(state.avatar, nickname);
       try {
         const [tree, avatarImage] = await Promise.all([
           loadTree(style),
-          avatar.image ? getImage(new URL(avatar.image, import.meta.url)).catch(() => null) : null,
+          avatar.image ? getImage(avatar.image) : null,
           fonts
         ]);
         if (revision !== version) return;
@@ -361,35 +348,63 @@ export function mountPoster(section, inviteUrl, profile, edit, qrcodegen) {
     });
   }
 
-  function change(field, value) {
-    state[field] = value;
-    writeSettings(storageKey, state);
-    schedulePreview();
+  function saveStyle() {
+    writeSettings(storageKey, { tree: state.tree });
   }
 
-  makeChoices(find("#poster-avatars"), avatarPresets, "poster-avatar", state.avatar, id => change("avatar", id));
   makeChoices(find("#poster-trees"), Object.entries(treeStyles).map(([id, tree]) => ({ id, ...tree })),
-    "poster-tree", state.tree, id => change("tree", id));
+    "poster-tree", state.tree, id => {
+      state.tree = id;
+      saveStyle();
+      schedulePreview();
+    });
   nicknameInput.value = state.nickname;
-  nicknameInput.addEventListener("input", () => change("nickname", nicknameInput.value));
-  find("#poster-random-name").addEventListener("click", () => {
-    nicknameInput.value = randomNickname(state.nickname);
-    change("nickname", nicknameInput.value);
+  const message = find("#profile-status");
+  nicknameInput.addEventListener("input", () => {
+    message.textContent = "";
+    state.nickname = nicknameInput.value;
+    schedulePreview();
   });
-  find("#poster-random-avatar").addEventListener("click", () => {
-    const id = choose(avatarPresets.map(item => item.id), state.avatar);
-    find(`input[name="poster-avatar"][value="${id}"]`).checked = true;
-    change("avatar", id);
+  mountAvatarPicker(find("[data-avatar-picker]"), {
+    name: nicknameInput, value: state.avatar, submit: edit,
+    onChange(value) {
+      if (state.avatar.startsWith("data:")) imageCache.delete(state.avatar);
+      state.avatar = value;
+      schedulePreview();
+    }
   });
   edit.hidden = false;
-  edit.addEventListener("click", () => {
+  edit.addEventListener("click", async () => {
+    if (editing) {
+      const name = state.nickname.trim();
+      if (!name) {
+        message.textContent = "请输入你的名字。";
+        nicknameInput.focus();
+        return;
+      }
+      if (name !== profile.name || state.avatar !== (profile.avatar || "initial")) {
+        const controls = [edit, ...find("#poster-custom").querySelectorAll("button,input")];
+        controls.forEach(control => { control.disabled = true; });
+        message.textContent = "正在保存…";
+        try {
+          await saveProfile({ name, avatar: state.avatar });
+          message.textContent = "";
+        } catch (error) {
+          message.textContent = error.message;
+          return;
+        } finally {
+          controls.forEach(control => { control.disabled = false; });
+        }
+      }
+      state.nickname = nicknameInput.value = name;
+    }
     editing = !editing;
-    edit.textContent = editing ? "完成" : "改昵称头像";
+    edit.textContent = editing ? "保存" : "改昵称头像";
     find("#poster-custom").hidden = !editing;
     find("#poster-share").hidden = editing;
     schedulePreview();
   });
   retry.addEventListener("click", schedulePreview);
-  writeSettings(storageKey, state);
+  saveStyle();
   schedulePreview();
 }
