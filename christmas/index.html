@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#102c25">
+  <meta name="description" content="在枝间种下一棵圣诞树，邀请朋友挂上他们的祝福。">
+  <meta property="og:title" content="枝间圣诞邮局">
+  <meta property="og:description" content="种下一棵圣诞树，把今年的祝福挂在枝上。">
+  <title>圣诞邮局 · 枝间</title>
+  <link rel="stylesheet" href="./christmas.css">
+  <script src="./christmas.js" type="module"></script>
+</head>
+<body>
+  <header class="bar">
+    <a class="brand" href="/" aria-label="回到枝间首页">枝间 <span>BRANCHES</span></a>
+    <a class="postmark" href="./">圣诞邮局 <span aria-hidden="true">✦</span></a>
+  </header>
+  <main id="app" aria-live="polite"><p class="loading">正在打开圣诞邮局……</p></main>
+  <noscript><p class="loading">请开启 JavaScript 后重新打开活动页面。</p></noscript>
+  <footer class="footer"><span>枝间 · 圣诞邮局</span><span>愿这个冬天，有人惦记你。</span></footer>
+  <template id="tree-art">
+    <div class="postcard" aria-hidden="true">
+      <div class="snow"></div>
+      <div class="tree">
+        <div class="tree-top">✦</div>
+        <div class="tree-trunk"></div>
+        <div class="bough bough-bottom"></div>
+        <div class="bough bough-middle"></div>
+        <div class="bough bough-top"></div>
+        <div class="ornaments"></div>
+      </div>
+      <div class="postcard-caption"><span>✴</span> MERRY CHRISTMAS <span>✴</span></div>
+    </div>
+  </template>
+</body>
+</html>
