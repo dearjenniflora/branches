@@ -15,7 +15,11 @@
       "database_id": "10cc7639-9c8d-4e59-9e65-51d7dcaaa932"
     }
   ],
+  "r2_buckets": [
+    { "binding": "PHOTOS", "bucket_name": "branches-christmas-photos" }
+  ],
   "ratelimits": [
+    { "name": "PHOTO_UPLOADS", "namespace_id": "26121404", "simple": { "limit": 6, "period": 60 } },
     { "name": "VISITS", "namespace_id": "26121401", "simple": { "limit": 120, "period": 60 } },
     { "name": "WRITES", "namespace_id": "26121402", "simple": { "limit": 18, "period": 60 } },
     { "name": "ADMIN_ATTEMPTS", "namespace_id": "26121403", "simple": { "limit": 12, "period": 60 } }

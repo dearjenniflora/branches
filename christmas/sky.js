@@ -1,6 +1,7 @@
 // A single background surface, independent of the downloadable poster.
 const tau = Math.PI * 2;
 const random = Math.random;
+const accumulationSeconds = 20;
 const wrap = (n, span) => ((n % span) + span) % span;
 const moonlight = [[15, "#9fc5fc12"], [8, "#c7dfff29"], [4, "#e4f2ff52"], [1.6, "#f4faffb3"]];
 
@@ -90,19 +91,22 @@ class PostalSky extends HTMLElement {
       const radius = 4.5;
       for (let i = Math.max(0, Math.ceil(center - radius)); i < ridge.length && i <= center + radius; i++) {
         const weight = .5 + .5 * Math.cos(Math.PI * (i - center) / radius);
-        ridge[i].target = Math.min(1, ridge[i].target + (.19 + .14 * size) * weight);
+        ridge[i].target = Math.min(1, ridge[i].target + (.04 + .035 * size) * weight);
       }
     }
 
     function easeSnow(dt) {
       // Critically damped motion keeps velocity continuous on overlapping hits.
       const rate = 6.5, decay = Math.exp(-rate * dt);
+      const progress = Math.min(1, time / accumulationSeconds);
       for (const p of ridge) {
         const gap = p.level - p.target;
         const slope = p.speed + rate * gap;
         p.level = p.target + (gap + slope * dt) * decay;
         p.speed = (p.speed - rate * slope * dt) * decay;
-        p.y = h - p.base - p.capacity * p.level;
+        // Landings vary the local contour, but all screen sizes finish together.
+        const depth = progress + .7 * progress * (1 - progress) * (p.level - progress);
+        p.y = h - p.base - p.capacity * depth;
       }
     }
 
@@ -185,7 +189,7 @@ class PostalSky extends HTMLElement {
         const t = Math.max(0, Math.min(1, (gap + 2) / (8 + 9 * f.z)));
         const fade = t * t * (3 - 2 * t);
         f.x = wrap(f.x + dt * fade * (wind + (6 + 15 * f.z) * Math.cos(time + f.phase)), w);
-        f.y += dt * (17 + 52 * f.z) * (.48 + .52 * fade);
+        f.y += dt * (14 + 41 * f.z) * (.48 + .52 * fade);
         if (f.y >= surfaceAt(f.x)) {
           if (dt) settle(f.x, f.z);
           f.y = -10;

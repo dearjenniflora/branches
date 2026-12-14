@@ -3941,7 +3941,7 @@
     }
 
     function loadChristmasClient() {
-      return import("./christmas/client.js?v=8");
+      return import("./christmas/client.js?v=9");
     }
 
     async function openChristmasBranch(check, countVisit) {
@@ -5388,7 +5388,7 @@
       installTactileListeners();
       const christmasCheck = app.querySelector("#christmasCheck");
       if (christmasCheck) {
-        import("./christmas/sky.js?v=3").catch(() => {});
+        import("./christmas/sky.js?v=4").catch(() => {});
         openChristmasBranch(christmasCheck, !christmasAlreadyOpen);
       }
     }

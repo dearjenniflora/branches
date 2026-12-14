@@ -85,7 +85,34 @@ async function route(request, env) {
   }
   if (method === "POST" && action === "messages") {
     await limit(env.WRITES, ip);
-    return addMessage(env.DB, id, await readBody(request));
+    return saveMessage(env.DB, id, messageFields(await readBody(request)));
+  }
+  if (method === "POST" && action === "photo-message") {
+    await limit(env.WRITES, ip);
+    await limit(env.PHOTO_UPLOADS, ip);
+    return addPhotoMessage(env, id, request);
+  }
+  if ((method === "GET" && action === "photo") || (method === "POST" && action === "remove-photo")) {
+    if (method === "POST") await limit(env.WRITES, ip);
+    await getOwnedTree(env.DB, id, bearer(request));
+    const messageId = Number(url.searchParams.get("message"));
+    if (!Number.isSafeInteger(messageId) || messageId < 1) fail(400, "留言编号无效。");
+    const row = await env.DB.prepare("SELECT photo_key FROM messages WHERE id = ? AND tree_id = ?")
+      .bind(messageId, id).first();
+    if (!row) fail(404, "未找到留言。");
+    if (method === "POST") {
+      if (row.photo_key) {
+        await env.PHOTOS.delete(row.photo_key);
+        await env.DB.prepare(`
+          UPDATE messages SET photo_key = NULL, body = CASE WHEN photo_only THEN '照片已删除' ELSE body END
+          WHERE id = ? AND tree_id = ? AND photo_key = ?
+        `).bind(messageId, id, row.photo_key).run();
+      }
+      return json({ removed: true });
+    }
+    const file = row.photo_key && await env.PHOTOS.get(row.photo_key);
+    if (!file) fail(404, "照片不存在或已删除。");
+    return new Response(file.body, { headers: { "Content-Type": "image/jpeg" } });
   }
   if (method === "GET" && action === "owner") {
     const tree = await getOwnedTree(env.DB, id, bearer(request));
@@ -193,17 +220,21 @@ function isThumbnail(value) {
   const data = value.slice(jpegPrefix.length);
   if (data.length % 4 || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) return false;
   const bytes = atob(data);
-  const byte = i => bytes.charCodeAt(i);
+  return validJpeg(bytes.length, i => bytes.charCodeAt(i), avatarSize, avatarSize);
+}
+
+function validJpeg(length, byte, min, max) {
   const word = i => byte(i) * 256 + byte(i + 1);
-  if (word(0) !== 0xffd8 || word(bytes.length - 2) !== 0xffd9) return false;
+  if (word(0) !== 0xffd8 || word(length - 2) !== 0xffd9) return false;
   let frame = false;
-  for (let i = 2; i + 4 < bytes.length; ) {
+  for (let i = 2; i + 4 < length; ) {
     const marker = word(i);
     const size = word(i + 2);
-    if (byte(i) !== 0xff || size < 2 || i + size + 2 >= bytes.length) return false;
+    if (byte(i) !== 0xff || size < 2 || i + size + 2 >= length) return false;
     if (marker === 0xffda) return frame;
     if (marker === 0xffc0 || marker === 0xffc2) {
-      if (frame || size < 8 || word(i + 5) !== avatarSize || word(i + 7) !== avatarSize) return false;
+      const height = word(i + 5), width = word(i + 7);
+      if (frame || size < 8 || height < min || height > max || width < min || width > max) return false;
       frame = true;
     }
     i += size + 2;
@@ -256,16 +287,52 @@ async function getOwnedTree(db, id, key) {
   return tree;
 }
 
-async function addMessage(db, id, input) {
+function messageFields(input, photo = false) {
   const requestId = requireId(input.requestId);
   const visitorId = requireId(input.visitorId);
   const author = clean(input.author, 24, "署名", false) || "匿名的朋友";
-  const body = clean(input.body, 360, "留言");
+  const body = clean(input.body, 360, "留言", !photo);
+  return { requestId, visitorId, author, body, share: Number(Boolean(body) && input.shareOk === true) };
+}
+
+async function addPhotoMessage(env, id, request) {
+  const maxBytes = 300000;
+  const length = Number(request.headers.get("Content-Length"));
+  if (!length || length > maxBytes + 8192) fail(413, "照片太大，请重新选择。");
+  if (!request.headers.get("Content-Type")?.startsWith("multipart/form-data;")) fail(415, "请使用活动页面上传。");
+  const form = await request.formData().catch(() => null);
+  const file = form?.get("photo");
+  if (!(file instanceof File) || form.getAll("photo").length !== 1 || file.type !== "image/jpeg" ||
+      !file.size || file.size > maxBytes) fail(400, "请选择一张有效的照片。");
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (!validJpeg(bytes.length, i => bytes[i], 1, 1600)) fail(400, "照片格式不正确，请重新选择。");
+  const fields = messageFields({
+    requestId: form.get("requestId"), visitorId: form.get("visitorId"),
+    author: form.get("author"), body: form.get("body"), shareOk: form.get("shareOk") === "true"
+  }, true);
+  if (!await env.DB.prepare("SELECT 1 FROM trees WHERE id = ?").bind(id).first()) fail(404, "找不到这棵树。");
+  // A retry gets a fresh object name so it can never replace an accepted attachment.
+  const photoKey = id + "/" + crypto.randomUUID() + ".jpg";
+  await env.PHOTOS.put(photoKey, bytes, { httpMetadata: { contentType: "image/jpeg" } });
+  try {
+    const response = await saveMessage(env.DB, id, fields, photoKey);
+    if (response.status !== 201) await env.PHOTOS.delete(photoKey);
+    return response;
+  } catch (error) {
+    // A failed response can still mean the insert committed. Never erase that photo.
+    const row = await env.DB.prepare("SELECT photo_key FROM messages WHERE request_id = ?")
+      .bind(fields.requestId).first();
+    if (row?.photo_key !== photoKey) await env.PHOTOS.delete(photoKey);
+    throw error;
+  }
+}
+
+async function saveMessage(db, id, { requestId, visitorId, author, body, share }, photoKey = null) {
   const result = await db.prepare(`
-    INSERT INTO messages (request_id, tree_id, visitor_id, author, body, share_ok)
-    SELECT ?, id, ?, ?, ?, ? FROM trees WHERE id = ?
+    INSERT INTO messages (request_id, tree_id, visitor_id, author, body, share_ok, photo_key, photo_only)
+    SELECT ?, id, ?, ?, ?, ?, ?, ? FROM trees WHERE id = ?
     ON CONFLICT(request_id) DO NOTHING
-  `).bind(requestId, visitorId, author, body, Number(input.shareOk === true), id).run();
+  `).bind(requestId, visitorId, author, body || "送来了一张照片", share, photoKey, Number(!body), id).run();
   if (result.meta.changes) return json({ saved: true }, 201);
   const retry = await db.prepare(`
     SELECT 1 FROM messages WHERE request_id = ? AND tree_id = ? AND visitor_id = ?
@@ -278,7 +345,9 @@ async function getMessages(db, id, before, publicOnly = false) {
   const cursor = before === null ? Number.MAX_SAFE_INTEGER : Number(before);
   if (!Number.isSafeInteger(cursor) || cursor < 1) fail(400, "翻页标识无效。");
   const { results } = await db.prepare(`
-    SELECT id, author, body, created_at FROM messages
+    SELECT id, author, body, created_at
+      ${publicOnly ? "" : ", photo_key IS NOT NULL AS has_photo, photo_only"}
+    FROM messages
     WHERE tree_id = ? AND id < ? ${publicOnly ? "AND share_ok = 1" : ""}
     ORDER BY id DESC LIMIT ?
   `).bind(id, cursor, PAGE_SIZE + 1).all();

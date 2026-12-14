@@ -58,18 +58,19 @@ export function activityLink(mode, id, key) {
   return url;
 }
 
-export async function api(path, { body, key, csv } = {}) {
+export async function api(path, { body, key, csv, photo } = {}) {
   let response;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 12000);
+  const multipart = body instanceof FormData;
+  const timer = setTimeout(() => controller.abort(), multipart || photo ? 30000 : 12000);
   try {
     const headers = {};
-    if (body) headers["Content-Type"] = "application/json";
+    if (body && !multipart) headers["Content-Type"] = "application/json";
     if (key) headers.Authorization = "Bearer " + key;
     response = await fetch(apiBase + path, {
       method: body ? "POST" : "GET",
       headers,
-      body: body ? JSON.stringify(body) : undefined,
+      body: multipart ? body : JSON.stringify(body),
       credentials: "omit",
       keepalive: path === "visits",
       signal: controller.signal
@@ -80,7 +81,7 @@ export async function api(path, { body, key, csv } = {}) {
     clearTimeout(timer);
   }
   if (response.status === 204) return;
-  if (csv && response.ok) return response.blob();
+  if ((csv || photo) && response.ok) return response.blob();
   const result = await response.json().catch(() => null);
   if (!response.ok || !result) {
     const error = new Error(result?.error || "邮局暂时忙，请稍后再试。");

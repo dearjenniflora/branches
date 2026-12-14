@@ -1,6 +1,7 @@
+import { photoPicker, privatePhotoViewer } from "./photos.js?v=1";
 import { lightTree, notice } from "./feedback.js?v=2";
 import { activityLink, api, countVisit, keyPattern, ownTrees, randomUuid, remember,
-  latestOwnerLink, savedTrees, takePlantingReceipt, uuid, visitorId } from "./client.js?v=8";
+  latestOwnerLink, savedTrees, takePlantingReceipt, uuid, visitorId } from "./client.js?v=9";
 import { createTreeHref, showAvatar, treeTitle } from "./profile.js?v=4";
 import { treeStyles } from "./poster-config.js?v=4";
 
@@ -114,13 +115,19 @@ async function guest(id) {
       <section class="surface gift-note">
         <form id="message-form">
           <label for="message">你的圣诞祝福 <span id="message-count" aria-hidden="true"></span></label>
-          <textarea id="message" name="message" rows="4" maxlength="360" required placeholder="想对树主人说什么？"></textarea>
-          <p class="muted gift-privacy">留言默认只有树主人可以阅读。</p>
+          <textarea id="message" name="message" rows="4" maxlength="360" placeholder="写下祝福，也可以只送一张照片"></textarea>
+          <div class="photo-picker">
+            <input type="file" id="photo-file" accept="image/*" hidden>
+            <img id="photo-preview" alt="待发送的照片" hidden>
+            <button type="button" id="choose-photo" class="plain">＋ 添加照片</button>
+            <button type="button" id="clear-photo" class="plain" hidden>移除</button>
+          </div>
+          <p class="muted gift-privacy">文字默认私密，照片仅树主人可见。</p>
           <details class="gift-options">
             <summary>署名与分享设置（选填）</summary>
             <label for="author">署名</label>
             <input id="author" name="author" maxlength="24" placeholder="匿名的朋友">
-            <label class="check"><input type="checkbox" name="share"><span>如果树主人公开分享灯树，我愿意显示这条留言和署名。</span></label>
+            <label class="check"><input type="checkbox" name="share"><span>如果树主人公开分享灯树，我愿意显示文字和署名。照片不会公开。</span></label>
           </details>
           <button type="submit" class="button">一键送出祝福 <span aria-hidden="true">✦</span></button>
           <p class="form-status" role="status"></p>
@@ -160,11 +167,12 @@ async function guest(id) {
   }
   const spark = lightTree($(".gift-tree"));
   const message = $("#message");
+  const selectedPhoto = photoPicker($("#message-form"), updateCount);
   function updateCount() {
     const size = message.value.length;
     setText("#message-count", size ? size + " / " + message.maxLength : "");
     $("#message-count").classList.toggle("near-limit", message.maxLength - size < 30);
-    $("#message-form").classList.toggle("has-words", Boolean(message.value.trim()));
+    $("#message-form").classList.toggle("has-words", Boolean(message.value.trim() || selectedPhoto()));
   }
   message.addEventListener("input", updateCount);
   updateCount();
@@ -185,12 +193,23 @@ async function guest(id) {
   onSubmit("#message-form", async data => {
     const author = data.get("author").trim();
     const body = data.get("message").trim();
-    const shareOk = data.has("share");
-    if (!body) throw new Error("请写下一句祝福。");
-    if (!pending || pending.body !== body || pending.author !== author || pending.shareOk !== shareOk) {
-      pending = { requestId: randomUuid(), visitorId, author, body, shareOk };
+    const photo = selectedPhoto();
+    const shareOk = Boolean(body) && data.has("share");
+    if (!body && !photo) throw new Error("请写下一句祝福，或添加一张照片。");
+    if (!pending || pending.body !== body || pending.author !== author ||
+        pending.shareOk !== shareOk || pending.photo !== photo) {
+      pending = { requestId: randomUuid(), visitorId, author, body, shareOk, photo };
     }
-    await api("trees/" + id + "/messages", { body: pending });
+    if (photo) {
+      const upload = new FormData();
+      for (const field of ["requestId", "visitorId", "author", "body", "shareOk"]) {
+        upload.append(field, pending[field]);
+      }
+      upload.append("photo", photo, "christmas.jpg");
+      await api("trees/" + id + "/photo-message", { body: upload });
+    } else {
+      await api("trees/" + id + "/messages", { body: pending });
+    }
     pending = undefined;
     $("#message-form").reset();
     updateCount();
@@ -239,7 +258,7 @@ function setupOwnerLink(link) {
   });
 }
 
-function appendMessages(list, messages) {
+function appendMessages(list, messages, attachPhoto) {
   for (const [index, message] of messages.entries()) {
     const item = document.createElement("li");
     item.className = "letter";
@@ -256,7 +275,9 @@ function appendMessages(list, messages) {
       date.textContent = dateLabel.format(new Date(message.created_at));
       meta.append(date);
     }
-    item.append(body, meta);
+    item.append(body);
+    if (message.has_photo) attachPhoto?.(item, message, body);
+    item.append(meta);
     list.append(item);
   }
 }
@@ -339,6 +360,12 @@ async function owner(id) {
     <section class="wrap owner-page" id="tree-inbox" data-view hidden>
       <button class="plain" type="button" data-open="tree-home">‹ 我的树</button>
       <h2>收到的留言</h2>
+      <dialog id="private-photo" class="gift-dialog" aria-label="仅你可见的照片">
+        <img alt="朋友送来的照片" hidden>
+        <p role="status"></p>
+        <button id="close-photo" type="button" class="button">收起照片</button>
+        <button id="delete-photo" type="button" class="plain" hidden>删除照片</button>
+      </dialog>
       <p class="muted" id="empty" hidden>还没有收到祝福。把分享海报发给朋友，邀请他们扫码留言吧。</p>
       <ul class="letters" id="letters"></ul>
       <button type="button" class="plain" id="more" hidden>加载更多留言</button>
@@ -457,7 +484,8 @@ async function owner(id) {
   if (history.state?.treeView) showView(history.state.treeView);
   setupOwnerLink(activityLink("owner", id, key));
   $("#empty").hidden = tree.messages.length > 0;
-  paginate(tree, load, messages => appendMessages($("#letters"), messages));
+  const attachPhoto = privatePhotoViewer(id, key);
+  paginate(tree, load, messages => appendMessages($("#letters"), messages, attachPhoto));
   setText("#premium-status", tree.paid ? "灯树已经解锁。" : gesturePrice + " · 手势互动即将开放");
   if (!tree.paid) return;
   const publish = $("#publish");
