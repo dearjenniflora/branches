@@ -1,5 +1,6 @@
 import { activityLink, api, countVisit, createTree, keyPattern, ownTrees, randomUuid, remember,
-  savedTrees, uuid, visitorId } from "./client.js?v=3";
+  savedTrees, uuid, visitorId } from "./client.js?v=4";
+import { createTreeHref, mountTreeCustomization, showAvatar, treeTitle } from "./profile.js?v=1";
 import { treeStyles } from "./poster-config.js?v=1";
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -77,22 +78,19 @@ function home() {
         <p class="eyebrow">枝间 · 圣诞邮局</p>
         <h1>把祝福，<br>挂在枝上<span>。</span></h1>
         <p class="intro">种一棵自己的圣诞树，把邀请发给好友。<br>今年收到的每一句祝福，都可以免费读到。</p>
-        <a class="button" href="#plant">种下我的圣诞树 <span aria-hidden="true">↘</span></a>
+        <a class="button" href="#plant">创建我的圣诞树 <span aria-hidden="true">↘</span></a>
       </div>
       <div class="art-slot"></div>
     </section>
     <section id="plant" class="wrap surface form-surface">
       <div>
         <p class="eyebrow">种一棵树</p>
-        <h2>给你的树起个名字。</h2>
-        <p class="muted">朋友打开邀请链接，就能给你留下一句圣诞祝福。</p>
+        <h2>一键创建圣诞树</h2>
+        <p class="muted">创建后，就能用二维码海报或链接邀请好友。</p>
       </div>
       <form id="plant-form">
-        <label for="tree-name">树的名字</label>
-        <input id="tree-name" name="name" required maxlength="30" placeholder="例如：小枝的圣诞树">
-        <label for="greeting">给朋友的邀请语 <span class="optional">选填</span></label>
-        <textarea id="greeting" name="greeting" maxlength="140" rows="3" placeholder="今年想收到你的一句祝福。"></textarea>
-        <button type="submit" class="button">生成我的分享链接 <span aria-hidden="true">↗</span></button>
+        <button type="submit" class="button">创建我的圣诞树 <span aria-hidden="true">↗</span></button>
+        <div data-tree-customization></div>
         <p class="form-status" role="status"></p>
       </form>
     </section>
@@ -109,12 +107,13 @@ function home() {
       const item = document.createElement("li");
       const link = document.createElement("a");
       link.href = activityLink("owner", id);
-      link.textContent = data.name || "打开我的圣诞树";
+      link.textContent = data.name ? treeTitle(data) : "打开我的圣诞树";
       item.append(link);
       $("#saved ul").append(item);
     }
   }
 
+  mountTreeCustomization($("#plant-form"));
   onSubmit("#plant-form", async data => {
     location.assign(await createTree(data));
   });
@@ -123,36 +122,58 @@ function home() {
 async function guest(id) {
   const tree = await api("trees/" + id);
   render(`
-    <section class="wrap hero guest">
-      <div class="hero-copy">
-        <p class="eyebrow">一份圣诞邀请</p>
-        <h1 id="tree-heading"></h1>
-        <p id="greeting-note" class="intro"></p>
-        <a href="#write" class="button">写一句祝福 <span aria-hidden="true">↘</span></a>
-      </div>
-      <div class="art-slot"></div>
+    <section class="wrap gift-page">
+      <header class="gift-heading">
+        <div class="gift-identity">
+          <span id="tree-avatar" class="tree-profile-avatar" aria-hidden="true" hidden></span>
+          <div>
+            <p class="eyebrow">一份圣诞邀请</p>
+            <h1 id="tree-heading"></h1>
+            <p id="greeting-note" class="intro" hidden></p>
+          </div>
+        </div>
+        <img class="gift-tree" src="${treeStyles.classic.image}" alt="">
+      </header>
+      <section class="surface gift-note">
+        <form id="message-form">
+          <label for="message">你的圣诞祝福</label>
+          <textarea id="message" name="message" rows="4" maxlength="360" required placeholder="想对树主人说什么？"></textarea>
+          <p class="muted gift-privacy">留言默认只有树主人可以阅读。</p>
+          <details class="gift-options">
+            <summary>署名与分享设置（选填）</summary>
+            <label for="author">署名</label>
+            <input id="author" name="author" maxlength="24" placeholder="匿名的朋友">
+            <label class="check"><input type="checkbox" name="share"><span>如果树主人公开分享灯树，我愿意显示这条留言和署名。</span></label>
+          </details>
+          <button type="submit" class="button">送出祝福 <span aria-hidden="true">✦</span></button>
+          <p class="form-status" role="status"></p>
+        </form>
+        <div id="sent" hidden>
+          <p role="status">祝福已送达。</p>
+          <button type="button" class="plain" id="again">再写一条</button>
+        </div>
+      </section>
     </section>
-    <section class="wrap surface form-surface" id="write">
-      <div><p class="eyebrow">给这棵树</p><h2>挂上一张祝福卡。</h2><p class="muted">留言默认只有树主人可以阅读。</p></div>
-      <form id="message-form">
-        <label for="author">署名 <span class="optional">选填</span></label>
-        <input id="author" name="author" maxlength="24" placeholder="匿名的朋友">
-        <label for="message">你的圣诞祝福</label>
-        <textarea id="message" name="message" rows="5" maxlength="360" required placeholder="想对树主人说什么？"></textarea>
-        <label class="check"><input type="checkbox" name="share"><span>如果树主人公开分享灯树，我愿意显示这条留言和署名。</span></label>
-        <button type="submit" class="button">挂上我的祝福 <span aria-hidden="true">✦</span></button>
-        <p class="form-status" role="status"></p>
-      </form>
-      <div id="sent" hidden>
-        <h3 tabindex="-1">祝福已经挂上树了。</h3>
-        <a href="../?branch=christmas#branch/christmas-post-office">我也想种一棵树 ↗</a>
-        <button type="button" class="plain" id="again">再写一张</button>
-      </div>
-    </section>
-  `, tree.name);
-  setText("#tree-heading", tree.name);
-  setText("#greeting-note", tree.greeting || "这个冬天，想收藏你的一句祝福。");
-  artwork($(".art-slot"));
+    <dialog id="gift-success" class="gift-dialog" aria-labelledby="gift-success-title" role="dialog" aria-modal="true">
+      <h2 id="gift-success-title">祝福已送达</h2>
+      <a class="button" href="${createTreeHref}">创建我的圣诞树</a>
+      <button type="button" class="plain" id="gift-close">留在这棵树</button>
+    </dialog>
+  `, treeTitle(tree));
+  setText("#tree-heading", treeTitle(tree));
+  showAvatar($("#tree-avatar"), tree.avatar);
+  if (tree.greeting) {
+    setText("#greeting-note", tree.greeting);
+    $("#greeting-note").hidden = false;
+  }
+  const dialog = $("#gift-success");
+  $("#gift-close").addEventListener("click", () => {
+    if (typeof dialog.close === "function") dialog.close();
+    else dialog.removeAttribute("open");
+    $("#again").focus();
+  });
+  dialog.addEventListener("close", () => $("#again").focus());
+
   countVisit();
   let pending;
   onSubmit("#message-form", async data => {
@@ -168,12 +189,14 @@ async function guest(id) {
     $("#message-form").reset();
     $("#message-form").hidden = true;
     $("#sent").hidden = false;
-    $("#sent h3").focus();
+    if (typeof dialog.showModal === "function") dialog.showModal();
+    else dialog.setAttribute("open", "");
+    $("a", dialog).focus();
   });
   $("#again").addEventListener("click", () => {
     $("#sent").hidden = true;
     $("#message-form").hidden = false;
-    $("#author").focus();
+    $("#message").focus();
   });
 }
 
@@ -245,22 +268,26 @@ async function owner(id) {
   }
   const load = before => api("trees/" + id + "/owner" + (before ? "?before=" + before : ""), { key });
   const tree = await load();
-  if (remember(id, { key, name: tree.name }) && location.hash) {
+  if (remember(id, { key, name: tree.name, avatar: tree.avatar }) && location.hash) {
     history.replaceState(null, "", location.pathname + location.search);
   }
   render(`
     <section class="wrap inner-heading">
-      <p class="eyebrow">我的圣诞树</p><h1 id="tree-heading"></h1>
+      <p class="eyebrow">我的圣诞树</p>
+      <div class="owner-identity">
+        <span id="tree-avatar" class="tree-profile-avatar" aria-hidden="true" hidden></span><h1 id="tree-heading"></h1>
+      </div>
       <p class="intro">朋友的祝福会出现在下面，你可以随时回来免费读完。</p>
     </section>
     <div class="wrap link-grid">
       <section class="surface link-panel">
-        <h2>邀请朋友留言</h2>
-        <label for="invite-link">把这条链接发给朋友</label>
+        <h2>邀请朋友送祝福</h2>
+        <button type="button" class="button poster-entry" id="open-poster" aria-expanded="false" aria-controls="poster-editor">制作二维码海报 ↗</button>
+        <p class="muted">推荐把海报发到朋友圈，好友扫码就能写祝福。</p>
+        <p id="poster-entry-status" role="status"></p>
+        <label for="invite-link">也可以分享留言链接</label>
         <div class="copy-row"><input id="invite-link" type="url" readonly><button type="button" class="button" id="invite-copy">复制</button></div>
         <p class="copy-status" role="status"></p>
-        <button type="button" class="plain poster-entry" id="open-poster" aria-expanded="false" aria-controls="poster-editor">制作分享海报 ↗</button>
-        <p id="poster-entry-status" role="status"></p>
       </section>
       <section class="surface link-panel">
         <h2>保存私人管理链接</h2>
@@ -290,8 +317,9 @@ async function owner(id) {
         </div>
       </div>
     </section>
-  `, tree.name);
-  setText("#tree-heading", tree.name);
+  `, treeTitle(tree));
+  setText("#tree-heading", treeTitle(tree));
+  showAvatar($("#tree-avatar"), tree.avatar);
   const invite = activityLink("t", id);
   copyLink("#invite-copy", "#invite-link", invite);
   $("#open-poster").addEventListener("click", async event => {
@@ -301,9 +329,9 @@ async function owner(id) {
     setText("#poster-entry-status", "");
     try {
       if (!section.firstElementChild) {
-        const { mountPoster } = await import("./poster.js?v=1");
+        const { mountPoster } = await import("./poster.js?v=2");
         if (!section.isConnected) return;
-        mountPoster(section, invite);
+        mountPoster(section, invite, tree);
       }
       section.hidden = false;
       button.setAttribute("aria-expanded", "true");

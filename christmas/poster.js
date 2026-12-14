@@ -1,20 +1,11 @@
 import qrcodegen from "./vendor/qrcodegen.js";
-import { avatarPresets, nicknameParts, posterSize, posterText, treeStyles } from "./poster-config.js?v=1";
+import { avatarPresets, posterSize, posterText, treeStyles } from "./poster-config.js?v=1";
+
+import { choose, randomNickname } from "./profile.js?v=1";
 
 const font = '"Postal Song", "STSong", "Songti SC", "Noto Serif CJK SC", SimSun, serif';
 const imageCache = new Map();
 const { width, height, scale } = posterSize;
-
-function choose(items, current) {
-  const options = items.length > 1 ? items.filter(item => item !== current) : items;
-  return options[Math.floor(Math.random() * options.length)];
-}
-
-function randomNickname(current) {
-  const choices = nicknameParts.adjectives.flatMap(adjective =>
-    nicknameParts.nouns.map(noun => adjective + noun));
-  return choose(choices, current);
-}
 
 function getImage(url) {
   if (!imageCache.has(url)) {
@@ -236,16 +227,17 @@ function makeChoices(container, choices, name, selected, onChange) {
   }
 }
 
-export function mountPoster(section, inviteUrl) {
+export function mountPoster(section, inviteUrl, profile = {}) {
   if (!inviteUrl.searchParams.has("t") || Array.from(inviteUrl.searchParams).length !== 1 || inviteUrl.hash) {
     throw new Error("分享海报需要好友留言链接。");
   }
   const storageKey = "branches.christmas.poster." + inviteUrl.searchParams.get("t");
   const saved = readSettings(storageKey);
-  const defaultNickname = randomNickname();
+  const defaultNickname = profile.avatar ? profile.name : randomNickname();
   const state = {
-    nickname: typeof saved.nickname === "string" ? saved.nickname.slice(0, 18) : defaultNickname,
-    avatar: avatarPresets.some(item => item.id === saved.avatar) ? saved.avatar : choose(avatarPresets).id,
+    nickname: typeof saved.nickname === "string" ? saved.nickname.slice(0, 30) : defaultNickname,
+    avatar: (avatarPresets.find(item => item.id === saved.avatar) ||
+      avatarPresets.find(item => item.id === profile.avatar) || choose(avatarPresets)).id,
     tree: Object.prototype.hasOwnProperty.call(treeStyles, saved.tree) ? saved.tree : "classic"
   };
   section.innerHTML = `
@@ -254,7 +246,7 @@ export function mountPoster(section, inviteUrl) {
       <div class="poster-controls">
         <label for="poster-nickname">海报昵称</label>
         <div class="poster-name-row">
-          <input id="poster-nickname" maxlength="18" autocomplete="off">
+          <input id="poster-nickname" maxlength="30" autocomplete="off">
           <button class="button" type="button" id="poster-random-name">随机昵称</button>
         </div>
         <fieldset>

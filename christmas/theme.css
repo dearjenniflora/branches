@@ -117,3 +117,69 @@ body[data-christmas-branch] :is(.detail-section, .christmas-status) { color: var
 .branch-node[data-slug="christmas-post-office"] :is(.branch-name, .branch-arrow) {
   color: var(--postal-white);
 }
+
+.postal-create-footer {
+  position: fixed;
+  z-index: 20;
+  inset: auto 0 0;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  text-align: center;
+  background: var(--postal-deep);
+  border-top: 1px solid var(--postal-line);
+  color: var(--postal-brass);
+}
+.postal-create-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 12px;
+  color: inherit;
+  font-size: .82rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+body[data-christmas-branch] { padding-bottom: calc(52px + env(safe-area-inset-bottom, 0px)); }
+
+.tree-customization {
+  margin-top: 14px;
+  color: var(--postal-muted);
+}
+.tree-customization summary { color: var(--postal-gold); cursor: pointer; font-size: .88rem; }
+.tree-customization label { display: block; margin: 11px 0 5px; }
+.tree-customization :is(input, textarea, select) {
+  width: 100%;
+  border: 1px solid var(--postal-line);
+  border-radius: 6px;
+  background: var(--postal-input);
+  color: var(--postal-white);
+  padding: 9px 11px;
+  font: inherit;
+}
+.tree-customization ::placeholder { color: var(--postal-muted); opacity: .85; }
+.tree-avatar-select { display: flex; align-items: center; gap: 10px; }
+.tree-profile-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 42px;
+  aspect-ratio: 1;
+  flex: 0 0 42px;
+  overflow: hidden;
+  border: 1px solid var(--postal-brass);
+  border-radius: 50%;
+  font: 500 1.05rem var(--postal-serif);
+}
+.tree-profile-avatar[hidden] { display: none; }
+.tree-profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+@media (max-width: 720px) {
+  body[data-christmas-branch] .christmas-branch-hero { position: relative; padding-right: min(29%, 104px); }
+  body[data-christmas-branch] .christmas-branch-hero .detail-title { font-size: clamp(2rem, 8vw, 3.4rem); }
+  body[data-christmas-branch] .christmas-branch-painting {
+    position: absolute;
+    top: 15px;
+    right: 10px;
+    width: 18%;
+    max-width: 82px;
+    margin: 0;
+  }
+}

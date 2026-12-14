@@ -1,3 +1,7 @@
+import { avatarPresets } from "./poster-config.js?v=1";
+import { choose, randomNickname } from "./profile.js?v=1";
+export { mountTreeCustomization, treeTitle } from "./profile.js?v=1";
+
 const local = ["localhost", "127.0.0.1"].includes(location.hostname);
 const apiBase = local
   ? "http://127.0.0.1:8787/christmas-api/"
@@ -93,20 +97,26 @@ export function savedTrees() {
 }
 
 export async function createTree(data) {
-  const name = data.get("name").trim();
-  const greeting = data.get("greeting").trim();
-  if (!name) throw new Error("请给你的树写一个名字。");
+  const name = String(data.get("name") || "").trim();
+  const greeting = String(data.get("greeting") || "").trim();
+  const avatar = String(data.get("avatar") || "");
+  const options = JSON.stringify([name, greeting, avatar]);
 
   if (!pendingTree) {
     try { pendingTree = JSON.parse(sessionStorage.getItem(storage + "pending-tree")); } catch {}
   }
-  if (!pendingTree || pendingTree.name !== name || pendingTree.greeting !== greeting) {
-    pendingTree = { id: randomUuid(), ownerKey: secret(), name, greeting, visitorId };
+  if (!pendingTree || pendingTree.options !== options) {
+    const payload = {
+      id: randomUuid(), ownerKey: secret(), name: name || randomNickname(), greeting, visitorId,
+      avatar: (avatarPresets.find(preset => preset.id === avatar) || choose(avatarPresets)).id
+    };
+    pendingTree = { options, payload };
   }
   try { sessionStorage.setItem(storage + "pending-tree", JSON.stringify(pendingTree)); } catch {}
-  const { id, ownerKey } = pendingTree;
-  await api("trees", { body: pendingTree });
-  remember(id, { name, key: ownerKey });
+  const payload = pendingTree.payload;
+  await api("trees", { body: payload });
+  const { id, ownerKey } = payload;
+  remember(id, { name: payload.name, avatar: payload.avatar, key: ownerKey });
   pendingTree = undefined;
   try { sessionStorage.removeItem(storage + "pending-tree"); } catch {}
   return activityLink("owner", id, ownerKey);

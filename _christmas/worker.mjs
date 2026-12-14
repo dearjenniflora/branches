@@ -79,7 +79,7 @@ async function route(request, env) {
   if (method === "GET") await limit(env.VISITS, ip);
   if (method === "GET" && !action) {
     const tree = await getTree(env.DB, id);
-    return json({ name: tree.name, greeting: tree.greeting });
+    return json({ name: tree.name, greeting: tree.greeting, ...(tree.avatar ? { avatar: tree.avatar } : {}) });
   }
   if (method === "POST" && action === "messages") {
     await limit(env.WRITES, ip);
@@ -88,7 +88,8 @@ async function route(request, env) {
   if (method === "GET" && action === "owner") {
     const tree = await getOwnedTree(env.DB, id, bearer(request));
     const page = await getMessages(env.DB, id, url.searchParams.get("before"));
-    return json({ name: tree.name, paid: tree.paid === 1, published: tree.published === 1, ...page });
+    return json({ name: tree.name, ...(tree.avatar ? { avatar: tree.avatar } : {}),
+      paid: tree.paid === 1, published: tree.published === 1, ...page });
   }
   if (method === "POST" && action === "publish") {
     await limit(env.WRITES, ip);
@@ -183,17 +184,21 @@ async function createTree(db, input) {
   const ownerHash = await hash(input.ownerKey);
   const name = clean(input.name, 30, "树的名字");
   const greeting = clean(input.greeting, 140, "邀请语", false);
+  const avatar = input.avatar ?? null;
+  if (avatar !== null && (typeof avatar !== "string" || !/^[a-z][a-z0-9-]{0,23}$/.test(avatar))) {
+    fail(400, "请选择可用的头像。");
+  }
   const result = await db.prepare(`
-    INSERT INTO trees (id, owner_hash, visitor_id, name, greeting) VALUES (?, ?, ?, ?, ?)
+    INSERT INTO trees (id, owner_hash, visitor_id, name, greeting, avatar) VALUES (?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO NOTHING
-  `).bind(id, ownerHash, visitorId, name, greeting).run();
+  `).bind(id, ownerHash, visitorId, name, greeting, avatar).run();
   if (!result.meta.changes) await getOwnedTree(db, id, input.ownerKey);
   return json({ id }, result.meta.changes ? 201 : 200);
 }
 
 async function getTree(db, id) {
   const tree = await db.prepare(`
-    SELECT name, greeting, owner_hash, published,
+    SELECT name, greeting, avatar, owner_hash, published,
       EXISTS(SELECT 1 FROM payments WHERE tree_id = trees.id) AS paid
     FROM trees WHERE id = ?
   `).bind(id).first();

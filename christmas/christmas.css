@@ -1,4 +1,4 @@
-@import url("./theme.css?v=1");
+@import url("./theme.css?v=2");
 
 :root {
   color-scheme: dark;
@@ -149,3 +149,45 @@ th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--lin
   .footer { margin-top: 37px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+body { padding-bottom: calc(52px + env(safe-area-inset-bottom, 0px)); }
+.owner-identity { display: flex; align-items: center; gap: 12px; }
+.gift-page {
+  max-width: 640px;
+  padding-block: clamp(17px, 4.5vw, 40px) 28px;
+}
+.gift-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: 100px;
+  margin-bottom: 14px;
+}
+.gift-identity { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.gift-heading .eyebrow { margin: 0 0 6px; }
+.gift-heading h1 { font-size: clamp(1.7rem, 5.5vw, 3.15rem); letter-spacing: -.025em; }
+.gift-heading .intro { margin: 6px 0 0; font-size: .84rem; }
+.gift-tree { width: clamp(55px, 19vw, 86px); flex: none; max-height: 114px; object-fit: contain; }
+.gift-note { padding: clamp(16px, 4vw, 26px); }
+.gift-note textarea { margin-bottom: 0; }
+.gift-privacy { margin: 2px 0 8px; font-size: .78rem; }
+.gift-options { margin: 0 0 12px; color: var(--muted); font-size: .85rem; }
+.gift-options summary { cursor: pointer; }
+.gift-options[open] > label:first-of-type { display: block; margin: 7px 0 4px; }
+.gift-options .check { margin: 8px 0 0; font-size: .81rem; }
+.gift-note button[type=submit] { width: 100%; }
+.gift-dialog {
+  width: min(380px, calc(100% - 34px));
+  padding: 22px;
+  border: 1px solid var(--postal-brass);
+  border-radius: 13px;
+  text-align: center;
+  background: var(--postal-surface);
+  color: var(--text);
+}
+.gift-dialog[open] { position: fixed; inset: 0; margin: auto; z-index: 30; }
+.gift-dialog:not([open]) { display: none; }
+.gift-dialog::backdrop { background: #070b15a8; }
+.gift-dialog > :is(a, button) { display: flex; width: 100%; justify-content: center; }
+.gift-dialog > a { margin-top: 20px; }

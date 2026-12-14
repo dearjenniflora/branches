@@ -2864,7 +2864,7 @@
     @media (max-width: 620px) { .goal-entry .btn { width: 100%; } .goal-card-open { min-height: 170px; } .nav-links { gap: 2px; } }
     @media (prefers-reduced-motion: reduce) { .goal-card { transition: none; } .goal-card:hover { transform: none; } }
   </style>
-  <link rel="stylesheet" href="christmas/theme.css?v=1">
+  <link rel="stylesheet" href="christmas/theme.css?v=2">
 </head>
 
 <body>
@@ -2900,7 +2900,7 @@
       "https://branches-api.dearjenniflora.com";
 
     const CHRISTMAS_BRANCH = "christmas-post-office";
-    const CHRISTMAS_LIVE_URL = "https://branches.dearjenniflora.com/?branch=christmas#branch/" + CHRISTMAS_BRANCH;
+    const CHRISTMAS_LIVE_URL = "https://branches.dearjenniflora.com/?branch=christmas-flow#branch/" + CHRISTMAS_BRANCH;
 
     const branches = [
       {
@@ -3511,20 +3511,6 @@
     function branchForm(branch) {
       switch (branch.slug) {
 
-        case CHRISTMAS_BRANCH:
-          return `
-            <div class="field-group">
-              <label class="field-label" for="christmasTreeName">树的名字</label>
-              <input id="christmasTreeName" name="name" class="field inset-field" maxlength="30"
-                required placeholder="例如：小枝的圣诞树" />
-            </div>
-            <div class="field-group">
-              <label class="field-label" for="christmasGreeting">给朋友的邀请语（选填）</label>
-              <textarea id="christmasGreeting" name="greeting" class="field inset-field" maxlength="140"
-                placeholder="今年想收到你的一句祝福。"></textarea>
-            </div>
-          `;
-
         case "studio-transcriber":
           return `
             <div class="field-group">
@@ -3849,7 +3835,7 @@
                   onsubmit="${isChristmas ? "createChristmasTree(event)" : branch.slug === "friends-anon-question-box" ? "createQuestionBox(event)" : branch.slug === "audio-to-everywhere" || branch.slug === "studio-copywriter" ? "runStudio(event)" : branch.slug === "studio-transcriber" ? "event.preventDefault();confirmStudioTranscript()" : branch.slug === "studio-video" ? "event.preventDefault();makeStudioVideo()" : branch.slug === "studio-notifier" ? "sendStudioNotice(event)" : `runBranch(event,'${branch.slug}')`}"
                 >
 
-                  ${isChristmasFile ? `<p>当前是本地预览。打开线上圣诞邮局就能种树并生成分享链接。</p>` : branchForm(branch)}
+                  ${isChristmasFile ? `<p>当前是本地预览。打开线上圣诞邮局就能种树并生成分享链接。</p>` : isChristmas ? "" : branchForm(branch)}
 
                   <div class="use-actions">
 
@@ -3857,7 +3843,7 @@
                       type="submit"
                       class="btn btn-primary tactile"
                     >
-                      ${isChristmas ? "种树并生成分享链接" : branch.slug === "friends-anon-question-box" ? "创建提问箱" : branch.slug === "audio-to-everywhere" ? "3 · 生成三种文案" : branch.slug === "studio-transcriber" ? "确认转写稿" : branch.slug === "studio-copywriter" ? "生成三种文案" : branch.slug === "studio-video" ? "生成配音与视频" : branch.slug === "studio-notifier" ? "发送站内通知" : "生成结果"} <span aria-hidden="true">→</span>
+                      ${isChristmas ? "创建我的圣诞树" : branch.slug === "friends-anon-question-box" ? "创建提问箱" : branch.slug === "audio-to-everywhere" ? "3 · 生成三种文案" : branch.slug === "studio-transcriber" ? "确认转写稿" : branch.slug === "studio-copywriter" ? "生成三种文案" : branch.slug === "studio-video" ? "生成配音与视频" : branch.slug === "studio-notifier" ? "发送站内通知" : "生成结果"} <span aria-hidden="true">→</span>
                     </button>`}
 
                     <button
@@ -3871,7 +3857,7 @@
 
                   </div>
 
-                  ${isChristmas && !isChristmasFile ? `<p id="christmasStatus" class="christmas-status" role="status"></p>` : ""}
+                  ${isChristmas && !isChristmasFile ? `<div data-tree-customization></div><p id="christmasStatus" class="christmas-status" role="status"></p>` : ""}
                 </form>
 
                 ${isChristmas || branch.slug === "friends-anon-question-box" ? "" : `<div class="adaptation">
@@ -3913,17 +3899,22 @@
 
           </div>
         </main>
+        ${isChristmas ? `<footer class="postal-create-footer">
+          <a href="${isChristmasFile ? CHRISTMAS_LIVE_URL : "#branch/" + CHRISTMAS_BRANCH}"
+            ${isChristmasFile ? "" : 'onclick="focusChristmasCreation(event)"'}>创建我的圣诞树</a>
+        </footer>` : ""}
       `;
     }
 
     function loadChristmasClient() {
-      return import("./christmas/client.js?v=3");
+      return import("./christmas/client.js?v=4");
     }
 
     async function showChristmasTrees(section, countVisit) {
       try {
         const client = await loadChristmasClient();
         if (!section.isConnected) return;
+        client.mountTreeCustomization(app.querySelector("#branchForm"));
         if (countVisit) client.countVisit();
         const list = section.querySelector("ul");
         list.replaceChildren();
@@ -3931,7 +3922,7 @@
           const item = document.createElement("li");
           const link = document.createElement("a");
           link.href = client.activityLink("owner", id);
-          link.textContent = tree.name || "打开我的圣诞树";
+          link.textContent = tree.name ? client.treeTitle(tree) : "打开我的圣诞树";
           item.append(link);
           list.append(item);
         }
@@ -3939,6 +3930,13 @@
       } catch {
         // The form exposes load errors when the visitor tries to create a tree.
       }
+    }
+
+    function focusChristmasCreation(event) {
+      event.preventDefault();
+      const button = app.querySelector("#branchForm button[type=submit]");
+      button?.focus();
+      button?.scrollIntoView({ block: "center" });
     }
 
     async function createChristmasTree(event) {
