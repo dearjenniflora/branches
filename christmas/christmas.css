@@ -410,7 +410,7 @@ body { padding-bottom: calc(52px + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* Keep the controls at the same height as the cover unfolds. */
-#tree-inbox { width: min(850px, calc(100% - 30px)); margin: 0 auto; }
+#tree-inbox { width: min(850px, calc(100% - 30px)); margin: 0 auto; overflow-x: clip; overflow-clip-margin: 14px; }
 #tree-inbox .view-bar { margin: 0 auto; max-width: 670px; }
 #tree-inbox .view-bar h2 { font-size: 1rem; font-weight: 500; letter-spacing: .14em; }
 #close-book { text-align: right; }
@@ -464,15 +464,20 @@ body { padding-bottom: calc(52px + env(safe-area-inset-bottom, 0px)); }
 }
 .leaves { position: absolute; inset: 0; perspective: 1450px; }
 .binding.turning .leaves { pointer-events: none; }
+/* The cover pivots as a single board, without the site's button press effect. */
+#blessing-book .book-cover { transition: none; }
+#blessing-book .book-cover:active { transform: none; filter: none; }
+#blessing-book .turn-controls .plain:disabled, #close-book:disabled { opacity: 1; }
 .book-face.lifting { z-index: 3; }
+.book-face.fold-back { z-index: 4; }
 .fold-layer {
   position: absolute;
   inset: 0;
   z-index: 4;
   pointer-events: none;
-  filter: drop-shadow(0 calc(7px * var(--lift)) calc(10px * var(--lift)) rgb(54 29 7 / 32%));
+  overflow-x: clip;
+  clip-path: inset(-14% 0 -3%);
 }
-.single .fold-layer { clip-path: inset(-14% 0 -3%); }
 .book-sparks { position: absolute; inset: -25px -8px 0; pointer-events: none; overflow: hidden; }
 .book-sparks i {
   position: absolute;
@@ -606,19 +611,15 @@ body { padding-bottom: calc(52px + env(safe-area-inset-bottom, 0px)); }
   pointer-events: none;
 }
 .book-paper.left::before { inset-inline: 5% 7.5%; }
-.fold-layer .book-paper::after {
-  content: "";
+.fold-light {
   position: absolute;
-  inset: 0;
+  left: 0;
+  top: -50%;
+  height: 200%;
+  width: 140px;
+  transform-origin: left center;
   pointer-events: none;
-  opacity: var(--lift);
-  background: linear-gradient(var(--fold-angle),
-    #69451e88 calc(var(--fold-line) - 14px),
-    #b48b5255 var(--fold-line),
-    #fffef6cf calc(var(--fold-line) + 19px),
-    #fff8dd66 calc(var(--fold-line) + 36px),
-    #996b393d calc(var(--fold-line) + 76px),
-    transparent calc(var(--fold-line) + 135px));
+  background: linear-gradient(90deg, #8755248a, #fffef6cf 24px, #fff8dd66 43px, #996b393d 76px, transparent);
 }
 .book-paper header { display: grid; gap: 4px; color: #8c3433; font-size: clamp(13px, 5cqw, 21px); }
 .book-paper time { color: #735331; font-size: .78rem; font-size: clamp(10px, 6.9cqw, 14px); }
@@ -683,7 +684,7 @@ body { padding-bottom: calc(52px + env(safe-area-inset-bottom, 0px)); }
   .book-cover::after { content: ""; position: absolute; inset: 0; background: linear-gradient(112deg,transparent 36%,#fff7ce21 49%,transparent 62%); pointer-events: none; animation: glint 7s ease-in-out infinite; }
   .binding::after { animation: silk-sway 4.3s ease-in-out infinite alternate; }
   .binding.turning::after { animation: silk-flick .76s ease-in-out; }
-  .book-paper.arriving :is(.book-writing p, .sender) { opacity: 0; }
+  .book-paper.arriving :is(.book-writing p, .sender, footer i) { opacity: 0; }
   .book-paper:not(.arriving):not(.blank) .book-writing p {
     -webkit-mask-image: linear-gradient(135deg, #000 33%, transparent 65%);
     mask-image: linear-gradient(135deg, #000 33%, transparent 65%);
@@ -699,8 +700,8 @@ body { padding-bottom: calc(52px + env(safe-area-inset-bottom, 0px)); }
   }
   @keyframes ink-sign { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
   .book-sparks.lit i { animation: golden-flurry 1.12s ease-out calc(.32s + var(--delay)) both; }
-  .binding.spread:not(.turning) .book-paper footer i { animation: wax-seal .46s cubic-bezier(.2,.75,.3,1.4) both; }
-  .binding.spread:not(.turning) .book-paper.right footer i { animation-delay: .09s; }
+  .book-paper:not(.arriving) footer i { animation: wax-seal .46s cubic-bezier(.2,.75,.3,1.4) both; }
+  .book-paper.right:not(.arriving) footer i { animation-delay: .09s; }
   @keyframes glint { 0%,60% { transform: translateX(-110%); } 88%,100% { transform: translateX(110%); } }
   @keyframes silk-sway { from { transform: rotate(-4deg); } to { transform: rotate(5deg); } }
   @keyframes silk-flick { 0%,100% { transform: rotate(-4deg); } 45% { transform: rotate(18deg); } 72% { transform: rotate(-9deg); } }

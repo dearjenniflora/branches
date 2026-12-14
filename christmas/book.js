@@ -144,97 +144,116 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, updateCount, 
   if (compact.addEventListener) compact.addEventListener("change", syncLayout);
   else compact.addListener(syncLayout);
 
-  // Measure from the spine toward the lifting corner. The sheet and its
-  // reverse share a moving crease, reflected about x + slope * y = top.
-  async function flip(old, fresh, backwards) {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches ||
-        !CSS.supports("clip-path", "polygon(0 0,100% 0,0 100%)")) return;
-    const single = pageCount === 1;
-    const closing = fresh[0].classList.contains("book-cover");
-    const cover = closing || index === -1;
-    const direction = backwards && !cover ? -1 : 1;
-    const front = cover ? (closing ? fresh : old)[0] : old[direction === 1 ? pageCount - 1 : 0];
-    const under = closing ? old : fresh;
-    const base = under[direction === 1 ? pageCount - 1 : 0];
-    const back = single ? document.createElement("div") : under[direction === 1 ? 0 : 1];
-    const layer = document.createElement("div");
-    layer.className = "fold-layer";
-    if (single) {
-      // A blank reverse keeps the next letter private until the sheet lands.
-      back.className = "book-face book-paper single-page";
-      back.setAttribute("aria-hidden", "true");
-      leaves.append(layer);
-    } else {
-      back.before(layer);
+  // The board stays rigid. On a spread the left page is its inside lining.
+  function swingCover(board, pages, play) {
+    const base = pages[pages.length - 1];
+    const single = pages.length === 1;
+    const shift = base.offsetLeft - board.offsetLeft;
+    const scale = board.offsetWidth / base.offsetWidth;
+    board.classList.add("lifting");
+    play(board, [
+      { transform: "translateX(0px) rotateY(0deg)" },
+      { transform: `translateX(${shift}px) rotateY(${single ? -100 : -180}deg)` }
+    ]);
+    play(base, [
+      { transform: `translateX(${-shift}px) scaleX(${scale})`, opacity: 0 },
+      { opacity: 1, offset: .16 },
+      { transform: "translateX(0px) scaleX(1)", opacity: 1 }
+    ]);
+    if (!single) {
+      play(pages[0], [
+        { transform: `translateX(${-shift}px) rotateY(180deg) scaleX(${scale})` },
+        { transform: "translateX(0px) rotateY(0deg) scaleX(1)" }
+      ]);
     }
-    layer.append(back);
-    const width = base.offsetWidth, height = base.offsetHeight;
-    const startWidth = front.offsetWidth, left = front.offsetLeft;
-    const spine = base.offsetLeft + (direction < 0 ? width : 0);
-    const origin = back.offsetLeft + (direction > 0 ? width : 0);
-    const duration = cover ? 1040 : single ? 880 : 960;
+  }
+
+  // Both sides of a leaf follow the same moving crease. Compute the paths
+  // once, so the browser can interpolate them on the same animation timeline.
+  function curlPaper(old, fresh, backwards, play, temporary) {
+    const single = old.length === 1;
+    const direction = backwards ? -1 : 1;
+    const front = old[backwards ? 0 : old.length - 1];
+    const width = front.offsetWidth, height = front.offsetHeight;
+    let back = fresh[backwards ? fresh.length - 1 : 0];
+    if (single) {
+      const layer = document.createElement("div");
+      layer.className = "fold-layer";
+      layer.setAttribute("aria-hidden", "true");
+      back = document.createElement("div");
+      back.className = "book-face book-paper single-page";
+      layer.append(back);
+      leaves.append(layer);
+      temporary.push(layer);
+    }
     front.classList.add("lifting");
-    back.style.transformOrigin = direction > 0 ? "right top" : "left top";
+    back.classList.add("fold-back");
+    const light = document.createElement("div");
+    light.className = "fold-light";
+    back.append(light);
+    temporary.push(light);
 
-    function paint(p) {
-      const slide = Math.min(1, p * 1.35);
-      const hinge = cover ? left + (spine - left) * slide : spine;
-      const w = startWidth + (width - startWidth) * slide;
-      const bottom = (1 - p) * w;
-      const slope = .68 * (w / height) * (1 - p) ** 2;
-      const top = bottom + slope * height;
-      const angle = Math.atan(slope);
+    const origin = backwards ? "left center" : "right center";
+    const anchor = backwards ? "100%" : "0%";
+    const frontFrames = [], backFrames = [], lightFrames = [];
+    for (let step = 0; step <= 32; step++) {
+      const rest = 1 - step / 32;
+      const bottom = rest * width;
+      const top = bottom + .68 * width * rest ** 2;
+      const angle = Math.atan((top - bottom) / height);
       const distance = top * Math.cos(angle);
-      const lift = Math.sin(Math.PI * p);
-      const dx = direction * 2 * distance * Math.cos(angle);
+      const lift = Math.sin(Math.PI * rest);
+      const dx = direction * (2 * distance * Math.cos(angle) - (single ? width : 0));
       const dy = 2 * distance * Math.sin(angle);
-      if (cover) {
-        front.style.transform = `translateX(${hinge - left}px) scaleX(${w / startWidth})`;
-        base.style.transform = `translateX(${hinge - spine}px) scaleX(${w / width})`;
-      }
-      back.style.transform = `translate(${hinge - origin + dx}px,${dy}px) rotate(${direction * 2 * angle}rad) scaleX(${w / width})`;
-
-      // Curve both cut edges around the fold. A slight overlap hides subpixel
-      // gaps on high-density screens. The page text itself stays in the DOM.
-      const anchor = direction > 0 ? "0%" : "100%";
       const face = [anchor + " 0"], reverse = [anchor + " 0"];
       for (let i = 0; i <= 12; i++) {
         const t = i / 12;
-        const x = top - slope * height * t;
-        const bow = 4 * t * (1 - t) * lift * w * .033;
-        const u = (x + bow + .5) / w;
-        const v = 1 - (x - bow) / w;
-        face.push(`${100 * (direction > 0 ? u : 1 - u)}% ${100 * t}%`);
-        reverse.push(`${100 * (direction > 0 ? v : 1 - v)}% ${100 * t}%`);
+        const x = (top + (bottom - top) * t) / width;
+        const bow = 4 * t * (1 - t) * lift * .033;
+        const u = Math.min(1, x + bow + lift / width);
+        const v = Math.max(0, 1 - x + bow);
+        face.push(`${100 * (backwards ? 1 - u : u)}% ${100 * t}%`);
+        reverse.push(`${100 * (backwards ? 1 - v : v)}% ${100 * t}%`);
       }
       face.push(anchor + " 100%");
       reverse.push(anchor + " 100%");
-      front.style.clipPath = "polygon(" + face.join(",") + ")";
-      back.style.clipPath = "polygon(" + reverse.join(",") + ")";
-      back.style.setProperty("--fold-angle", direction * (angle - Math.PI / 2) + "rad");
-      back.style.setProperty("--fold-line", distance + "px");
-      layer.style.setProperty("--lift", lift);
-    }
-
-    try {
-      await new Promise((resolve, reject) => {
-        const start = performance.now();
-        function frame(now) {
-          if (!layer.isConnected || root.closest("[hidden]")) return resolve();
-          const t = Math.max(0, Math.min(1, (now - start) / duration));
-          const progress = t * t * (3 - 2 * t);
-          try { paint(closing ? 1 - progress : progress); }
-          catch (error) { reject(error); return; }
-          if (t < 1) requestAnimationFrame(frame);
-          else resolve();
-        }
-        frame(start);
+      frontFrames.push({ clipPath: "polygon(" + face.join(",") + ")" });
+      backFrames.push({
+        transformOrigin: origin,
+        transform: `translate(${dx}px,${dy}px) rotate(${direction * 2 * angle}rad)`,
+        clipPath: "polygon(" + reverse.join(",") + ")"
       });
+      const middle = (top + bottom) / 2;
+      lightFrames.push({
+        transform: `translateX(${backwards ? middle : width - middle}px) rotate(${direction * -angle}rad) scaleX(${-direction})`,
+        opacity: lift
+      });
+    }
+    play(front, frontFrames);
+    play(back, backFrames);
+    play(light, lightFrames);
+  }
+
+  async function flip(old, fresh, backwards) {
+    if (!leaves.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const closing = fresh[0].classList.contains("book-cover");
+    const hardCover = closing || index === -1;
+    const motions = [], temporary = [];
+    const options = {
+      duration: !hardCover && pageCount === 1 ? 880 : 960,
+      easing: "cubic-bezier(.42,0,.36,1)",
+      direction: closing ? "reverse" : "normal",
+      fill: "both"
+    };
+    const play = (element, frames) => motions.push(element.animate(frames, options));
+    try {
+      if (hardCover) swingCover(closing ? fresh[0] : old[0], closing ? old : fresh, play);
+      else curlPaper(old, fresh, backwards, play, temporary);
+      await Promise.all(motions.map(m => m.finished || new Promise(done => { m.onfinish = m.oncancel = done; })));
     } finally {
-      front.classList.remove("lifting");
-      for (const el of [front, back, base]) el.removeAttribute("style");
-      if (single) layer.remove();
-      else layer.replaceWith(back);
+      motions.forEach(m => m.cancel());
+      temporary.forEach(node => node.remove());
+      for (const page of [...old, ...fresh]) page.classList.remove("lifting", "fold-back");
     }
   }
 
@@ -263,7 +282,6 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, updateCount, 
       old.forEach(face => face.setAttribute("aria-hidden", "true"));
       fresh.forEach(face => face.classList.add("arriving"));
       leaves.append(...fresh);
-      binding.classList.toggle("spread", to >= 0);
       binding.classList.add("turning");
       sparks.classList.toggle("lit", opening);
       try {
@@ -317,7 +335,7 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, updateCount, 
     busy = false;
     index = -1;
     syncLayout();
-    binding.classList.remove("turning", "spread");
+    binding.classList.remove("turning");
     sparks.classList.remove("lit");
     leaves.replaceChildren(cover());
     note.textContent = "";
