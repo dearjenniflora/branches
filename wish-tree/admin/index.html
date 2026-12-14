@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>兑换管理 · 心愿圣诞树</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 20% 0%,#113341,transparent 70%),#080f20;color:#fff9ed;min-height:100vh;font:16px/1.7 system-ui,sans-serif;color-scheme:dark}
+main{margin:auto;width:min(92vw,670px);padding:8vh 0}
+header{display:flex;align-items:center;justify-content:space-between}
+h1{font:500 clamp(25px,5vw,34px) "Songti SC",serif;color:#ffe6b7}
+p{margin:8px 0}.muted,article,details{color:#bdc8da;font-size:14px}
+#batches{white-space:pre-line;font:14px/2 ui-monospace,monospace}
+form,#issued,section{padding:20px;border-radius:18px;border:1px solid #ffffff20;background:#10243a96;margin:15px 0}
+label{display:block;color:#ffe6b7;font-weight:600}
+input,select,textarea,button{font:inherit;padding:10px 15px;border:1px solid #ffffff35;border-radius:12px;background:#050c1ba6;margin:10px 4px 0 0}
+input,textarea{width:100%}#count{width:100px}
+textarea{font-size:14px}
+button,a,summary{cursor:pointer;color:#ffe4af}
+button{background:#ffe4af;color:#362609;font-weight:600}
+button:disabled{opacity:.5}
+#logout{background:transparent;color:#ffe4af;font-size:14px}
+.form-status{color:#ffe4af;font-size:14px}.form-status:empty{display:none}
+</style></head>
+<body><main>
+<header><h1>心愿圣诞树 · 兑换管理</h1><button id="logout" hidden>退出</button></header>
+<form id="login" autocomplete="off">
+<label for="key">管理密钥</label>
+<input id="key" name="key" type="password" required autocomplete="off">
+<button>进入后台</button>
+<p class="form-status" role="status"></p>
+</form>
+<div id="wish-admin" hidden>
+<section>
+<p id="wish-stats"></p>
+<p class="muted">统计不含测试码。未兑换包括买家已收到但尚未使用的码。销量和可售库存请到爱发电查看。</p>
+<details><summary>查看最近批次</summary><div id="batches"></div></details>
+<button id="refresh">刷新统计</button>
+</section>
+          <form id="issue-code">
+            <label for="count">生成一次性兑换码（每次 1 至 100 个）</label>
+            <input type="number" min="1" max="100" value="1" name="count" id="count" required>
+            <button class="button" type="submit">生成兑换码</button>
+            <p class="form-status" role="status"></p>
+          </form>
+          <div id="issued" hidden>
+            <p>明码只显示这一次。请立即保存，每行一条，整批粘贴到爱发电「添加自动随机回复」，不要重复导入。</p>
+            <textarea id="codes" rows="5" readonly aria-label="本次生成的兑换码"></textarea>
+            <a class="plain" id="download-codes">下载 TXT</a>
+          </div>
+          <form id="wish-store">
+            <label for="store-link">收款商品链接</label>
+            <p class="muted">请先确认商品价格为 ¥1.99，且付款后会发送未使用的兑换码。填写 HTTPS 链接后开放购买，留空保存即可关闭。</p>
+            <input type="url" id="store-link" name="url" placeholder="https://" autocomplete="off" maxlength="1500">
+            <button class="button" type="submit">保存购买入口</button>
+            <p class="form-status" role="status"></p>
+          </form>
+          <form id="manage-code">
+            <label for="target-code">换设备或退款处理</label>
+            <p class="muted">核实原订单后再操作。重置允许原码重新兑换，作废将永久停用。两者都会取消原浏览器的后续访问。</p>
+            <input type="text" id="target-code" name="code" placeholder="输入订单对应的兑换码" required autocomplete="off">
+            <select name="action" aria-label="处理方式"><option value="reset">重置绑定</option><option value="revoke">永久作废</option></select>
+            <button class="button" type="submit">确认处理</button>
+            <p class="form-status" role="status"></p>
+          </form>
+</div><a href="../">查看兑换页 ↗</a></main><script src="admin.js?v=1"></script></body></html>

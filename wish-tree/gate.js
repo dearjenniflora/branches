@@ -1,0 +1,102 @@
+const el = id => document.getElementById(id);
+const base = ["localhost","127.0.0.1"].includes(location.hostname)
+  ? "http://127.0.0.1:8787/wish-api/"
+  : "https://branches-api.dearjenniflora.com/wish-api/";
+const storage = "branches.wish.access.v1";
+for (let i = 0; i < 155; i++) {
+  const star = document.createElement("i");
+  const width = 0.7 + Math.random() ** 3 * 2;
+  star.style.cssText = `left:${Math.random()*100}%;top:${Math.random()*100}%;width:${width}px;height:${width}px;opacity:${Math.random()*.62}`;
+  el("stars").append(star);
+}
+const demo = el("demo");
+el("play").onclick = async () => {
+  demo.controls = true;
+  el("play").hidden = true;
+  try { await demo.play(); }
+  catch { el("play").hidden = false; el("status").textContent = "视频暂时无法播放，请稍后重试。"; }
+};
+demo.onended = () => { demo.controls = false; el("play").hidden = false; };
+function saved() {
+  try { return localStorage.getItem(storage); } catch { return null; }
+}
+function deviceKey() {
+  const key = saved() || Array.from(crypto.getRandomValues(new Uint8Array(32)), n => n.toString(16).padStart(2,"0")).join("");
+  try {
+    localStorage.setItem(storage, key);
+    if (saved() === key) return key;
+  } catch {}
+  throw new Error("请允许浏览器保存网站数据后再兑换。");
+}
+async function request(path, init = {}) {
+  const signal = new AbortController();
+  const timer = setTimeout(() => signal.abort(), 25000);
+  try {
+    const response = await fetch(base + path, { ...init, signal: signal.signal, cache: "no-store", credentials: "omit" });
+    const data = await response.json();
+    if (response.status === 403 && path === "experience") return null;
+    if (!response.ok) throw new Error(data.error || "暂时无法核验，请稍后重试。");
+    return data;
+  } catch (error) {
+    if (error.name === "Error") throw error;
+    throw new Error("网络连接失败，请刷新重试，无需重复购买。");
+  } finally { clearTimeout(timer); }
+}
+async function enter(access) {
+  const content = await request("experience", { headers: { Authorization: "Bearer " + access } });
+  if (!content) return false;
+  if (!content.html?.startsWith("<!doctype html>")) throw new Error("加载失败，请刷新页面。");
+  // Replace the gate only with the authenticated Worker response. No credentials in URLs or exported cards.
+  demo.pause();
+  document.open();
+  document.write(content.html);
+  document.close();
+  return true;
+}
+const form = el("redeem");
+const button = form.querySelector("button");
+const statusLine = el("status");
+form.onsubmit = async e => {
+  e.preventDefault();
+  if (button.disabled) return;
+  const value = el("code").value.trim();
+  const matches = value.match(/[A-HJ-NP-Z2-9]{4}(?:-[A-HJ-NP-Z2-9]{4}){4}/gi) || [];
+  if (matches.length > 1) {
+    statusLine.textContent = "一次只能兑换一个码。";
+    return;
+  }
+  const code = matches[0] || value;
+  button.disabled = true;
+  statusLine.textContent = "正在为你点亮圣诞树…";
+  try {
+    const access = deviceKey();
+    await request("redeem", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, access }) });
+    if (!await enter(access)) throw new Error("暂时无法进入，请刷新页面重试。");
+  } catch (error) {
+    statusLine.textContent = error.message;
+    button.disabled = false;
+  }
+};
+async function init() {
+  const access = saved();
+  if (access) {
+    try { if (await enter(access)) return; }
+    catch (error) {
+      statusLine.textContent = error.message;
+      el("label").textContent = "刷新后重试，请勿重复购买";
+      button.disabled = false;
+      return;
+    }
+  }
+  button.disabled = false;
+  try {
+    const { url, priceFen } = await request("store");
+    if (url && priceFen === 199) {
+      el("buy").href = url;
+      el("label").textContent = "去爱发电购买兑换码 ↗";
+    } else el("label").textContent = "即将开售";
+  } catch {
+    if (el("label")) el("label").textContent = "暂时无法查询商品";
+  }
+}
+init();
