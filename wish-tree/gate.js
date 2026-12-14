@@ -60,12 +60,13 @@ function linkPreview(note, preferred, unlock) {
   viewer.addEventListener("close", clearPhoto);
   async function choose(id) {
     if (busy) return;
+    let empty = false;
     busy = connect.disabled = true;
     connect.textContent = "取信中…";
     list.replaceChildren();
     status.textContent = "正在取信…";
     try {
-      const client = await import("../christmas/client.js?v=11");
+      const client = await import("./letters.js?v=1");
       const trees = client.savedTrees();
       const source = id ? trees.find(([treeId]) => treeId === id) : trees.length === 1 && trees[0];
       if (!source) {
@@ -82,8 +83,10 @@ function linkPreview(note, preferred, unlock) {
         return;
       }
       const [treeId, {key}] = source;
+      const markRead = client.mailbox(treeId);
       const {messages, nextBefore} = await client.api("trees/" + treeId + "/owner", {key});
       if (!messages.length) {
+        empty = true;
         status.textContent = "这棵树还没有来信。去邮局生成海报，邀请朋友写祝福吧。";
         if (!id && !picker.open) picker.showModal();
         return;
@@ -92,6 +95,7 @@ function linkPreview(note, preferred, unlock) {
       const more = messages.length > 3 || !!nextBefore;
       try { sessionStorage.setItem("branches.wish.postbox", treeId); } catch {}
       note.readPhoto = async message => {
+        markRead(message);
         clearPhoto();
         if (!message.has_photo) return;
         const ticket = reading;
@@ -116,6 +120,7 @@ function linkPreview(note, preferred, unlock) {
       if (!note.readPhoto) {
         connect.textContent = "联动邮局";
         note.setLetters(null, false);
+        if (id) el("hint").textContent = empty ? "尚未收到祝福 · 轻点示例信封" : "取信失败 · 轻点示例信封";
       }
     }
   }
@@ -129,6 +134,7 @@ async function preview() {
   const actions = el("actions").content;
   let preferred;
   try { preferred = sessionStorage.getItem("branches.wish.postbox"); } catch {}
+  if (location.hash.startsWith("#mail=")) preferred = location.hash.slice(6);
   if (preferred) el("checkout").content.querySelector("#sample-note").setAttribute("data-loading", "");
   const checkout = el("checkout").innerHTML;
   showTree(html.replace('<dialog id="guide">', () => checkout + '<dialog id="guide">'));

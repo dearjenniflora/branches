@@ -382,7 +382,7 @@ function posterMeter(section) {
 // Only the message numbers and read flags belong in this browser, never the letters.
 function ownerMail(id, tree, load) {
   const key = "branches.christmas.mail." + id;
-  const button = $('[data-open="tree-inbox"]');
+  const button = $("#view-blessings");
   const home = $("#tree-home");
   const stars = $(".owner-tree svg");
   const states = new Map();
@@ -457,7 +457,11 @@ function ownerMail(id, tree, load) {
     return request;
   }
   function checkHome() {
-    if (!document.hidden && !home.hidden) refresh().catch(() => {});
+    if (!document.hidden && !home.hidden) {
+      merge();
+      renderMail();
+      refresh().catch(() => {});
+    }
   }
   observe(tree);
   window.addEventListener("storage", event => {
@@ -490,7 +494,9 @@ async function owner(id) {
   if (remember(id, { key, viaAccount: tree.viaAccount, name: tree.name, avatar: tree.avatar }) && location.hash) {
     history.replaceState(null, "", location.pathname + location.search);
   }
-  const gestureOffer = `<a class="gesture-offer" href="../wish-tree/?v=unseal1" target="_top" rel="noreferrer">
+  const wishPage = "../wish-tree/?v=mail1";
+  const wishLink = wishPage + "#mail=" + id;
+  const gestureOffer = `<a class="gesture-offer" href="${wishLink}" target="_top" rel="noreferrer">
           <span>与朋友们的祝福手势交互<small>查看演示与兑换</small></span>
           <svg aria-hidden="true" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M5 19 19 5M6 5h13v13"/>
@@ -508,8 +514,7 @@ async function owner(id) {
       <div class="share-actions">
         <button type="button" class="button" id="open-poster" data-open="poster-editor">生成我的分享海报</button>
         <p class="muted">海报自带二维码，好友一扫就能写祝福</p>
-        <button type="button" class="button secondary" data-open="tree-inbox">查看祝福</button>
-        ${gestureOffer}
+        <a class="button secondary" id="view-blessings" href="${wishLink}" target="_top" rel="noreferrer">查看祝福</a>
       </div>
       <nav class="owner-links" aria-label="我的圣诞树">
         <a class="plain postal-account" href="./?account=1&tree=${id}">${postalAccount() ? "我的账号" : "注册 / 登录"}</a>
@@ -555,6 +560,7 @@ async function owner(id) {
       <section class="surface link-panel account-options">
         <h2>保存我的祝福</h2>
         <a class="button secondary" href="./?account=1&tree=${id}">${tree.viaAccount ? "已存入账号 · 管理账号" : postalAccount() ? "存入我的邮局账号" : "注册 / 登录 · 换设备找回圣诞树"}</a>
+        <button class="button secondary" data-open="tree-inbox">翻阅全部祝福</button>
         <button class="button" data-open="tree-album">一键导出全部祝福</button>
       </section>
       <section class="surface link-panel">
@@ -577,8 +583,8 @@ async function owner(id) {
       </section>
     </section>
   `, treeTitle(tree));
-  // Only carry the selection across this tab. Never put a private key in the URL.
-  for (const offer of app.querySelectorAll(".gesture-offer")) {
+  // The link identifies the public tree only. Credentials stay on this device.
+  for (const offer of app.querySelectorAll("#view-blessings, .gesture-offer")) {
     offer.addEventListener("click", () => {
       try { sessionStorage.setItem("branches.wish.postbox", id); } catch {}
     });
@@ -711,8 +717,10 @@ async function owner(id) {
       showView(id);
     });
   }
-  window.addEventListener("popstate", event => showView(event.state?.treeView || "tree-home"));
+  window.addEventListener("popstate", event => showView(event.state?.treeView ||
+    (params.has("book") ? "tree-inbox" : "tree-home")));
   if (history.state?.treeView) showView(history.state.treeView);
+  else if (params.has("book")) showView("tree-inbox");
   if (tree.viaAccount) $("#owner-link").closest("section").hidden = true;
   else setupOwnerLink(activityLink("owner", id, key));
   const checkAccess = () => {
@@ -733,7 +741,7 @@ async function owner(id) {
       if (!/2g/.test(navigator.connection?.effectiveType || "")) {
         const hint = document.createElement("link");
         hint.rel = "prefetch";
-        hint.href = "../wish-tree/?v=unseal1";
+        hint.href = wishPage;
         hint.fetchPriority = "low";
         document.head.append(hint);
       }
