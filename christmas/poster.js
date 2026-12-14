@@ -1,3 +1,4 @@
+import { countVisit } from "./client.js?v=11";
 import { posterSize, posterText, treeStyles } from "./poster-config.js?v=4";
 
 import { avatarStyle, mountAvatarPicker } from "./profile.js?v=5";
@@ -253,7 +254,9 @@ export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, savePr
   const canvas = find("canvas");
   const output = find("#poster-output");
   const colors = themeColors();
-  const qr = qrcodegen.QrCode.encodeText(inviteUrl.href, qrcodegen.QrCode.Ecc.MEDIUM);
+  const tagged = new URL(inviteUrl);
+  tagged.searchParams.set("from", "qr");
+  const qr = qrcodegen.QrCode.encodeText(tagged.href, qrcodegen.QrCode.Ecc.MEDIUM);
   const glyphs = [posterText.firstLine, ...posterText.secondLine, posterText.scan,
     posterText.invitation(""), posterText.brand].join("");
   const fonts = document.fonts?.load
@@ -305,6 +308,7 @@ export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, savePr
         meter.stop();
         save.href = src;
         output.hidden = share.hidden = edit.hidden = false;
+        countVisit("poster");
       } catch {
         if (revision !== version) return;
         canvas.hidden = true;

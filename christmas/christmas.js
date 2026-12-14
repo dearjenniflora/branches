@@ -1,7 +1,7 @@
-import { photoPicker, privatePhotoViewer } from "./photos.js?v=2";
+import { photoPicker, privatePhotoViewer } from "./photos.js?v=3";
 import { lightTree, notice } from "./feedback.js?v=2";
 import { activityLink, api, countVisit, keyPattern, ownTrees, randomUuid, remember,
-  latestOwnerLink, savedTrees, takePlantingReceipt, uuid, visitorId } from "./client.js?v=10";
+  latestOwnerLink, savedTrees, takePlantingReceipt, uuid, visitorId } from "./client.js?v=11";
 import { createTreeHref, showAvatar, treeTitle } from "./profile.js?v=5";
 import { treeStyles } from "./poster-config.js?v=4";
 
@@ -205,7 +205,7 @@ async function guest(id) {
     spark?.();
   });
 
-  countVisit();
+  countVisit(params.get("from") === "qr" ? "qr" : "guest");
   let pending;
   onSubmit("#message-form", async data => {
     const signed = data.get("signature") === "signed";
@@ -486,6 +486,7 @@ async function owner(id) {
     throw error;
   }
   $(".postal-create-footer").hidden = true;
+  countVisit();
   if (remember(id, { key, name: tree.name, avatar: tree.avatar }) && location.hash) {
     history.replaceState(null, "", location.pathname + location.search);
   }
@@ -615,7 +616,7 @@ async function owner(id) {
     fullTree.src = treeStyles.classic.full;
     let timer;
     try {
-      const poster = new URL("./poster.js?v=9", import.meta.url);
+      const poster = new URL("./poster.js?v=10", import.meta.url);
       const qr = new URL("./vendor/qrcodegen.js", import.meta.url);
       if (attempts++) {
         for (const url of [poster, qr]) url.searchParams.set("retry", Date.now());
@@ -763,95 +764,9 @@ async function lights(id) {
   countVisit();
 }
 
-const metrics = [
-  ["visits", "访问量"], ["users", "参与用户数"], ["trees", "圣诞树数"],
-  ["messages", "留言数"], ["paid_users", "付费人数"], ["revenue_fen", "收入"], ["conversion", "转化率"]
-];
-
-function metricValue(row, field) {
-  if (field === "revenue_fen") return "¥" + (row[field] / 100).toFixed(2);
-  if (field === "conversion") return (row[field] * 100).toFixed(2) + "%";
-  return row[field].toLocaleString("zh-CN");
-}
-
-function admin() {
-  render(`
-    <section class="wrap inner-heading">
-      <p class="eyebrow">枝间 · 圣诞邮局</p><h1>活动后台</h1>
-    </section>
-    <section class="wrap surface admin-panel">
-      <form id="login">
-        <label for="admin-key">管理员密钥</label>
-        <input id="admin-key" name="key" type="password" required autocomplete="off">
-        <button class="button" type="submit">查看数据</button>
-        <p class="form-status" role="status"></p>
-      </form>
-      <div id="dashboard" hidden>
-        <div class="dashboard-title"><h2>活动概览</h2><button type="button" class="button" id="export">导出 CSV</button></div>
-        <dl class="metrics"></dl>
-        <p class="muted">按北京时间统计。访问量统计活动公开页面的打开次数。参与用户按创建、留言或付费的浏览器去重。转化率为付费人数 ÷ 参与用户数。</p>
-        <p id="export-status" role="status"></p>
-        <div class="table-scroll"><table>
-          <caption>每日数据</caption><thead><tr><th scope="col">日期</th></tr></thead><tbody></tbody>
-        </table></div>
-      </div>
-    </section>
-  `, "活动后台");
-  let adminKey;
-  for (const [, label] of metrics) {
-    const heading = document.createElement("th");
-    heading.scope = "col";
-    heading.textContent = label;
-    $("thead tr").append(heading);
-  }
-  onSubmit("#login", async data => {
-    const key = data.get("key").trim();
-    if (!keyPattern.test(key)) throw new Error("管理密钥格式有误。");
-    const { total, daily } = await api("admin/stats", { key });
-    adminKey = key;
-    $(".metrics").replaceChildren();
-    for (const [field, label] of metrics) {
-      const item = document.createElement("div");
-      const term = document.createElement("dt");
-      const value = document.createElement("dd");
-      term.textContent = label;
-      value.textContent = metricValue(total, field);
-      item.append(term, value);
-      $(".metrics").append(item);
-    }
-    $("tbody").replaceChildren();
-    for (const row of daily) {
-      const line = $("table").tBodies[0].insertRow();
-      for (const value of [row.day, ...metrics.map(([field]) => metricValue(row, field))]) {
-        line.insertCell().textContent = value;
-      }
-    }
-    $("#login").reset();
-    $("#login").hidden = true;
-    $("#dashboard").hidden = false;
-  });
-  $("#export").addEventListener("click", async event => {
-    const button = event.currentTarget;
-    button.disabled = true;
-    setText("#export-status", "");
-    try {
-      const blob = await api("admin/stats.csv", { key: adminKey, csv: true });
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
-      link.download = "枝间圣诞邮局.csv";
-      document.body.append(link);
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-      link.remove();
-    } catch (error) { setText("#export-status", error.message); }
-    finally { button.disabled = false; }
-  });
-}
-
 async function start() {
   if (params.has("admin")) {
-    $("postal-sky")?.remove();
-    return admin();
+    return location.replace("./admin/");
   }
   if (!params.has("owner") && !params.has("t")) updateTreeLinks();
   for (const [mode, view] of [["owner", owner], ["t", guest], ["lights", lights]]) {

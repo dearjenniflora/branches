@@ -95,8 +95,8 @@ export async function api(path, { body, key, csv, photo } = {}) {
   return result;
 }
 
-export function countVisit() {
-  api("visits", { body: {} }).catch(() => {});
+export function countVisit(event = "page") {
+  api("visits", { body: { visitorId, event } }).catch(() => {});
 }
 
 export function savedTrees() {

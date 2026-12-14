@@ -1,0 +1,109 @@
+:root{color-scheme:light;--ink:#152842;--sub:#596979;--line:#dce1e6;--gold:#f0d5a1;font:14px/1.55 system-ui,"PingFang SC",sans-serif;color:var(--ink);background:#f6f6f3;font-variant-numeric:tabular-nums}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body,dl,dd,h1,p{margin:0}
+h1,strong{font-family:"STSong","Songti SC",serif}
+h1{font-size:30px;letter-spacing:.03em}
+.wrap{width:min(1100px,92%);margin:auto}
+.row,nav,strong,.tools,#pages,#search{display:flex;align-items:center;gap:12px}
+.row{justify-content:space-between}
+header{background:white;border-bottom:1px solid var(--line)}
+header .row{height:68px}
+strong{font-size:21px;gap:10px}
+strong svg{color:#a77538}
+small{font:600 10px system-ui;letter-spacing:.2em}
+button,a,select,summary{cursor:pointer;color:inherit}
+button,input,select{font:inherit;background:white;border:1px solid #ccd3da;border-radius:8px;padding:8px 14px;color:inherit}
+button{font-weight:500}
+button:disabled{opacity:.5;cursor:wait}
+a{text-decoration:none}
+button:enabled:hover,a:hover,summary:hover{color:#945c1d}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ac843d;outline-offset:2px}
+header nav,summary,#time,#hint,.entry p{color:var(--sub);font-size:13px}
+#logout{border:0;border-left:1px solid var(--line);border-radius:0;padding:2px 0 2px 14px}
+#login,#records{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+#login{display:grid;grid-template-columns:42% 1fr;max-width:710px;margin:12vh auto;box-shadow:0 16px 60px #162f4b09}
+.cover,#summary{background:radial-gradient(ellipse at right top,#294361,#102039)}
+.cover{background:url(../assets/tree-stardust-small.webp) center/90% auto no-repeat,radial-gradient(ellipse at 50% 40%,#294361,#102039)}
+.entry{padding:46px}
+.entry label{display:block;margin:30px 0 8px}
+.entry input,.primary{width:100%;height:44px}
+.entry p{margin-top:18px}
+.primary{background:var(--ink);color:white;border:0;margin-top:16px}
+.primary:enabled:hover{color:var(--gold)}
+#login-error,#status{color:#ab3926}
+#status{margin-top:12px}
+#dashboard{padding:34px 0 70px}
+.heading{margin-bottom:20px}
+.tools{gap:8px}
+#refresh{display:grid;place-items:center;padding:10px}
+#summary{border-radius:16px;color:white;overflow:hidden;padding:28px 0 18px;position:relative}
+#summary:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 92% 20%,#f2d59d70 1px,transparent 2px),radial-gradient(circle at 57% 72%,#ffffff30 1px,transparent 2px);background-size:129px 83px,167px 107px;pointer-events:none}
+#main-metrics,#extra{display:grid;grid-template-columns:repeat(4,1fr)}
+#main-metrics div{padding-left:clamp(24px,4vw,48px);border-left:1px solid #ffffff29}
+#main-metrics div:first-child{color:var(--gold);border:0}
+#main-metrics dt{letter-spacing:.06em}
+#main-metrics dd{font:500 clamp(32px,4vw,46px)/1.18 Georgia,serif;margin-top:6px}
+#extra{margin-top:26px;position:relative}
+#extra:before{content:"";position:absolute;left:4%;right:4%;height:1px;background:#ffffff29}
+#extra div{padding:16px 0 0 clamp(24px,4vw,48px);display:flex;align-items:baseline;gap:10px}
+#extra dt{color:#d2ddeb;font-size:13px}
+#extra dd{font-weight:600}
+details{margin:13px 3px 22px;color:var(--sub)}
+details p{font-size:13px;margin-top:6px}
+.tabs,.filters{padding:0 24px}
+.tabs{border-bottom:1px solid var(--line)}
+.tabs nav{gap:28px}
+.tabs nav button{padding:20px 0 17px;border:none;border-radius:0;border-bottom:3px solid transparent;font-size:16px;color:var(--sub)}
+.tabs button[aria-pressed=true]{border-color:#b5813c;color:var(--ink);font-weight:650}
+.filters{margin:16px 0;flex-wrap:wrap}
+#search{gap:6px}
+#term{width:215px}
+.scroll{overflow:auto}
+table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap}
+th,td{padding:13px 24px;border-bottom:1px solid #e9ecee}
+th{font-size:13px;font-weight:500;color:var(--sub);background:#f7f8fa}
+td:first-child{white-space:normal;min-width:125px;overflow-wrap:anywhere;font-weight:600}
+tbody tr:last-child td{border:0}
+tbody tr:hover{background:#fbf9f4}
+td button{padding:0;border:0;background:none;color:#315f8b;text-decoration:underline;text-underline-offset:3px}
+#pages{justify-content:center;padding:14px;border-top:1px solid var(--line)}
+#empty{padding:44px;text-align:center;color:var(--sub)}
+@media(max-width:720px){
+  .entry{padding:25px}
+  #login{display:block;max-width:390px;margin:6vh auto}
+  .cover{height:128px;background-size:116px auto,cover}
+  #time,small{display:none}
+  header .row{height:56px}
+  strong{font-size:17px;gap:6px}
+  h1{font-size:24px}
+  #dashboard{padding-top:22px}
+  .heading{margin-bottom:14px}
+  #main-metrics,#extra{grid-template-columns:repeat(2,1fr)}
+  #main-metrics{row-gap:18px}
+  #main-metrics div:nth-child(3){border:none}
+  #main-metrics dd{font-size:32px}
+  #summary{padding:21px 0 16px}
+  #extra{margin-top:18px}
+  #extra div{gap:6px;padding:11px 0 0 18px}
+  #extra dt,#extra dd{font-size:12px}
+  .tabs,.filters{padding:0 13px;gap:6px}
+  .tabs nav{gap:14px}
+  .tabs nav button{font-size:14px}
+  #export{font-size:12px;padding:7px}
+  #search{width:100%}
+  #term{min-width:0;flex:1}
+  input{font-size:16px}
+  #hint{font-size:12px}
+  th,td{padding:11px 14px;font-size:13px}
+  td:first-child{min-width:95px}
+  #records:not(.daily) :is(thead,tr,tbody,table){display:block}
+  #records:not(.daily) thead{display:none}
+  #records:not(.daily) tr{display:grid;grid-template-columns:1fr 1fr;padding:12px 14px;gap:6px 12px;border-top:1px solid var(--line)}
+  #records:not(.daily) td{border:0;padding:0;min-width:0;white-space:normal;overflow-wrap:anywhere}
+  #records:not(.daily) td:before{content:attr(data-label);display:block;font-size:11px;font-weight:400;color:var(--sub)}
+  #records:not(.daily) td:first-child{font-size:15px}
+}
+@media(max-width:380px){.tabs nav{gap:8px}.tabs nav button{font-size:12px}.tabs{padding:0 8px}.tools{gap:4px}select{padding:8px}}
+.daily tr>:first-child{position:sticky;left:0;background-color:#f7f8fa;white-space:nowrap;min-width:0}
+.daily tbody td:first-child{background-color:white}

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://branches-api.dearjenniflora.com http://127.0.0.1:8787; object-src 'none'; form-action 'none'; base-uri 'none'">
+  <title>圣诞邮局 · 运营后台</title>
+  <link rel="stylesheet" href="./admin.css">
+  <script type="module" src="./admin.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap row">
+      <strong><svg viewBox="0 0 32 32" width="31" height="31" aria-hidden="true">
+        <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+          <path d="M2 11h28v18H2zM2 11l14 11 14-11M2 29l10-10m8 0 10 10"/>
+          <path d="M16 1v7m-3.5-3.5h7M7 4v5M4.5 6.5h5M25 4v5m-2.5-2.5h5"/>
+        </g></svg>圣诞邮局 <small>BRANCHES</small></strong>
+      <nav><a href="../../wish-tree/admin/">兑换管理 ↗</a><button id="logout" hidden>退出</button></nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <form id="login" autocomplete="off">
+      <div class="cover"></div>
+      <div class="entry">
+        <h1>运营后台</h1>
+        <label for="key">圣诞邮局管理密钥</label>
+        <input id="key" type="password" autocomplete="off" required autofocus>
+        <button class="primary">进入后台</button>
+        <p>在 Mac 钥匙串中搜索<br><b>Branches Christmas Admin</b></p>
+        <p id="login-error" role="alert"></p>
+      </div>
+    </form>
+    <section id="dashboard" hidden>
+      <div class="heading row">
+        <h1>运营概览</h1>
+        <div class="tools">
+          <span id="time"></span>
+          <button id="refresh" aria-label="刷新数据" title="刷新数据">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/>
+            </svg>
+          </button>
+          <select id="days" aria-label="统计范围">
+            <option value="1">今天</option><option value="7" selected>近 7 天</option>
+            <option value="30">近 30 天</option><option value="all">全部时间</option>
+          </select>
+        </div>
+      </div>
+      <div id="summary">
+        <dl id="main-metrics"></dl>
+        <dl id="extra"></dl>
+      </div>
+      <details>
+        <summary>统计口径 · 北京时间<span id="since"></span></summary>
+        <p id="coverage"></p>
+        <p>访问次数包括种树页、树主人页、好友留言页和公开灯树页。参与人数按种树、送祝福或站内付费的浏览器去重。切换设备或清除缓存可能重复计数。</p>
+        <p>海报按成功生成次数统计。二维码链接访客包含打开转发链接的访客。送出率为打开祝福表单且当天送出过祝福的人数占表单访客的比例。</p>
+        <p>每日数据导出包含已核验的站内付款，付费转化率按付费人数除以参与人数计算。爱发电订单请在爱发电查看。</p>
+      </details>
+      <section id="records">
+        <div class="row tabs">
+          <nav aria-label="查看记录">
+            <button data-kind="trees" aria-pressed="true">种树表单</button>
+            <button data-kind="messages" aria-pressed="false">祝福记录</button>
+            <button data-kind="daily" aria-pressed="false">每日数据</button>
+          </nav>
+          <button id="export">导出 CSV ↓</button>
+        </div>
+        <div class="row filters">
+          <form id="search" role="search">
+            <input type="search" id="term" aria-label="树名或编号" maxlength="64" placeholder="树名或编号">
+            <button>查询</button>
+          </form>
+          <span id="hint"></span>
+        </div>
+        <div class="scroll"><table><thead></thead><tbody></tbody></table></div>
+        <p id="empty" hidden>这段时间内没有匹配的记录</p>
+        <div id="pages" hidden>
+          <button id="previous">上一页</button><span id="page"></span><button id="next">下一页</button>
+        </div>
+      </section>
+      <p role="status" id="status"></p>
+    </section>
+    <noscript>请开启 JavaScript 后重新打开。</noscript>
+  </main>
+</body>
+</html>

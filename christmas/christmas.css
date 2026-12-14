@@ -76,17 +76,6 @@ form > input, form > textarea { margin-bottom: 15px; }
 .error { margin-top: 58px; padding: 26px; }
 .error h1 { font-size: 2.1rem; }
 .error a { margin-left: 12px; }
-.admin-panel { padding: clamp(16px, 4vw, 36px); }
-#login { max-width: 400px; }
-.dashboard-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 8px; }
-.metrics div { background: var(--paper); border: 1px solid var(--line); border-radius: 7px; padding: 12px; }
-.metrics dt { font-size: .78rem; color: var(--muted); }
-.metrics dd { margin: 2px 0 0; font-size: 1.3rem; font-weight: 740; }
-.table-scroll { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; white-space: nowrap; font-size: .88rem; }
-caption { text-align: left; padding: 6px 10px; font-weight: 700; }
-th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
 .postcard { aspect-ratio: 1 / 1; background: var(--postal-snow), radial-gradient(ellipse at 48% 57%, var(--postal-blue), var(--postal-night) 70%); position: relative; border-radius: 10px; box-shadow: 0 20px 44px -28px #050911; isolation: isolate; }
 .postcard::before { content: ""; position: absolute; inset: 13px; border: 1px solid var(--postal-line); border-radius: 4px; pointer-events: none; }
 .tree { position: absolute; inset: 6% 14% 12%; }

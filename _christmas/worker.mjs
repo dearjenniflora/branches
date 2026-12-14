@@ -55,10 +55,25 @@ async function route(request, env) {
 
   if (method === "POST" && parts.length === 1 && parts[0] === "visits") {
     await limit(env.VISITS, ip);
-    await env.DB.prepare(`
+    const { visitorId, event = "page" } = await readBody(request, 512);
+    if (!["page", "guest", "qr", "poster"].includes(event)) fail(400, "访问类型无效。");
+    const writes = [];
+    // Cached pages send {}. Preserve their page views without inventing a visitor.
+    if (event !== "poster") writes.push(env.DB.prepare(`
       INSERT INTO visits (day, count) VALUES (date('now', '+8 hours'), 1)
       ON CONFLICT(day) DO UPDATE SET count = count + 1
-    `).run();
+    `));
+    if (visitorId !== undefined || event !== "page") {
+      writes.push(env.DB.prepare(`
+        INSERT INTO activity_daily (day, visitor_id, guest, qr, posters)
+        VALUES (date('now', '+8 hours'), ?, ?, ?, ?)
+        ON CONFLICT(day, visitor_id) DO UPDATE SET
+          guest = MAX(guest, excluded.guest), qr = MAX(qr, excluded.qr),
+          posters = posters + excluded.posters
+      `).bind(requireId(visitorId), Number(event === "guest" || event === "qr"),
+        Number(event === "qr"), Number(event === "poster")));
+    }
+    await env.DB.batch(writes);
     return new Response(null, { status: 204 });
   }
   if (method === "POST" && parts.length === 1 && parts[0] === "trees") {
@@ -66,13 +81,20 @@ async function route(request, env) {
     return createTree(env.DB, await readBody(request, maxAvatarLength + 8192));
   }
   if (method === "GET" && parts.length === 2 && parts[0] === "admin" &&
-      ["stats", "stats.csv"].includes(parts[1])) {
+      ["stats", "stats.csv", "trees", "messages"].includes(parts[1])) {
     if (!env.ADMIN_KEY) fail(503, "管理员入口尚未配置。");
     if (!await equalSecret(bearer(request), env.ADMIN_KEY)) {
       await limit(env.ADMIN_ATTEMPTS, ip);
       fail(401, "管理密钥无效。");
     }
-    return getStats(env.DB, parts[1] === "stats.csv");
+    const days = url.searchParams.get("days") || "all";
+    if (!["1", "7", "30", "all"].includes(days)) fail(400, "统计范围无效。");
+    const start = days === "all" ? "1970-01-01" :
+      new Date(Date.now() + 8 * 3600000 - (Number(days) - 1) * 86400000).toISOString().slice(0, 10);
+    if (parts[1] === "trees" || parts[1] === "messages") {
+      return getRecords(env.DB, parts[1], start, url.searchParams);
+    }
+    return getStats(env.DB, parts[1] === "stats.csv", start);
   }
   if (parts[0] !== "trees" || !UUID.test(parts[1] || "") || parts.length > 3) {
     fail(404, "找不到这个页面。");
@@ -355,42 +377,84 @@ async function getMessages(db, id, before, publicOnly = false) {
   return { messages, nextBefore: results.length > PAGE_SIZE ? messages.at(-1).id : null };
 }
 
-function withConversion(row) {
+// Keep private correspondence, avatar data, credentials and full share URLs out of reports.
+async function getRecords(db, kind, start, params) {
+  const query = (params.get("q") || "").trim();
+  const offset = Number(params.get("offset") || 0);
+  if (query.length > 64 || !Number.isSafeInteger(offset) || offset < 0) fail(400, "筛选条件无效。");
+  const exactCode = /^#[0-9a-f]{8}$/i.test(query);
+  const trees = kind === "trees";
+  const source = trees ? "trees t" : "messages m JOIN trees t ON t.id = m.tree_id";
+  const alias = trees ? "t" : "m";
+  const fields = trees
+    ? `CASE WHEN t.custom_avatar LIKE 'data:%' THEN '自定义图片'
+            WHEN t.custom_avatar IS NOT NULL THEN '表情'
+            WHEN t.avatar IS NULL OR t.avatar = 'initial' THEN '首字'
+            ELSE '预设头像' END AS avatar_type,
+       (SELECT COUNT(*) FROM messages WHERE tree_id = t.id) AS received,
+       (SELECT MAX(created_at) FROM messages WHERE tree_id = t.id) AS latest`
+    : `m.id AS receipt, m.photo_only, m.photo_key IS NOT NULL AS has_photo,
+       CASE WHEN m.photo_only THEN 0 ELSE length(m.body) END AS characters`;
+  const { results } = await db.prepare(`
+    SELECT ${alias}.created_at, t.name, substr(t.id, 1, 8) AS code, ${fields}
+    FROM ${source}
+    WHERE ${alias}.created_at >= ?
+      AND ${exactCode ? "substr(t.id, 1, 8) = lower(?)" :
+        "(instr(lower(t.name), lower(?)) OR instr(substr(t.id, 1, 8), lower(?)))"}
+    ORDER BY ${alias}.created_at DESC, ${alias}.id DESC LIMIT ? OFFSET ?
+  `).bind(new Date(start + "T00:00:00+08:00").toISOString(),
+    ...(exactCode ? [query.slice(1)] : [query, query]), PAGE_SIZE + 1, offset).all();
+  return json({ rows: results.slice(0, PAGE_SIZE), more: results.length > PAGE_SIZE });
+}
+
+function withConversion(row, firstDay) {
+  if (!firstDay || (row.day && row.day < firstDay)) {
+    for (const key of ["visitors", "guests", "senders", "qr", "posters"]) row[key] = null;
+  }
   return { ...row, conversion: row.users ? row.paid_users / row.users : 0 };
 }
 
-async function getStats(db, csv) {
-  const [totals, daily] = await db.batch([
-    db.prepare(`
-      SELECT
-        (SELECT COALESCE(SUM(count), 0) FROM visits) AS visits,
-        (SELECT COUNT(*) FROM (SELECT visitor_id FROM trees UNION SELECT visitor_id FROM messages)) AS users,
-        (SELECT COUNT(*) FROM trees) AS trees,
-        (SELECT COUNT(*) FROM messages) AS messages,
-        (SELECT COUNT(DISTINCT visitor_id) FROM payments JOIN trees ON tree_id = trees.id) AS paid_users,
-        (SELECT COALESCE(SUM(amount_fen), 0) FROM payments) AS revenue_fen
-    `),
-    db.prepare(`
-      WITH events AS (
-        SELECT day, count AS visits, 0 AS trees, 0 AS messages, 0 AS revenue_fen, NULL AS participant, NULL AS payer FROM visits
-        UNION ALL SELECT date(created_at, '+8 hours'), 0, 1, 0, 0, visitor_id, NULL FROM trees
-        UNION ALL SELECT date(created_at, '+8 hours'), 0, 0, 1, 0, visitor_id, NULL FROM messages
-        UNION ALL SELECT date(settled_at, '+8 hours'), 0, 0, 0, amount_fen, visitor_id, visitor_id
-          FROM payments JOIN trees ON tree_id = trees.id
-      )
-      SELECT day, SUM(visits) AS visits, COUNT(DISTINCT participant) AS users, SUM(trees) AS trees,
-        SUM(messages) AS messages, COUNT(DISTINCT payer) AS paid_users, SUM(revenue_fen) AS revenue_fen
-      FROM events GROUP BY day ORDER BY day DESC
-    `)
+async function getStats(db, csv, start) {
+  // Use the same events for totals and the daily breakdown, but deduplicate
+  // across the full period for the totals. Only count senders who opened a form that day.
+  const events = `
+    WITH events(day, visits, trees, messages, revenue_fen, participant, payer,
+                browser, guest, sender, qr, posters) AS (
+      SELECT day, count, 0, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, 0 FROM visits
+      UNION ALL SELECT date(created_at, '+8 hours'), 0, 1, 0, 0, visitor_id, NULL, NULL, NULL, NULL, NULL, 0 FROM trees
+      UNION ALL SELECT date(created_at, '+8 hours'), 0, 0, 1, 0, visitor_id, NULL, NULL, NULL, NULL, NULL, 0 FROM messages
+      UNION ALL SELECT date(settled_at, '+8 hours'), 0, 0, 0, amount_fen, visitor_id, visitor_id, NULL, NULL, NULL, NULL, 0
+        FROM payments JOIN trees ON tree_id = trees.id
+      UNION ALL SELECT day, 0, 0, 0, 0, NULL, NULL, a.visitor_id,
+        CASE WHEN guest THEN a.visitor_id END,
+        CASE WHEN guest AND EXISTS (
+          SELECT 1 FROM messages m WHERE m.visitor_id = a.visitor_id
+          AND m.created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', a.day, '-8 hours')
+          AND m.created_at < strftime('%Y-%m-%dT%H:%M:%fZ', a.day, '+16 hours')
+        ) THEN a.visitor_id END,
+        CASE WHEN qr THEN a.visitor_id END, posters FROM activity_daily a
+    )
+    SELECT COALESCE(SUM(visits), 0) AS visits, COUNT(DISTINCT participant) AS users,
+      COALESCE(SUM(trees), 0) AS trees, COALESCE(SUM(messages), 0) AS messages,
+      COUNT(DISTINCT payer) AS paid_users, COALESCE(SUM(revenue_fen), 0) AS revenue_fen,
+      COUNT(DISTINCT browser) AS visitors, COUNT(DISTINCT guest) AS guests,
+      COUNT(DISTINCT sender) AS senders, COUNT(DISTINCT qr) AS qr, COALESCE(SUM(posters), 0) AS posters`;
+  const [totals, daily, tracking] = await db.batch([
+    db.prepare(events + " FROM events WHERE day >= ?").bind(start),
+    db.prepare(events + ", day FROM events WHERE day >= ? GROUP BY day ORDER BY day DESC").bind(start),
+    db.prepare("SELECT MIN(day) AS firstDay FROM activity_daily")
   ]);
-  const total = withConversion(totals.results[0]);
-  const rows = daily.results.map(withConversion);
-  if (!csv) return json({ total, daily: rows });
-  const lines = ["日期（北京时间）,访问量,参与用户数,圣诞树数,留言数,付费人数,收入（元）,转化率"];
+  const { firstDay } = tracking.results[0];
+  const total = withConversion(totals.results[0], firstDay);
+  const rows = daily.results.map(row => withConversion(row, firstDay));
+  if (!csv) return json({ total, daily: rows, firstDay });
+  const lines = ["日期（北京时间）,访问量,参与用户数,圣诞树数,留言数,付费人数,收入（元）,付费转化率,访客数,海报生成,二维码访客,表单访客,送出人数,祝福送出率"];
   for (const row of [{ day: "累计", ...total }, ...rows]) {
     lines.push([
       row.day, row.visits, row.users, row.trees, row.messages, row.paid_users,
-      (row.revenue_fen / 100).toFixed(2), `${(row.conversion * 100).toFixed(2)}%`
+      (row.revenue_fen / 100).toFixed(2), `${(row.conversion * 100).toFixed(2)}%`,
+      row.visitors, row.posters, row.qr, row.guests, row.senders,
+      row.guests ? (100 * row.senders / row.guests).toFixed(1) + "%" : ""
     ].join(","));
   }
   return new Response("\uFEFF" + lines.join("\r\n") + "\r\n", {

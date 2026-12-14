@@ -1,4 +1,4 @@
-import { api } from "./client.js?v=10";
+import { api } from "./client.js?v=11";
 
 // Re-encode locally to keep the original file, name and EXIF off the server.
 async function compress(file) {
