@@ -94,6 +94,14 @@
 
     const branches = [
       {
+        slug: "echo-lake",
+        displayName: "回音湖",
+        summary: "问朋友一个问题，收下匿名回信，私下接着聊。",
+        action: "发起一问",
+        keywords: ["回音湖", "反向匿名", "匿名回答", "我问大家", "深聊"],
+        color: "rgba(132,157,151,.46)"
+      },
+      {
         slug: CHRISTMAS_BRANCH,
         displayName: "圣诞邮局",
         summary: "种棵圣诞树，收下好友的祝福。",
@@ -238,6 +246,7 @@
     ];
 
     const MONET_ART_BY_BRANCH = {
+      "echo-lake": "monet-water-lilies.jpg",
       [CHRISTMAS_BRANCH]: "monet-japanese-bridge.jpg",
       [WISH_TREE_BRANCH]: "monet-lily-pond.jpg",
       "teach-me-like-this": "monet-water-lilies.jpg",
@@ -407,6 +416,10 @@
     }
 
     function go(view, slug = null) {
+      if (view === "branch" && slug === "echo-lake") {
+        location.assign("./echo-lake/");
+        return;
+      }
       const target = (view === "branch" || view === "goal") && slug ? `${view}/${slug}` : view;
       if (location.hash === `#${target}`) {
         if (state.view === view && (view !== "branch" || state.currentSlug === slug) && (view !== "goal" || state.currentGoalId === slug)) {
@@ -608,6 +621,7 @@
         return;
       }
 
+      if (/回音湖|反向匿名|我问大家|朋友匿名回答/.test(need)) return go("branch", "echo-lake");
       state.lastNeed = need;
       state.matchUnavailable = false;
       rememberNeed(need);
@@ -983,6 +997,10 @@
     ========================================================= */
 
     function branchView(branch) {
+      if (branch?.slug === "echo-lake") {
+        location.replace("./echo-lake/");
+        return "";
+      }
       if (!branch) {
         go("branches");
         return "";
@@ -2558,6 +2576,10 @@
       }
     }
 
+    // The social catalogue is a curated subset of the full branch list.
+    if (typeof socialBranches !== "undefined" && !socialBranches.some(b => b.slug === "echo-lake")) {
+      socialBranches.push(getBranch("echo-lake"));
+    }
     routeFromHash();
     render();
 
