@@ -62,10 +62,27 @@ function toast(msg){
 }
 function dialog(html){contents.innerHTML=html;panel.showModal()}
 async function api(op,args={},credentials=auth){
- const res=await fetch('https://echo-api.dearjenniflora.com/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...credentials,op,...args}),signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(30000):undefined})
- const data=await res.json().catch(()=>{throw new Error('网络暂时不稳定，请刷新查看。')})
- if(!res.ok)throw new Error(data.error||'暂时连不上湖面。')
- return data
+ const reading=op==='open'||op==='thread'
+ const body=JSON.stringify({...credentials,op,...args})
+ for(let attempt=0; ;attempt++){
+  let res
+  try{
+   res=await fetch('https://echo-api.dearjenniflora.com/',{
+    method:'POST',headers:{'Content-Type':'application/json'},body,
+    signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(reading?9000:30000):undefined
+   })
+  }catch{
+   if(!reading)throw Error('网络中断，送达状态未知。请先刷新确认。')
+   if(attempt===2)throw Error('暂时连不上湖面，请稍后重试。')
+  }
+  if(reading&&attempt<2&&(!res||res.status>=500)){
+   await new Promise(resolve=>setTimeout(resolve,450*(attempt+1)))
+   continue
+  }
+  const data=await res.json().catch(()=>{throw new Error('网络暂时不稳定，请刷新查看。')})
+  if(!res.ok)throw new Error(data.error||'暂时连不上湖面。')
+  return data
+ }
 }
 const selected=()=>t.notes[state.selected]
 const mine=n=>t.owner||n.mine
@@ -133,6 +150,7 @@ async function route(){
  ++generation
  panel.close();auth=null;mode='';t=null
  tools.innerHTML=btn('list','我的湖')+btn('new','写新问题','solid')
+ const routeHash=location.hash
  view.innerHTML='<div class="empty">正在靠岸…</div>'
  const [kind,id,secret]=location.hash.slice(1).split('/')
  if(!kind){t=examples[demo];await select(0);return}
@@ -152,6 +170,7 @@ async function route(){
   await load()
   if(auth===credentials&&manage&&t?.owner)put(slot,key)
  }catch(e){
+  if(location.hash!==routeHash&&!(kind==='restore'&&location.hash==='#m/'+id))return
   view.innerHTML='<div class="empty">'+safe(e.message)+'<div class="flex">'+btn('refresh','重试')+btn('home','回到湖边','solid')+'</div></div>'
  }
 }
@@ -237,14 +256,22 @@ root.addEventListener('submit',async e=>{
    const stored=put('m'+id,key)
    panel.close()
    history.pushState(null,'','#m/'+id)
-   await route()
+   ++generation
+   auth={id,key,manage:true}
+   t={q:text,owner:true,notes:[]}
+   remember()
+   await select(0)
    if(!stored&&t?.owner)backup()
    else toast('问题已放到湖上，请复制邀请链接。')
   }else{
    const boat=kind==='reply'?selected().id:undefined
    await api(kind,{text,boat,shared:!!form.querySelector('input')?.checked})
    if(auth!==before)return
-   await load(boat)
+   try{await load(boat)}catch{
+    form.querySelector('textarea').value=''
+    err.textContent='已送达，暂时无法读取，请刷新页面。'
+    return
+   }
    toast(kind==='answer'?'纸船已送达，记得回来看看。':'回复已送达。')
   }
  }catch(e){err.textContent=e.message||'未能送达，请稍后重试。'}
