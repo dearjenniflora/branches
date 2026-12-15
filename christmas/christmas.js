@@ -1,8 +1,8 @@
 import { particleView } from "./particles.js?v=1";
-import { photoPicker, privatePhotoViewer } from "./photos.js?v=3";
+import { photoPicker, privatePhotoViewer } from "./photos.js?v=4";
 import { lightTree, notice } from "./feedback.js?v=2";
 import { activityLink, api, countVisit, keyPattern, ownTrees, randomUuid, remember,
-  latestOwnerLink, postalAccount, savedTrees, takePlantingReceipt, uuid, visitorId } from "./client.js?v=12";
+  latestOwnerLink, postalAccount, savedTrees, takePlantingReceipt, uuid, visitorId } from "./client.js?v=13";
 import { createTreeHref, showAvatar, treeTitle } from "./profile.js?v=5";
 import { treeStyles } from "./poster-config.js?v=4";
 
@@ -542,7 +542,6 @@ async function owner(id) {
         <img alt="朋友送来的照片" hidden>
         <p role="status"></p>
         <button id="close-photo" type="button" class="button">收起照片</button>
-        <button id="delete-photo" type="button" class="plain" hidden>删除照片</button>
       </dialog>
     </section>
     <section class="wrap owner-page surface postal-panel" id="tree-album" data-view hidden>
@@ -790,7 +789,7 @@ async function lights(id) {
 
 async function start() {
   if (params.has("account")) {
-    const { openAccount } = await import("./account.js?v=1");
+    const { openAccount } = await import("./account.js?v=2");
     const current = params.get("tree");
     return openAccount(app, uuid.test(current) ? current : null);
   }

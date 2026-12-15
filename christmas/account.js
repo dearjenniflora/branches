@@ -1,4 +1,4 @@
-import { api, activityLink, postalAccount, saveAccount, savedTrees } from "./client.js?v=12";
+import { api, activityLink, postalAccount, saveAccount, savedTrees } from "./client.js?v=13";
 import { createTreeHref } from "./profile.js?v=5";
 
 async function passwordProof(username, password) {
@@ -32,7 +32,7 @@ export async function openAccount(app, currentId) {
       status.textContent = error.message;
     }
   }
-  box.innerHTML = `<p class="muted">把圣诞树存进账号，换手机也能读到每一封信。<br>不注册也能照常收发祝福。</p>
+  box.innerHTML = `<p class="muted">每人一棵圣诞树，存进账号就能换设备读信。<br>不注册也能照常收发祝福。</p>
     <form id="postal-auth">
       <label for="postal-user">账号</label>
       <input id="postal-user" name="username" required autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" placeholder="3–24 位中文、字母、数字或下划线">
@@ -94,7 +94,7 @@ export async function openAccount(app, currentId) {
     const list = box.querySelector(".postal-saved");
     const entries = savedTrees().sort(([a], [b]) => Number(b === currentId) - Number(a === currentId));
     if (!entries.length) {
-      list.innerHTML = `<p class="muted">登录后新建的树会自动存入账号。</p>
+      list.innerHTML = `<p class="muted">每人一棵圣诞树，新建的树会自动存入账号。</p>
         <a class="button" href="${createTreeHref}">去创建我的圣诞树</a>`;
     }
     for (const [id, tree] of entries) {
@@ -106,6 +106,11 @@ export async function openAccount(app, currentId) {
       if (tree.account) continue;
       const hint = document.createElement("span");
       hint.className = "muted";
+      if (user.trees.length) {
+        hint.textContent = "这棵树仍保留在本机。当前账号已有圣诞树，不能再绑定另一棵。";
+        list.append(hint);
+        continue;
+      }
       hint.textContent = "这棵树仅保存在本机。存入后无法改绑，请确认账号。";
       const bind = document.createElement("button");
       bind.className = "button";

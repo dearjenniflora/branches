@@ -125,24 +125,13 @@ async function route(request, env) {
     await limit(env.PHOTO_UPLOADS, ip);
     return addPhotoMessage(env, id, request);
   }
-  if ((method === "GET" && action === "photo") || (method === "POST" && action === "remove-photo")) {
-    if (method === "POST") await limit(env.WRITES, ip);
+  if (method === "GET" && action === "photo") {
     await getOwnedTree(env.DB, id, bearer(request));
     const messageId = Number(url.searchParams.get("message"));
     if (!Number.isSafeInteger(messageId) || messageId < 1) fail(400, "留言编号无效。");
     const row = await env.DB.prepare("SELECT photo_key FROM messages WHERE id = ? AND tree_id = ?")
       .bind(messageId, id).first();
     if (!row) fail(404, "未找到留言。");
-    if (method === "POST") {
-      if (row.photo_key) {
-        await env.PHOTOS.delete(row.photo_key);
-        await env.DB.prepare(`
-          UPDATE messages SET photo_key = NULL, body = CASE WHEN photo_only THEN '照片已删除' ELSE body END
-          WHERE id = ? AND tree_id = ? AND photo_key = ?
-        `).bind(messageId, id, row.photo_key).run();
-      }
-      return json({ removed: true });
-    }
     const file = row.photo_key && await env.PHOTOS.get(row.photo_key);
     if (!file) fail(404, "照片不存在或已删除。");
     return new Response(file.body, { headers: { "Content-Type": "image/jpeg" } });
@@ -340,17 +329,22 @@ async function sessionUser(db, request) {
   return row.username;
 }
 
-async function bindTree(db, id, ownerKey, username) {
-  if (typeof ownerKey !== "string" || !SECRET.test(ownerKey)) fail(403, "请先打开私人管理链接。");
-  // Only the original owner key can bind. Never transfer an existing binding.
-  await db.prepare(`
+function claimTree(db, id, ownerHash, username) {
+  // Test and insert in the same statement so two simultaneous binds cannot both win.
+  return db.prepare(`
     INSERT INTO postal_trees(tree_id, username)
     SELECT id, ? FROM trees WHERE id = ? AND owner_hash = ?
+      AND NOT EXISTS (SELECT 1 FROM postal_trees WHERE username = ?)
     ON CONFLICT(tree_id) DO NOTHING
-  `).bind(username, id, await hash(ownerKey)).run();
+  `).bind(username, id, ownerHash, username);
+}
+
+async function bindTree(db, id, ownerKey, username) {
+  if (typeof ownerKey !== "string" || !SECRET.test(ownerKey)) fail(403, "请先打开私人管理链接。");
+  await claimTree(db, id, await hash(ownerKey), username).run();
   const linked = await db.prepare("SELECT 1 FROM postal_trees WHERE tree_id = ? AND username = ?")
     .bind(id, username).first();
-  if (!linked) fail(409, "无法保存，请检查私人管理链接或确认是否已存入其他账号。");
+  if (!linked) fail(409, "每个账号只能保存一棵树，每棵树只能存入一个账号。请检查账号和私人管理链接。");
 }
 
 async function accountRequest(request, env, action) {
@@ -407,12 +401,30 @@ async function createTree(db, input, user) {
   const name = clean(input.name, 30, "树的名字");
   const greeting = clean(input.greeting, 140, "邀请语", false);
   const { avatar, custom } = avatarFields(input.avatar);
-  const result = await db.prepare(`
-    INSERT INTO trees (id, owner_hash, visitor_id, name, greeting, avatar, custom_avatar) VALUES (?, ?, ?, ?, ?, ?, ?)
+  // A guest is identified by the persistent visitor id. A signed-in user also
+  // has an account-wide limit. An unrelated signed-in user can share a device.
+  const create = db.prepare(`
+    INSERT INTO trees (id, owner_hash, visitor_id, name, greeting, avatar, custom_avatar)
+    SELECT ?, ?, ?, ?, ?, ?, ?
+    WHERE NOT EXISTS (SELECT 1 FROM postal_trees WHERE username = ?)
+      AND NOT EXISTS (
+        SELECT 1 FROM trees t LEFT JOIN postal_trees p ON p.tree_id = t.id
+        WHERE t.visitor_id = ? AND (? IS NULL OR p.tree_id IS NULL)
+      )
     ON CONFLICT(id) DO NOTHING
-  `).bind(id, ownerHash, visitorId, name, greeting, avatar, custom).run();
-  if (!result.meta.changes) await getOwnedTree(db, id, input.ownerKey);
-  if (user) await bindTree(db, id, input.ownerKey, user);
+  `).bind(id, ownerHash, visitorId, name, greeting, avatar, custom, user, visitorId, user);
+  // Keep the insert and account claim in one D1 transaction. Leave pre-existing
+  // trees intact and accept retries only with the original tree credentials.
+  const result = user
+    ? (await db.batch([create, claimTree(db, id, ownerHash, user)]))[0]
+    : await create.run();
+  if (!result.meta.changes) {
+    const retry = await db.prepare(`
+      SELECT 1 FROM trees t LEFT JOIN postal_trees p ON p.tree_id = t.id
+      WHERE t.id = ? AND t.owner_hash = ? AND (? IS NULL OR p.username = ?)
+    `).bind(id, ownerHash, user, user).first();
+    if (!retry) fail(409, "每人只能创建一棵圣诞树。请登录原账号或打开私人管理链接，回到已有的树。");
+  }
   return json({ id }, result.meta.changes ? 201 : 200);
 }
 

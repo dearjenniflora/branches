@@ -75,14 +75,13 @@ export function privatePhotoViewer(treeId, key) {
   const dialog = document.querySelector("#private-photo");
   const picture = dialog.querySelector("img");
   const status = dialog.querySelector("[role=status]");
-  const remove = dialog.querySelector("#delete-photo");
   const close = dialog.querySelector("#close-photo");
   let active;
   function reset() {
     active = null;
     if (picture.src) URL.revokeObjectURL(picture.src);
     picture.removeAttribute("src");
-    picture.hidden = remove.hidden = true;
+    picture.hidden = true;
   }
   function dismiss() {
     reset();
@@ -92,33 +91,17 @@ export function privatePhotoViewer(treeId, key) {
   close.addEventListener("click", dismiss);
   dialog.addEventListener("cancel", event => {
     event.preventDefault();
-    if (!close.disabled) dismiss();
+    dismiss();
   });
   window.addEventListener("popstate", dismiss);
-  remove.addEventListener("click", async () => {
-    const entry = active;
-    if (!entry || !window.confirm("确定删除这张照片吗？删除后无法恢复，文字和署名会保留。")) return;
-    remove.disabled = close.disabled = true;
-    status.textContent = "正在删除…";
-    try {
-      await api("trees/" + treeId + "/remove-photo?message=" + entry.id, { key, body: {} });
-      entry.message.has_photo = 0;
-      if (entry.only) entry.message.body = "照片已删除";
-      entry.button.remove();
-      if (entry.only) entry.body.textContent = "照片已删除";
-      if (active === entry) dismiss();
-    } catch (error) {
-      if (active === entry) status.textContent = error.message;
-    } finally { remove.disabled = close.disabled = false; }
-  });
-  return (item, message, body) => {
+  return (item, message) => {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "plain view-photo";
     button.textContent = "查看照片";
     item.append(button);
     button.addEventListener("click", async () => {
-      const entry = active = { message, id: message.id, only: message.photo_only, button, body };
+      const entry = active = { id: message.id };
       status.textContent = "正在打开照片…";
       if (dialog.showModal) dialog.showModal();
       else dialog.setAttribute("open", "");
@@ -126,7 +109,7 @@ export function privatePhotoViewer(treeId, key) {
         const blob = await api("trees/" + treeId + "/photo?message=" + entry.id, { key, photo: true });
         if (active !== entry) return;
         picture.src = URL.createObjectURL(blob);
-        picture.hidden = remove.hidden = false;
+        picture.hidden = false;
         status.textContent = "";
       } catch (error) {
         if (active === entry) status.textContent = error.message;

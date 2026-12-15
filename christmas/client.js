@@ -154,7 +154,23 @@ export async function createTree(data) {
   try { sessionStorage.setItem(storage + "pending-tree", JSON.stringify(pendingTree)); } catch {}
   const payload = pendingTree.payload;
   const user = postalAccount();
-  await api("trees", { body: payload, key: user?.token });
+  try {
+    await api("trees", { body: payload, key: user?.token });
+  } catch (error) {
+    if (error.status !== 409) throw error;
+    // A different tab or device may have planted the tree first. Only use
+    // existing local keys or an authenticated account to recover access.
+    pendingTree = undefined;
+    try { sessionStorage.removeItem(storage + "pending-tree"); } catch {}
+    if (user) {
+      const account = await api("account", { key: user.token });
+      if (postalAccount()?.token !== user.token) throw error;
+      saveAccount(account);
+    }
+    const original = latestOwnerLink();
+    if (original) return original;
+    throw error;
+  }
   const { id, ownerKey } = payload;
   remember(id, { name: payload.name, avatar: payload.avatar, key: user?.token || ownerKey, viaAccount: !!user });
   pendingTree = undefined;

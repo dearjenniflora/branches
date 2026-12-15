@@ -335,7 +335,6 @@ body { padding-bottom: calc(52px + env(safe-area-inset-bottom, 0px)); }
 #private-photo { width: min(740px, calc(100% - 24px)); padding: 14px; }
 #private-photo img { display: block; margin: auto auto 14px; width: 100%; max-height: 65vh; max-height: 65dvh; object-fit: contain; }
 #private-photo p:empty { display: none; }
-#delete-photo { color: var(--muted); font-size: .86rem; }
 
 .signature-choice {
   display: flex;
