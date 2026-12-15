@@ -12,17 +12,17 @@ async function passwordProof(username, password) {
   return Array.from(new Uint8Array(proof), n => n.toString(16).padStart(2, "0")).join("");
 }
 
-export async function openAccount(app, currentId) {
-  document.title = "我的邮局账号 · 枝间";
+export async function openAccount(app, currentId, onChange) {
+  if (!onChange) document.title = "我的账号 · 枝间";
   app.innerHTML = `<section class="wrap surface postal-panel">
-    <p class="eyebrow">✦　圣诞邮局　✦</p><h1>我的邮局账号</h1>
+    <p class="eyebrow">✦　BRANCHES　✦</p><h1>枝间账号</h1>
     <div id="postal-member"></div><p role="status" class="form-status"></p>
   </section>`;
   const box = app.querySelector("#postal-member");
   const status = app.querySelector(".form-status");
   const session = postalAccount();
   if (session) {
-    status.textContent = "正在取回你的圣诞树…";
+    status.textContent = "正在取回你的邀请…";
     try {
       const user = await api("account", { key: session.token });
       if (postalAccount()?.token !== session.token) return location.reload();
@@ -32,7 +32,7 @@ export async function openAccount(app, currentId) {
       status.textContent = error.message;
     }
   }
-  box.innerHTML = `<p class="muted">每人一棵圣诞树，存进账号就能换设备读信。<br>不注册也能照常收发祝福。</p>
+  box.innerHTML = `<p class="muted">枝间、提问箱和圣诞邮局共用一个账号。<br>游客也可以匿名提问、给朋友写信。</p>
     <form id="postal-auth">
       <label for="postal-user">账号</label>
       <input id="postal-user" name="username" required autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" placeholder="3–24 位中文、字母、数字或下划线">
@@ -53,7 +53,7 @@ export async function openAccount(app, currentId) {
   const pass = form.querySelector("#postal-password");
   let register = Boolean(currentId);
   function setMode() {
-    submit.textContent = register ? "注册邮局账号" : "登录并找回圣诞树";
+    submit.textContent = register ? "注册枝间账号" : "登录枝间";
     toggle.textContent = register ? "已有账号？登录" : "还没有账号？注册";
     pass.autocomplete = register ? "new-password" : "current-password";
     repeat.required = register;
@@ -87,13 +87,19 @@ export async function openAccount(app, currentId) {
 
   function showAccount(user) {
     saveAccount(user);
+    onChange?.();
     status.textContent = "";
     box.innerHTML = `<p class="member-name"></p><div class="postal-saved"></div>
       <button type="button" class="plain" id="postal-logout">退出登录</button>`;
     box.querySelector(".member-name").textContent = "已登录 · " + user.username;
     const list = box.querySelector(".postal-saved");
     const entries = savedTrees().sort(([a], [b]) => Number(b === currentId) - Number(a === currentId));
-    if (!entries.length) {
+    if (onChange) {
+      list.innerHTML = '<a class="button" href="#mine" onclick="this.closest(\'dialog\')?.close()">我的邀请 ↗</a>';
+    } else {
+      box.querySelector(".member-name").insertAdjacentHTML("afterend", '<a class="plain" href="../#mine">我的邀请 ↗</a>');
+    }
+    if (!entries.length && !onChange) {
       list.innerHTML = `<p class="muted">每人一棵圣诞树，新建的树会自动存入账号。</p>
         <a class="button" href="${createTreeHref}">去创建我的圣诞树</a>`;
     }
@@ -133,6 +139,10 @@ export async function openAccount(app, currentId) {
       try {
         await api("account/logout", { key: user.token, body: {} });
         if (postalAccount()?.token === user.token) saveAccount(null);
+        if (onChange) {
+          onChange();
+          return openAccount(app, null, onChange);
+        }
         location.replace("./?account=1");
       } catch (error) { status.textContent = error.message; button.disabled = false; }
     };

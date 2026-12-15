@@ -506,7 +506,7 @@ async function owner(id) {
       </button>
       <div class="share-actions">
         <button type="button" class="button" id="open-poster" data-open="poster-editor">生成我的分享海报</button>
-        <p class="muted">海报自带二维码，好友一扫就能写祝福</p>
+        <button type="button" class="plain" id="invite-link">复制邀请链接 ↗</button>
         <button type="button" class="button secondary" id="view-blessings" data-open="tree-particles">查看祝福</button>
       </div>
       <nav class="owner-links" aria-label="我的圣诞树">
@@ -550,7 +550,7 @@ async function owner(id) {
     <section class="wrap owner-page" id="tree-settings" data-view hidden>
       <section class="surface link-panel account-options">
         <h2>保存我的祝福</h2>
-        <a class="button secondary" href="./?account=1&tree=${id}">${tree.viaAccount ? "已存入账号 · 管理账号" : postalAccount() ? "存入我的邮局账号" : "注册 / 登录 · 换设备找回圣诞树"}</a>
+        <a class="button secondary" href="./?account=1&tree=${id}">${tree.viaAccount ? "已存入账号 · 管理账号" : postalAccount() ? "存入我的枝间账号" : "注册 / 登录 · 换设备找回圣诞树"}</a>
         <button class="button secondary" data-open="tree-inbox">翻阅全部祝福</button>
       </section>
       <section class="surface link-panel">
@@ -596,6 +596,12 @@ async function owner(id) {
     notice("你的圣诞树已种好");
   }
   const invite = activityLink("t", id);
+  $("#invite-link").onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(invite.href);
+      notice("邀请链接已复制，发给朋友就能写祝福");
+    } catch { window.prompt("复制邀请链接", invite.href); }
+  };
   async function saveProfile(profile) {
     await api("trees/" + id + "/profile", { key, body: profile });
     Object.assign(tree, profile);
@@ -789,7 +795,7 @@ async function lights(id) {
 
 async function start() {
   if (params.has("account")) {
-    const { openAccount } = await import("./account.js?v=2");
+    const { openAccount } = await import("./account.js?v=3");
     const current = params.get("tree");
     return openAccount(app, uuid.test(current) ? current : null);
   }

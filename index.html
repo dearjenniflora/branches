@@ -5,11 +5,41 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta
     name="description"
-    content="枝间 BRANCHES — 万象生于一枝。写下想做的事，找到合适的工具。"
+    content="枝间 BRANCHES — 万象生于一枝。向朋友发出邀请，收下一封来信。"
   />
   <title>枝间 · BRANCHES</title>
 
   <script>
+    const seasons = { spring: "春", summer: "夏", autumn: "秋", winter: "冬" };
+    const seasonKey = "branches.season";
+    let seasonChoice = "auto";
+    try {
+      const saved = localStorage.getItem(seasonKey);
+      if (Object.hasOwn(seasons, saved)) seasonChoice = saved;
+    } catch { /* Use the current season without storage. */ }
+
+    function seasonNow(month = new Date().getMonth()) {
+      return ["winter", "spring", "summer", "autumn"][Math.floor((month + 1) / 3) % 4];
+    }
+
+    function currentSeason() {
+      return seasonChoice === "auto" ? seasonNow() : seasonChoice;
+    }
+
+    const phoneArt = matchMedia("(max-aspect-ratio: 3/5)");
+    function artURL(season) {
+      return "assets/tree/" + season + (phoneArt.matches ? "-phone" : "") + ".webp";
+    }
+    if (!location.hash || location.hash === "#home") {
+      const preload = document.createElement("link");
+      preload.rel = "preload";
+      preload.as = "image";
+      preload.type = "image/webp";
+      preload.fetchPriority = "high";
+      preload.href = artURL(currentSeason());
+      document.head.append(preload);
+    }
+
     // Old shared URLs can skip loading the whole discovery app.
     if (location.hash === "#branch/wish-tree" && location.protocol !== "file:") {
       location.replace("./wish-tree/?v=postal2");
@@ -50,18 +80,18 @@
     document.documentElement.dataset.theme = theme;
   </script>
   <link rel="stylesheet" href="branches.css" />
-  <link rel="stylesheet" href="tree.css" />
-  <link rel="stylesheet" href="christmas/theme.css?v=12">
+  <link rel="stylesheet" href="tree.css?v=art2" />
+
+  <link rel="stylesheet" href="social.css?v=mail2" />
 </head>
 
 <body>
   <div id="app"></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="studio.js?v=seasons"></script>
-  <script src="goals.js?v=seasons"></script>
   <script src="petals.js"></script>
-  <script src="seasons.js"></script>
+  <script src="seasons.js?v=art2"></script>
+  <script src="social.js?v=mail2"></script>
   <script>
     /* =========================================================
        BRANCHES MVP
@@ -85,8 +115,8 @@
        所以就算这里还是占位符，页面也能正常跑。
     ========================================================= */
 
-    const AI_PROXY =
-      "https://branches-api.dearjenniflora.com";
+    const AI_PROXY = ["localhost", "127.0.0.1"].includes(location.hostname)
+      ? "http://127.0.0.1:8788" : "https://branches-api.dearjenniflora.com";
 
     const WISH_TREE_BRANCH = "wish-tree";
     const CHRISTMAS_BRANCH = "christmas-post-office";
@@ -106,7 +136,7 @@
         slug: WISH_TREE_BRANCH,
         hideInDiscover: true,
         displayName: "心愿圣诞树",
-        summary: "用手势点亮照片和祝福。",
+        summary: "把朋友的来信挂上星光树。",
         problem: "把照片和祝福挂上会发光的圣诞树，做一张能用手势互动的贺卡。",
         keywords: ["心愿圣诞树", "星愿圣诞树", "粒子圣诞树", "圣诞贺卡", "手势圣诞树", "照片圣诞树"],
         color: "rgba(236,195,128,.46)"
@@ -253,22 +283,16 @@
       "studio-notifier": "monet-japanese-bridge.jpg"
     };
 
-    const floatingNeeds = [
-      { slug: "teach-me-like-this", text: "我想用生活中的例子读懂这篇论文。",
-        path: "M12 6C9 4 6 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1v14" },
-      { slug: "less-ai-more-me", text: "我想让这段文字更像我平时说的话。",
-        path: "m4 16-1 5 5-1L21 7l-4-4L4 16Zm10-10 4 4M13 21h8" },
-      { slug: "friends-anon-question-box", text: "我想开个匿名提问箱。",
-        path: "M21 11a9 8 0 0 1-9 8c-1 0-2-.1-3-.5L4 21l1-5a9 8 0 1 1 16-5ZM9.6 9a2.4 2.4 0 1 1 4 1.8C13 11.3 12 11.5 12 13m0 2h.01" },
-      { slug: "audio-to-everywhere", text: "我想把一段录音做成短视频、博客和图文笔记。",
-        path: "M3 10v4m4.5-8v12M12 3v18m4.5-14v10M21 10v4" }
-    ];
+    // Old deep links still work. Only shared experiences appear in discovery.
+    const BOX_BRANCH = "friends-anon-question-box";
+    const socialBranches = [BOX_BRANCH, CHRISTMAS_BRANCH, WISH_TREE_BRANCH].map(getBranch);
 
     const state = {
       view: "home",
       currentSlug: null,
       lastNeed: "",
       mineTab: "saved",
+      boxDraft: "",
       currentGoalId: null,
       boxId: null,
       ownerToken: null,
@@ -431,7 +455,7 @@
 
     function navbar(christmas = false) {
       const active =
-        state.view === "branch" ? "branches" : state.view === "goal" ? "goals" : state.view;
+        state.view === "branch" ? "branches" : state.view === "question-box-management" ? "inbox" : state.view;
 
       return `
         <header class="navbar">
@@ -465,7 +489,7 @@
                 发现
               </button>
 
-              <button class="nav-link" ${active === "goals" ? 'aria-current="page"' : ''} onclick="go('goals')">目标</button>
+              <button class="nav-link" ${active === "inbox" ? 'aria-current="page"' : ''} onclick="go('inbox')">收件箱</button>
 
               <button
                 class="nav-link" ${active === "mine" ? 'aria-current="page"' : ''}
@@ -523,23 +547,22 @@
           <div class="shell">
             <section class="home-inner">
               <h1 class="hero-title">万象生于一枝<span class="period">。</span></h1>
-              <form class="need-box" onsubmit="submitNeed(event)">
+              <form class="need-box" onsubmit="exploreTogether(event)">
                 <textarea id="needInput" class="need-input" maxlength="500"
-                  aria-label="你想做什么？" placeholder="写下你想做的事……"
+                  aria-label="今天想做点什么？" placeholder="今天想做点什么？" onkeydown="if(event.key==='Enter' && !event.isComposing && !event.shiftKey){event.preventDefault();this.form.requestSubmit()}"
                   oninput="updateCount(this)"></textarea>
                 <div class="need-submit">
                   <span class="need-count">0 / 500</span>
                   <button class="btn btn-primary tactile" type="submit">
-                    找工具 ${icon("M3 12h18m-7-7 7 7-7 7",20)}
+                    探索 ${icon("M3 12h18m-7-7 7 7-7 7",20)}
                   </button>
                 </div>
               </form>
-              <div class="floating-needs" role="group" aria-label="试试这些例子">
-                ${floatingNeeds.map(({slug, path, text}, i) => `
-                  <button class="need-chip" type="button" title="${escapeHTML(text)}" onclick="fillNeed(floatingNeeds[${i}].text)">
-                    ${icon(path,17)}${escapeHTML(getBranch(slug).displayName)}
-                  </button>`).join("")}
+              <div class="floating-needs" role="group" aria-label="和朋友一起">
+                ${socialBranches.map(b => `<button class="need-chip" type="button"
+                  onclick="go('branch','${b.slug}')">${b.displayName} ↗</button>`).join("")}
               </div>
+              <div id="homeReturn"></div>
             </section>
           </div>
           ${seasonControls()}
@@ -688,13 +711,14 @@
 
             <div class="page-head">
 
-              <h1 class="editorial">工具集</h1>
+              <h1 class="editorial">发现</h1>
+              <p class="social-caption">选一件想和朋友一起做的事。</p>
 
             </div>
 
             <section class="branch-grid">
 
-              ${branches.filter(branch => !branch.hideInDiscover).map(branch => `
+              ${socialBranches.map(branch => `
                 <button
                   type="button"
                   class="branch-node"
@@ -703,7 +727,7 @@
                   onclick="go('branch','${branch.slug}')"
                 >
 
-                  <span class="branch-art" aria-hidden="true"></span>
+                  <span class="branch-art" aria-hidden="true">${branchIllustration(branch.slug)}</span>
                   <span class="branch-name">
                     ${escapeHTML(branch.displayName)}
                     ${branch.isDemo ? `<span class="branch-demo">演示</span>` : ""}
@@ -983,6 +1007,7 @@
     ========================================================= */
 
     function branchView(branch) {
+      if (branch?.slug === BOX_BRANCH) return letterDesk();
       if (!branch) {
         go("branches");
         return "";
@@ -1492,9 +1517,14 @@
     ========================================================= */
 
     async function questionBoxRequest(operation, payload = {}) {
+      const session = currentUser();
+      const useAccount = !["get", "submit", "receipts"].includes(operation) &&
+        (!payload.ownerToken || operation === "bind");
+      const headers = { "Content-Type": "application/json" };
+      if (session && useAccount) headers.Authorization = "Bearer " + session.token;
       const response = await fetch(AI_PROXY, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+        method: "POST", headers,
+        signal: AbortSignal.timeout(15000),
         body: JSON.stringify({
           action: "questionBox",
           operation,
@@ -1503,6 +1533,10 @@
       });
 
       const data = await response.json().catch(() => ({}));
+      if (response.status === 401 && session && currentUser()?.token === session.token) {
+        (await loadChristmasClient()).saveAccount(null);
+        refreshIdentity();
+      }
       if (!response.ok) {
         throw new Error(data.error || "暂时无法完成这个操作");
       }
@@ -1511,14 +1545,20 @@
 
     async function createQuestionBox(event) {
       event.preventDefault();
-      const values = Object.fromEntries(new FormData(event.currentTarget).entries());
-
+      const form = event.currentTarget;
+      const button = form.querySelector("[type=submit]");
+      if (button.disabled) return;
+      const values = Object.fromEntries(new FormData(form));
+      if (!values.title.trim()) return showToast("请给提问箱起个名字。");
+      button.disabled = true;
       try {
         const data = await questionBoxRequest("create", values);
-        location.hash = `manage/${data.id}/${data.ownerToken}`;
+        state.boxDraft = "";
+        if (!data.linked) rememberGuestBox(data.id, data.ownerToken, data.title);
+        if (form.isConnected) location.hash = manageHash(data.id, data.ownerToken);
       } catch (error) {
         showToast(error.message);
-      }
+      } finally { button.disabled = false; }
     }
 
     function questionBoxView() {
@@ -1580,6 +1620,7 @@
           <header class="question-box-head">
             <h1 class="question-box-title">${escapeHTML(data.box.title)}</h1>
             ${data.box.greeting ? `<p class="question-box-copy">${escapeHTML(data.box.greeting)}</p>` : ""}
+            <div class="box-auth">${accountLink()}</div>
             <span class="box-status">${data.box.isOpen ? "可以匿名提问，不需要登录。" : "这个提问箱暂时暂停接收问题。"}</span>
           </header>
 
@@ -1593,6 +1634,7 @@
             </form>
           ` : ""}
 
+          <a class="box-invite" href="#branch/${BOX_BRANCH}">我也要开一个提问箱 ↗</a>
           <section class="question-list">
             <div class="eyebrow">已公开的回答</div>
             ${data.questions.length ? data.questions.map(question => `
@@ -1644,10 +1686,15 @@
 
     async function loadQuestionBoxManagement() {
       const root = document.querySelector("#questionBoxContent");
-      if (!root || !state.boxId || !state.ownerToken) return;
+      if (!root || !state.boxId) return;
+      const requestId = ++managementLoadSequence;
+      app.dataset.sessionUser = currentUser()?.username || "";
+      if (!state.ownerToken && !currentUser()) {
+        root.innerHTML = `<h1 class="editorial">我的提问箱</h1><p>登录后查看收到的问题。</p>${accountLink()}`;
+        return;
+      }
       const boxId = state.boxId;
       const ownerToken = state.ownerToken;
-      const requestId = ++managementLoadSequence;
 
       try {
         const data = await questionBoxRequest("adminList", {
@@ -1657,17 +1704,20 @@
         if (requestId !== managementLoadSequence || !root.isConnected || state.boxId !== boxId ||
             state.ownerToken !== ownerToken || state.view !== "question-box-management") return;
         const publicLink = `${location.origin}${location.pathname}#box/${boxId}`;
-        const manageLink = `${location.origin}${location.pathname}#manage/${boxId}/${ownerToken}`;
+        const manageLink = location.origin + location.pathname + manageHash(boxId, ownerToken);
 
         replaceQuestionBoxMarkup(root, `
           <header class="question-box-head">
             <h1 class="question-box-title">${escapeHTML(data.box.title)}</h1>
-            <p class="question-box-copy">这里的内容只有持有这条管理链接的人能看见。公开页只显示你回复过的问题。</p>
+            <p class="question-box-copy">朋友只能看到已公开的回答。未回复的问题仅管理者可见。</p>
             <div class="admin-actions">
               <button class="btn btn-primary tactile" type="button" onclick="copyQuestionBoxLink('public')">复制提问链接</button>
-              <button class="btn btn-secondary tactile" type="button" onclick="copyQuestionBoxLink('manage')">复制管理链接</button>
+              ${ownerToken ? `<button class="btn btn-secondary tactile" type="button" onclick="copyQuestionBoxLink('manage')">保存私人链接</button>` : ""}
               <button class="btn btn-secondary tactile" type="button" onclick="setQuestionBoxOpen(${data.box.isOpen ? "false" : "true"})">${data.box.isOpen ? "暂停接收问题" : "重新开启提问箱"}</button>
             </div>
+            <div class="box-auth">${ownerToken ? `<span>请单独保存私人链接，切勿分享。</span>
+              ${guestBoxes().some(box => box.id === boxId) ? "已存本机" : '<button class="account-link" onclick="saveLocalBox()">存到本机</button>'}
+              ${currentUser() ? '<button class="account-link" onclick="bindMyBox(this)">绑定到当前账号</button>' : ""}` : "已存入我的邀请"} ${accountLink()}</div>
             <input id="publicQuestionBoxLink" type="hidden" value="${escapeHTML(publicLink)}">
             <input id="manageQuestionBoxLink" type="hidden" value="${escapeHTML(manageLink)}">
           </header>
@@ -1681,6 +1731,7 @@
                 <textarea id="answer-${question.id}" class="field inset-field admin-answer-field" maxlength="1000" placeholder="写下你的回答……">${question.status === "answered" ? escapeHTML(question.answer) : ""}</textarea>
                 <div class="admin-actions">
                   <button class="btn btn-primary tactile" type="button" onclick="answerAnonymousQuestion('${question.id}')">${question.status === "answered" ? "更新回复" : "公开回复"}</button>
+                  ${question.status === "answered" ? '<button class="btn btn-secondary" type="button" onclick="saveAnswerCard(this)">下载回答卡</button>' : ""}
                   <button class="btn btn-secondary tactile" type="button" onclick="removeAnonymousQuestion('${question.id}')">移除</button>
                 </div>
               </article>
@@ -1746,7 +1797,7 @@
         await navigator.clipboard.writeText(element.value);
         showToast(kind === "public" ? "提问链接已复制。" : "管理链接已复制，请妥善保存。 ");
       } catch {
-        showToast("复制失败，请直接从地址栏复制。 ");
+        window.prompt(kind === "public" ? "复制提问链接" : "私人管理链接，请勿分享", element.value);
       }
     }
 
@@ -2248,37 +2299,7 @@
         `;
       }
 
-      if (state.mineTab === "account") {
-        return `
-          <div class="settings-card">
-
-            <div class="eyebrow">
-              OPTIONAL ACCOUNT
-            </div>
-
-            <h2 class="editorial">
-              不登录，也可以使用枝间。
-            </h2>
-
-            <p class="muted" style="line-height:1.8">
-              账号只用于未来跨设备同步。
-              收藏、想法、记忆和定制请求
-              都保存在当前浏览器。
-            </p>
-
-            <button
-              class="btn btn-secondary tactile"
-              onclick="showToast('暂未开放注册。')"
-            >
-              登录 / 创建账号
-              <span class="small-en">
-                Optional
-              </span>
-            </button>
-
-          </div>
-        `;
-      }
+      if (state.mineTab === "account") return accountLink();
     }
 
     function empty(title, text) {
@@ -2361,8 +2382,11 @@
     ========================================================= */
 
     function routeFromHash() {
-      const hash =
-        location.hash.replace("#", "");
+      const hash = location.hash.slice(1);
+      if (hash === "inbox" || hash === "account" || hash === "archive") {
+        state.view = hash;
+        return;
+      }
 
       if (!hash || hash === "home") {
         state.view = "home";
@@ -2407,7 +2431,7 @@
         const [, boxId, ownerToken] = hash.split("/");
         state.view = "question-box-management";
         state.boxId = boxId;
-        state.ownerToken = ownerToken;
+        state.ownerToken = /^[a-f0-9]{64}$/.test(ownerToken || "") ? ownerToken : null;
         return;
       }
 
@@ -2427,6 +2451,7 @@
       () => {
         const previousView = state.view;
         const previousSlug = state.currentSlug;
+        document.querySelector("#accountDialog")?.close();
         routeFromHash();
         if (previousView === "branch" &&
             (state.view !== "branch" || state.currentSlug !== previousSlug)) {
@@ -2474,7 +2499,54 @@
        RENDER
     ========================================================= */
 
+    // Load optional screens only when a route uses them. Deep links still
+    // work, and a slow download never replaces a more recent navigation.
+    const assets = new Map();
+    function requireAsset(path) {
+      if (!assets.has(path)) {
+        assets.set(path, new Promise((resolve, reject) => {
+          const style = path.includes(".css");
+          const el = document.createElement(style ? "link" : "script");
+          if (style) { el.rel = "stylesheet"; el.href = path; }
+          else el.src = path;
+          el.onload = () => { resolve(); };
+          el.onerror = () => { assets.delete(path); el.remove(); reject(new Error(path)); };
+          document.head.append(el);
+        }));
+      }
+      return assets.get(path);
+    }
+    const readyScreens = new Set();
+    let renderVersion = 0;
     function render() {
+      const version = ++renderVersion;
+      if (typeof disposePersonalPage === "function") disposePersonalPage();
+      const required = [];
+      if (state.view === "goals" || state.view === "goal") {
+        required.push("goals.js?v=seasons", "studio.js?v=seasons");
+      } else if (state.view === "branch") {
+        if (state.currentSlug === CHRISTMAS_BRANCH) required.push("christmas/theme.css?v=12");
+        if (state.currentSlug.startsWith("studio-") || state.currentSlug === "audio-to-everywhere")
+          required.push("studio.js?v=seasons");
+      } else if (state.view === "mine" || state.view === "inbox") {
+        required.push("library.js?v=1", "library.css?v=1");
+      }
+      if (required.some(path => !readyScreens.has(path))) {
+        unmountTree?.();
+        unmountTree = null;
+        document.body.dataset.view = "loading";
+        document.body.removeAttribute("data-christmas-branch");
+        document.body.removeAttribute("data-wish-tree");
+        app.innerHTML = `${navbar()}<main class="page"><div class="shell" role="status">正在打开…</div></main>`;
+        Promise.all(required.map(requireAsset)).then(() => {
+          required.forEach(path => readyScreens.add(path));
+          if (version === renderVersion) { render(); focusMainHeading(); }
+        }).catch(() => {
+          if (version === renderVersion) app.querySelector('[role="status"]').innerHTML =
+            '暂时无法打开。<button class="btn btn-secondary" onclick="render()">重试</button>';
+        });
+        return;
+      }
       const christmasAlreadyOpen = app.querySelector("#christmasCheck") !== null;
       unmountTree?.();
       unmountTree = null;
@@ -2535,7 +2607,14 @@
         app.innerHTML = growView();
       }
 
-      else if (state.view === "mine") {
+      else if (state.view === "mine" || state.view === "inbox") {
+        app.innerHTML = libraryView(state.view);
+      }
+      else if (state.view === "account") {
+        app.innerHTML = accountPage();
+        mountAccount(app.querySelector("#identity"));
+      }
+      else if (state.view === "archive") {
         app.innerHTML = mineView();
       }
 
@@ -2550,6 +2629,18 @@
       }
 
       installTactileListeners();
+      if (state.view === "mine" || state.view === "inbox") refreshLibrary();
+      if (state.view === "home") {
+        const hero = app.querySelector(".season-image");
+        const afterPainting = () => {
+          if (hero.isConnected) refreshLibrary();
+        };
+        if (hero.complete) afterPainting();
+        else {
+          hero.addEventListener("load", afterPainting, {once:true});
+          hero.addEventListener("error", afterPainting, {once:true});
+        }
+      }
       const christmasCheck = app.querySelector("#christmasCheck");
       if (christmasCheck) {
         import("./christmas/sky.js?v=5").catch(() => {});
@@ -2576,7 +2667,6 @@
     window.go = go;
     window.fillNeed = fillNeed;
     window.submitNeed = submitNeed;
-    window.retryGoal = retryGoal;
     window.runBranch = runBranch;
     window.toggleSave = toggleSave;
     window.toggleAdaptation = toggleAdaptation;

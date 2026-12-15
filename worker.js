@@ -74,7 +74,7 @@ export default {
     }
     const corsHeaders = {
       "Access-Control-Allow-Origin": corsHeaders_for(origin),
-      "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization",
       "Access-Control-Allow-Methods": "POST, OPTIONS",
       "Vary": "Origin"
     };
@@ -98,7 +98,20 @@ export default {
       const body = await request.json();
 
       if (body.action === "questionBox") {
-        return await handleQuestionBox(body, env, corsHeaders);
+        const auth = request.headers.get("Authorization");
+        let username = null;
+        // Public submissions never identify the visitor, even if signed in.
+        if (auth && !["get", "submit", "receipts"].includes(body.operation)) {
+          if (!env.ACCOUNTS) return json({ error: "账号服务暂不可用" }, 503, corsHeaders);
+          const session = await env.ACCOUNTS.fetch(new Request("https://branches-api.dearjenniflora.com/christmas-api/account", {
+            headers: { Origin: env.SITE_ORIGIN || ALLOWED_ORIGINS[0], Authorization: auth }
+          }));
+          if (!session.ok) return json({ error: session.status === 401 ? "请重新登录" : "暂时无法验证账号" },
+            session.status === 401 ? 401 : 503, corsHeaders);
+          username = (await session.json()).username;
+          if (!username) return json({ error: "请重新登录" }, 401, corsHeaders);
+        }
+        return await handleQuestionBox(body, env, corsHeaders, username);
       }
 
       if (body.action === "match") {
@@ -135,15 +148,57 @@ function corsHeaders_for(origin) {
 
 /* ------------------------------------------------------------
    匿名提问箱
-   管理凭证只在创建者的 URL fragment 中保存，服务端只存其哈希。
+   访客可通过本机或私人链接管理，服务端只存凭证哈希。账号通过会话验证。
    ------------------------------------------------------------ */
 
-async function handleQuestionBox(body, env, corsHeaders) {
+async function handleQuestionBox(body, env, corsHeaders, username) {
   if (!env.DB) {
     throw new Error("匿名提问箱数据库尚未配置");
   }
 
   const operation = body.operation;
+
+  // Read-only projections for the main site's inbox and device receipts.
+  // A receipt never links an anonymous submission to an account.
+  if (operation === "receipts") {
+    const device = cleanSubmitterId(body.submitterId);
+    if (!device) return json({ error: "本机没有提问回执" }, 400, corsHeaders);
+    const { results } = await env.DB.prepare(`
+      SELECT b.title, q.box_id, q.status, q.created_at,
+        CASE WHEN q.status = 'answered' THEN q.answer END AS answer
+      FROM questions q JOIN question_boxes b ON b.id = q.box_id
+      WHERE q.submitter_hash = ? AND q.status IN ('pending','answered')
+      ORDER BY q.created_at DESC LIMIT 100
+    `).bind(await sha256(device)).all();
+    return json({ receipts: results }, 200, corsHeaders);
+  }
+
+  if (operation === "inbox") {
+    if (!username) return json({ error: "请先登录" }, 401, corsHeaders);
+    const before = Number(body.before ?? Number.MAX_SAFE_INTEGER);
+    if (!Number.isSafeInteger(before) || before < 1) return json({ error: "无效页码" }, 400, corsHeaders);
+    const { results } = await env.DB.prepare(`
+      SELECT q.rowid AS cursor, q.id, q.box_id, b.title, q.content, q.status, q.answer, q.created_at
+      FROM question_box_accounts a JOIN question_boxes b ON a.box_id = b.id
+      JOIN questions q ON q.box_id = b.id
+      WHERE a.username = ? AND q.status != 'deleted' AND q.rowid < ?
+      ORDER BY q.rowid DESC LIMIT 101
+    `).bind(username, before).all();
+    const questions = results.slice(0, 100);
+    return json({ questions, nextBefore: results.length > 100 ? questions.at(-1).cursor : null }, 200, corsHeaders);
+  }
+
+  if (operation === "mine") {
+    if (!username) return json({ error: "请先登录" }, 401, corsHeaders);
+    const { results } = await env.DB.prepare(`
+      SELECT b.id, b.title, b.is_open, b.created_at,
+        COUNT(q.id) AS pending, MAX(q.created_at) AS latest
+      FROM question_box_accounts a JOIN question_boxes b ON b.id = a.box_id
+      LEFT JOIN questions q ON q.box_id = b.id AND q.status = 'pending'
+      WHERE a.username = ? GROUP BY b.id ORDER BY b.created_at DESC
+    `).bind(username).all();
+    return json({ boxes: results }, 200, corsHeaders);
+  }
 
   if (operation === "create") {
     const title = cleanText(body.title, 60);
@@ -171,12 +226,18 @@ async function handleQuestionBox(body, env, corsHeaders) {
     }
 
     const ownerToken = randomToken();
-    await env.DB
+    const create = env.DB
       .prepare(
         "INSERT INTO question_boxes (id, owner_token_hash, title, greeting) VALUES (?, ?, ?, ?)"
       )
-      .bind(id, await sha256(ownerToken), title, greeting)
-      .run();
+      .bind(id, await sha256(ownerToken), title, greeting);
+    if (username) {
+      await env.DB.batch([create, env.DB.prepare(
+        "INSERT INTO question_box_accounts (box_id, username) VALUES (?, ?)"
+      ).bind(id, username)]);
+      return json({ id, title, greeting, linked: true }, 201, corsHeaders);
+    }
+    await create.run();
 
     return json({ id, ownerToken, title, greeting }, 201, corsHeaders);
   }
@@ -253,8 +314,28 @@ async function handleQuestionBox(body, env, corsHeaders) {
 
   const token = String(body.ownerToken || "");
   const box = await getBox(env, boxId);
-  if (!box || !token || (await sha256(token)) !== box.owner_token_hash) {
+  const byLink = !!(box && token && (await sha256(token)) === box.owner_token_hash);
+  const byAccount = username && box && await env.DB.prepare(
+    "SELECT 1 FROM question_box_accounts WHERE box_id = ? AND username = ?"
+  ).bind(boxId, username).first();
+  if (!byLink && !byAccount) {
     return json({ error: "管理链接无效或已失效" }, 403, corsHeaders);
+  }
+
+  if (operation === "bind") {
+    if (!username || !byLink) return json({ error: "请登录后使用私人管理链接绑定" }, 403, corsHeaders);
+    const row = await env.DB.prepare(
+      "INSERT INTO question_box_accounts (box_id, username) VALUES (?, ?) ON CONFLICT(box_id) DO NOTHING"
+    ).bind(boxId, username).run();
+    if (!row.meta.changes && !byAccount) return json({ error: "提问箱已绑定其他账号" }, 409, corsHeaders);
+    return json({ linked: true }, 200, corsHeaders);
+  }
+
+  if (operation === "summary") {
+    const summary = await env.DB.prepare(
+      "SELECT COUNT(*) AS pending, MAX(created_at) AS latest FROM questions WHERE box_id = ? AND status = 'pending'"
+    ).bind(boxId).first();
+    return json(summary, 200, corsHeaders);
   }
 
   if (operation === "adminList") {

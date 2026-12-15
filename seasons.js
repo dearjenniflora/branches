@@ -1,34 +1,17 @@
 // The original paintings share one coordinate system, including the red door.
-const seasons = { spring: "春", summer: "夏", autumn: "秋", winter: "冬" };
-const seasonKey = "branches.season";
-let seasonChoice = "auto";
-try {
-  const saved = localStorage.getItem(seasonKey);
-  if (Object.hasOwn(seasons, saved)) seasonChoice = saved;
-} catch { /* Use the current season without storage. */ }
-
-function seasonNow(month = new Date().getMonth()) {
-  return ["winter", "spring", "summer", "autumn"][Math.floor((month + 1) / 3) % 4];
-}
-
-function currentSeason() {
-  return seasonChoice === "auto" ? seasonNow() : seasonChoice;
-}
-
 function seasonScene() {
-  const stars = [
-    [36.6, 61.5, "teach-me-like-this"], [44.1, 70.4, "less-ai-more-me"],
-    [53.6, 66.8, "friends-anon-question-box"], [56.8, 59.6, "studio-transcriber"],
-    [60.7, 34.4, "audio-to-everywhere"], [90.8, 37.5, "studio-copywriter"],
-    [93.5, 47.1, "studio-video"], [86.4, 64.7, "what-do-i-need-today"]
+  // The number of landmarks stays fixed as the catalogue grows.
+  const ornaments = [
+    [53.6, 66.8, BOX_BRANCH, "letter"],
+    [60.7, 34.4, CHRISTMAS_BRANCH, "lantern"]
   ];
   return `<div class="grove" data-season="${currentSeason()}">
-    <div class="grove-art">
-      <img class="season-image" src="assets/tree/${currentSeason()}.jpg" alt="" fetchpriority="high">
-      ${stars.map(([x,y,slug],i) => `<button class="tree-star" type="button"
+    <div class="grove-art loading">
+      <img class="season-image${phoneArt.matches ? " phone-art" : ""}" src="${artURL(currentSeason())}" alt="" fetchpriority="high">
+      ${ornaments.map(([x,y,slug,kind],i) => `<button class="tree-star ${kind}" type="button"
         style="left:${x}%;top:${y}%;--delay:-${i * .71}s"
-        onclick="go('branch','${slug}')"><span>${getBranch(slug).displayName}</span></button>`).join("")}
-      <button type="button" class="tree-door home-discover" onclick="go('branches')"><span>全部工具 ↗</span></button>
+        onclick="go('branch','${slug}')">${keepsake(kind)}<span>${getBranch(slug).displayName}<small>${getBranch(slug).summary}</small></span></button>`).join("")}
+      <button type="button" class="tree-door home-discover" onclick="go('branches')"><span>发现 ↗<small>看看能和朋友一起做的事。</small></span></button>
     </div>
     <canvas class="weather" aria-hidden="true"></canvas>
   </div>`;
@@ -42,9 +25,6 @@ function seasonControls() {
         `<button type="button" data-pick="${id}">${name}</button>`).join("")}
     </div>
     <div class="grove-actions">
-      <a class="home-christmas" href="#branch/${CHRISTMAS_BRANCH}" aria-label="圣诞邮局" title="圣诞邮局">
-        ${icon("M3 5h18v14H3zM3 5l9 7 9-7",17)}<span>圣诞邮局</span>
-      </a>
       <button type="button" class="cicadas" hidden aria-pressed="false" aria-label="蝉鸣">
         ${icon("M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4",17)}蝉鸣
       </button>
@@ -109,7 +89,7 @@ function mountTree(root, reduced) {
       const bounds = pin.getBoundingClientRect();
       const center = bounds.left + bounds.width/2 - scene.left;
       pin.inert = center < 0 || center > scene.width;
-      pin.style.setProperty("--offset", (Math.max(64, Math.min(scene.width - 64, center)) - center) + "px");
+      pin.style.setProperty("--offset", (Math.max(128, Math.min(scene.width - 128, center)) - center) + "px");
     }
   });
   cropObserver.observe(grove);
@@ -149,23 +129,48 @@ function mountTree(root, reduced) {
     if (sound.hidden) silence();
     status.textContent = (seasonChoice === "auto" ? "跟随月份，" : "") + seasons[season] + "季";
   }
-  async function switchSeason(next) {
+  function fallback(image, season) {
+    image.classList.remove("phone-art");
+    image.src = "assets/tree/" + season + ".jpg";
+  }
+  const initial = art.querySelector(".season-image");
+  const painted = () => art.classList.remove("loading");
+  const retry = () => fallback(initial, grove.dataset.season);
+  initial.addEventListener("load", painted, {once:true, signal});
+  if (initial.complete) {
+    if (initial.naturalWidth) painted();
+    else retry();
+  } else initial.addEventListener("error", retry, {once:true, signal});
+
+  let requested = seasonChoice;
+  phoneArt.addEventListener("change", () => switchSeason(requested, true), { signal });
+  async function switchSeason(next, resize = false) {
+    requested = next;
     const id = ++revision;
     const season = next === "auto" ? seasonNow() : next;
-    if (season !== grove.dataset.season) {
+    if (resize || season !== grove.dataset.season || art.querySelector(".season-image").classList.contains("phone-art") !== phoneArt.matches) {
       const image = new Image();
-      image.className = "season-image";
+      image.className = phoneArt.matches ? "season-image phone-art" : "season-image";
       image.alt = "";
-      image.src = "assets/tree/" + season + ".jpg";
+      image.src = artURL(season);
       try {
         await image.decode();
       } catch {
-        if (!signal.aborted && id === revision) showToast("画面加载失败，请再试一次。");
-        return;
+        if (signal.aborted || id !== revision) return;
+        fallback(image, season);
+        try { await image.decode(); }
+        catch {
+          if (!signal.aborted && id === revision) {
+            requested = seasonChoice;
+            showToast("画面加载失败，请再试一次。");
+          }
+          return;
+        }
       }
       if (signal.aborted || id !== revision) return;
       const old = art.querySelector(".season-image");
       art.prepend(image);
+      painted();
       if (paused || !old.animate) old.remove();
       else {
         const fade = old.animate([{opacity:1},{opacity:0}],{duration:850,easing:"ease-in-out"});

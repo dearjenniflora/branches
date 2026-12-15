@@ -195,3 +195,20 @@
 @media (prefers-reduced-transparency:reduce) {
   [data-view=home] #app {--grove-paper:var(--paper)}
 }
+
+/* The same 58% anchor and coordinates as the full-width artwork. */
+.grove-art .season-image.phone-art {left:23.2%;width:60%}
+.grove-art.loading::before {
+  content:"";position:absolute;inset:0;z-index:-3;
+  background:var(--sketch) center/100% 100% no-repeat;
+  filter:blur(7px);
+}
+@media (max-aspect-ratio:6/5), (max-width:760px) {
+  .grove-art.loading::before {mask-image:linear-gradient(transparent,black 23%)}
+}
+
+/* Seasonal previews */
+.grove[data-season=spring] {--sketch:url("data:image/webp;base64,UklGRroBAABXRUJQVlA4IK4BAAAQCgCdASowABsAPsFMoUwno6MiMBqoAPAYCWwAnTKEiueu3YSG23a8aMq1fA8E/9jWBNBpSm+7+OpjsjmSIPHUGz74KCHNgrZ6LfeChSmh4DV3LMWlWITZYAD+7bCJtbb9ARn5IOW001jgIPiOFfXjDxSBepKQ3aYa5kHycjjj1TpEBA7uc8Mu3LHXIc68090cpH57LKpINi+ifNHrkQNIRvUG4aa98GHE3KWyNcdhTtOup5autbtmIEVsndARsvL2EUnB89japeozQlyLAhzl6EQghtf1qM1Az0y1UE1Ob28WroVm+ZWFvZAwovE25YAIyrvpkg9p9SJ4GxsJlh5NjTMtnWTbi750R/wpx/+A3x9Ln4Xin5zWZ1Afufsnj8nrhe9gj4eO9UEV2+ltEqGkDXRHqrKZwk9XIfp6aN8AMMwn8JowYPuSOJBHYSBep+vR2TBHcicqUF+GbykXn2DpRFVAz6fGDgbNuPGH1Yro0bnd37cy8841nDeWQ6DprX+7mp0H+Y6Kwuikfp0crLuDOsBhH5hOZDSXHQmETbzBsHmt8UwY8nNZNcWHuOAA")}
+.grove[data-season=summer] {--sketch:url("data:image/webp;base64,UklGRs4BAABXRUJQVlA4IMIBAACwCQCdASowABsAPsFMoEwno6MiMBqoAPAYCWwAnTKEfxe6eYHRRFY93efR8/++fbM5tlHYJK9bzcf4ZBMvuuozfHd6HW/I7iEMhqIF52uFDJ1gbbaj3ADydKyRy3KpL1dlGLbS0jnQe66zZoxu47H+Ve7DVYuYuullc3ekRaJmDeihg4xgib0cpauCPS8uH1jIXbjhPNlvTnB+o3SQR9HgKWlfAigNOZAmeN9QNhsBO523knLqmeVsXxiAHC/KJjjnApPU2hlwJRyXWfWiMQe7KtbMJxhXABr+UyI2tpJy1A6ufcONLG97za3yvb1DhJeppNwqt2uZF2asNULTBBI7kcP5BiiTVs22tltxUOWpd685CbbBjFJbSCQcS8IMkm0Jxea+IqPZd8jfQEaiwdb8yVPmLEFD9QYJX80V3jRKzjWK0AErhy/b64lstEvOmhG0lM+kUHtcV9K1FOa2ikoI9RNDwNt7s/QqNxu5ees4W1wzcphURaGtH3g2dnlVCxqkWkIjaD2KsCVF7hor2HH8Li2ikNHClrsSw4/e9OHeDgmfgm2uU0KV9+qDIEbox8JNFDB/aV5eTWzDUvKLDPax0AA=")}
+.grove[data-season=autumn] {--sketch:url("data:image/webp;base64,UklGRtoBAABXRUJQVlA4IM4BAAAwCgCdASowABsAPsFQoEunpKMhsBqoAPAYCWwAnTKEgCkyNOo9Hn/3zJZoDTrzJIvq1u7rNEVvdGPUQSyHw/Q/ZZkwVmAait20kA9FkSiS/kO4fAD9r9lMUWAA/rITvKJnARr6B5A5S0dcJrZ5TpNJjzVo8/DKpmowBhFuCwTiyPdlh8r5Y27cWcnaH+w0mJ9ix4/9bXyuno/uMQnQQ4wei/mALgXsJ10iG5cegqTKKsxh0XNz1MabbZhU3ist0+b9s2/NLwzk2EoqRkhYww8Wh63sA/RS2tCdtSgF1ZqwquD+H4ZdJp0HgWUcg+LTI7cRVgnCxpE1wwBCqIsNRdDh0J7+CIjKixHyErNksetv3aAkTO6B6or1Yno6AKBTDmqtonhZWy3hgV1otqvtJI6RotWCxjDR1fNh/lhN2zHkvZvlnecWiJIY8zkeeaaSA2RXnjH+13Y34hp9nvM8xnowRpPmwrHSQ97/krZUiOg20hssJzlDXHKftbVkCFQxIBjv0PbhB6FgXPiqLdPZXyJbSuYds14UQr9K4wciBez+tkoGP/2B5KuuDw3cX/aFlj1PtgprCtCOWGbxfC8FOWlGQvwOJ1MxkD+YaJ5oIAA=")}
+.grove[data-season=winter] {--sketch:url("data:image/webp;base64,UklGRtQBAABXRUJQVlA4IMgBAADwCQCdASowABsAPsFQoEunpKMhqqwA8BgJbACdM20/F7pxnMdvRYwG3y57NTB6l58KQDWCcggB/tAiDamgcoCddRqRi2vKe0lTv4JG5jjt3a0Cc/wx174gAP7q0XOZcq55UZqBVK0K4X2oYKfz1A401aEuV7g+/lk6UxNbeRQMLx43wgNxMB4Tb2i3NrVpXmcl2vEBiyKq2jrT79gfgTxff6WkIqb+BQdcfxkd9ZVY/BIAiVGLMN3opTpSaQCRkTby9LWDQgKJ76fscwMJnWl1b8EGJtjis3gUCvJciPpUL7K62Cmoh/zWGqI9G85lJMskNxLtTXpU6k2XVIh75gQjdBXKuIAlMUMkbf+GaFsfeQ2l0r2XCftp5z27CSdo39vHEWQZPOBnXWmyMWqm37wCLVnv55+bokpJcOpToOCP3/Wt2nWAsSHYtnglpdMltKDIhtPXS3+qWp4g1Bt0O/Ssw4R7iYV8b01Qxb63IHjZwac8BTE0o6c1ZWLHMUoolKG1oUtN7XVbCMId55Yy+7erW+7IvKXY+FjlmJmFsmocv7urcE1w1f46XQT0FXSFIn15Uq4MEP9BNJ7vMWMevRQMoNdJgFwwAAA=")}

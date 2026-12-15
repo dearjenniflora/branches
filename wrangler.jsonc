@@ -15,6 +15,9 @@
   "preview_urls": false,
   "workers_dev": true,
   "ai": { "binding": "AI" },
+  "services": [
+    { "binding": "ACCOUNTS", "service": "branches-christmas" }
+  ],
   "routes": [
     { "pattern": "branches-api.dearjenniflora.com", "custom_domain": true }
   ],
