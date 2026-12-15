@@ -16,6 +16,9 @@ async function build() {
     await source.clone().extract({ left, top: 0, width: cropped, height })
       .webp(options).toFile(stem + "-phone.webp");
     await source.clone().webp(options).toFile(stem + ".webp");
+    if (name !== "summer") {
+      await source.clone().resize(960).webp({quality: 89, effort: 5}).toFile(stem + "-card.webp");
+    }
     const tiny = await source.clone().resize(48).webp({quality: 55}).toBuffer();
     rules.push(`.grove[data-season=${name}] {--sketch:url("data:image/webp;base64,${tiny.toString("base64")}")}`);
   }

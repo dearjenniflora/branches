@@ -124,6 +124,14 @@
 
     const branches = [
       {
+        slug: "echo-lake",
+        displayName: "回音湖",
+        summary: "问朋友一个问题，收下匿名回信，私下接着聊。",
+        action: "发起一问",
+        keywords: ["回音湖", "反向匿名", "匿名回答", "我问大家", "深聊"],
+        color: "rgba(132,157,151,.46)"
+      },
+      {
         slug: CHRISTMAS_BRANCH,
         displayName: "圣诞邮局",
         summary: "种棵圣诞树，收下好友的祝福。",
@@ -268,6 +276,7 @@
     ];
 
     const MONET_ART_BY_BRANCH = {
+      "echo-lake": "monet-water-lilies.jpg",
       [CHRISTMAS_BRANCH]: "monet-japanese-bridge.jpg",
       [WISH_TREE_BRANCH]: "monet-lily-pond.jpg",
       "teach-me-like-this": "monet-water-lilies.jpg",
@@ -285,7 +294,7 @@
 
     // Old deep links still work. Only shared experiences appear in discovery.
     const BOX_BRANCH = "friends-anon-question-box";
-    const socialBranches = [BOX_BRANCH, CHRISTMAS_BRANCH, WISH_TREE_BRANCH].map(getBranch);
+    const socialBranches = [BOX_BRANCH, "echo-lake", CHRISTMAS_BRANCH, WISH_TREE_BRANCH].map(getBranch);
 
     const state = {
       view: "home",
@@ -371,19 +380,6 @@
       localStorage.setItem(key, JSON.stringify(value));
     }
 
-    function questionBoxVisitorId() {
-      const key = "branches.question-box-visitor";
-      const existing = localStorage.getItem(key);
-
-      if (/^[0-9a-f]{32}$/i.test(existing || "")) {
-        return existing;
-      }
-
-      const id = crypto.randomUUID().replaceAll("-", "");
-      localStorage.setItem(key, id);
-      return id;
-    }
-
     function settings() {
       return {
         model: "deepseek-flash",
@@ -431,6 +427,10 @@
     }
 
     function go(view, slug = null) {
+      if (view === "branch" && slug === "echo-lake") {
+        location.assign("./echo-lake/");
+        return;
+      }
       const target = (view === "branch" || view === "goal") && slug ? `${view}/${slug}` : view;
       if (location.hash === `#${target}`) {
         if (state.view === view && (view !== "branch" || state.currentSlug === slug) && (view !== "goal" || state.currentGoalId === slug)) {
@@ -631,7 +631,9 @@
         return;
       }
 
+      if (/回音湖|反向匿名|我问大家|朋友匿名回答/.test(need)) return go("branch", "echo-lake");
       state.lastNeed = need;
+      if (/匿名提问|提问箱/.test(need)) return go("branch", BOX_BRANCH);
       state.matchUnavailable = false;
       rememberNeed(need);
       if (/圣诞贺卡|(?:心愿|星愿|粒子|手势|照片|互动|3d).*圣诞树|圣诞树.*(?:粒子|手势|照片|互动|贺卡)|wish[ -]?tree/i.test(need)) {
@@ -952,35 +954,6 @@
             ${simpleInput("activity", "会做什么？", "例如：上课 + 图书馆")}
           `;
 
-        case "friends-anon-question-box":
-          return `
-            <div class="field-group">
-              <label class="field-label">
-                提问箱标题
-              </label>
-
-              <input
-                name="title"
-                class="field inset-field"
-                maxlength="60"
-                required
-                placeholder="例如：问问我吧"
-              />
-            </div>
-
-            <div class="field-group">
-              <label class="field-label">
-                想对朋友说的话（可选）
-              </label>
-
-              <textarea
-                name="greeting"
-                class="field inset-field"
-                maxlength="220"
-                placeholder="什么都可以问，我会慢慢回答。"
-              ></textarea>
-            </div>
-          `;
       }
     }
 
@@ -1007,7 +980,10 @@
     ========================================================= */
 
     function branchView(branch) {
-      if (branch?.slug === BOX_BRANCH) return letterDesk();
+      if (branch?.slug === "echo-lake") {
+        location.replace("./echo-lake/");
+        return "";
+      }
       if (!branch) {
         go("branches");
         return "";
@@ -1079,7 +1055,7 @@
 
                 <form
                   id="branchForm"
-                  onsubmit="${isChristmas ? "createChristmasTree(event)" : branch.slug === "friends-anon-question-box" ? "createQuestionBox(event)" : branch.slug === "audio-to-everywhere" || branch.slug === "studio-copywriter" ? "runStudio(event)" : branch.slug === "studio-transcriber" ? "event.preventDefault();confirmStudioTranscript()" : branch.slug === "studio-video" ? "event.preventDefault();makeStudioVideo()" : branch.slug === "studio-notifier" ? "sendStudioNotice(event)" : `runBranch(event,'${branch.slug}')`}"
+                  onsubmit="${isChristmas ? "createChristmasTree(event)" : branch.slug === "audio-to-everywhere" || branch.slug === "studio-copywriter" ? "runStudio(event)" : branch.slug === "studio-transcriber" ? "event.preventDefault();confirmStudioTranscript()" : branch.slug === "studio-video" ? "event.preventDefault();makeStudioVideo()" : branch.slug === "studio-notifier" ? "sendStudioNotice(event)" : `runBranch(event,'${branch.slug}')`}"
                 >
 
                   ${isChristmasFile ? `<p>当前是本地预览。打开线上圣诞邮局就能种树并生成分享链接。</p>` : isChristmas ? `<div data-tree-customization></div>` : branchForm(branch)}
@@ -1108,7 +1084,7 @@
                   ${isChristmas && !isChristmasFile ? `<p id="christmasStatus" class="christmas-status" role="status"></p>` : ""}
                 </form>
 
-                ${isChristmas || branch.slug === "friends-anon-question-box" ? "" : `<div class="adaptation">
+                ${isChristmas ? "" : `<div class="adaptation">
 
                   <button
                     class="text-action"
@@ -1463,44 +1439,6 @@
         `;
       }
 
-      if (slug === "friends-anon-question-box") {
-        const id = Math.random().toString(36).slice(2, 7);
-
-        return `
-          <p>
-            <strong>匿名提问箱已创建。</strong>
-          </p>
-
-          <p>
-            https://anon.box/f/${id}
-          </p>
-
-          <p>
-            创建房间 →
-            生成链接 / 二维码 →
-            朋友免登录进入 →
-            随机匿名昵称 →
-            提交问题 →
-            箱主审核 / 回答 →
-            生成回答卡回群
-          </p>
-
-          <p>
-            🕵️ 匿名朋友问：
-            “如果必须和群里一个人交换人生三天，你选谁？”
-          </p>
-
-          <p>
-            箱主答：……<br>
-            围观群众可贴表情。
-          </p>
-
-          <small>
-            可随时关闭链接 · 不收集手机号 ·
-            禁止骚扰与人肉。
-          </small>
-        `;
-      }
     }
 
     function checkItem(text) {
@@ -1533,7 +1471,7 @@
       });
 
       const data = await response.json().catch(() => ({}));
-      if (response.status === 401 && session && currentUser()?.token === session.token) {
+      if (response.status === 401 && useAccount && session && currentUser()?.token === session.token) {
         (await loadChristmasClient()).saveAccount(null);
         refreshIdentity();
       }
@@ -1541,264 +1479,6 @@
         throw new Error(data.error || "暂时无法完成这个操作");
       }
       return data;
-    }
-
-    async function createQuestionBox(event) {
-      event.preventDefault();
-      const form = event.currentTarget;
-      const button = form.querySelector("[type=submit]");
-      if (button.disabled) return;
-      const values = Object.fromEntries(new FormData(form));
-      if (!values.title.trim()) return showToast("请给提问箱起个名字。");
-      button.disabled = true;
-      try {
-        const data = await questionBoxRequest("create", values);
-        state.boxDraft = "";
-        if (!data.linked) rememberGuestBox(data.id, data.ownerToken, data.title);
-        if (form.isConnected) location.hash = manageHash(data.id, data.ownerToken);
-      } catch (error) {
-        showToast(error.message);
-      } finally { button.disabled = false; }
-    }
-
-    function questionBoxView() {
-      return `
-        ${navbar()}
-        <main class="page">
-          <div class="shell">
-            <section id="questionBoxContent" class="question-box">
-              <p class="muted">正在打开提问箱……</p>
-            </section>
-          </div>
-        </main>
-      `;
-    }
-
-    function replaceQuestionBoxMarkup(root, markup) {
-      const oldCards = [...root.querySelectorAll("[data-motion-key]")];
-      if (!oldCards.length || !motionAvailable()) {
-        root.innerHTML = markup;
-        return;
-      }
-
-      const named = [];
-      const marker = Symbol("list-transition");
-      const nameCards = cards => cards.forEach(card => {
-        const key = card.dataset.motionKey.replace(/[^a-zA-Z0-9_-]/g, "-");
-        card._viewMotionMarker = marker;
-        card.style.viewTransitionName = `card-${key}`;
-        named.push(card);
-      });
-      nameCards(oldCards);
-      updateWithMotion(() => {
-        root.innerHTML = markup;
-        nameCards(root.querySelectorAll("[data-motion-key]"));
-      }, {
-        kind: "list",
-        onFinish: () => named.forEach(card => {
-          if (card._viewMotionMarker !== marker) return;
-          card.style.removeProperty("view-transition-name");
-          delete card._viewMotionMarker;
-        })
-      });
-    }
-
-    let publicBoxLoadSequence = 0;
-    let managementLoadSequence = 0;
-
-    async function loadQuestionBox() {
-      const root = document.querySelector("#questionBoxContent");
-      if (!root || !state.boxId) return;
-      const boxId = state.boxId;
-      const requestId = ++publicBoxLoadSequence;
-
-      try {
-        const data = await questionBoxRequest("get", { boxId });
-        if (requestId !== publicBoxLoadSequence || !root.isConnected ||
-            state.boxId !== boxId || state.view !== "question-box") return;
-        replaceQuestionBoxMarkup(root, `
-          <header class="question-box-head">
-            <h1 class="question-box-title">${escapeHTML(data.box.title)}</h1>
-            ${data.box.greeting ? `<p class="question-box-copy">${escapeHTML(data.box.greeting)}</p>` : ""}
-            <div class="box-auth">${accountLink()}</div>
-            <span class="box-status">${data.box.isOpen ? "可以匿名提问，不需要登录。" : "这个提问箱暂时暂停接收问题。"}</span>
-          </header>
-
-          ${data.box.isOpen ? `
-            <form class="question-form" onsubmit="submitAnonymousQuestion(event)">
-              <div class="field-group">
-                <label class="field-label" for="anonymousQuestion">想问什么？</label>
-                <textarea id="anonymousQuestion" name="content" class="field inset-field" maxlength="500" required placeholder="写下你的问题……"></textarea>
-              </div>
-              <button class="btn btn-primary tactile" type="submit">匿名提交 →</button>
-            </form>
-          ` : ""}
-
-          <a class="box-invite" href="#branch/${BOX_BRANCH}">我也要开一个提问箱 ↗</a>
-          <section class="question-list">
-            <div class="eyebrow">已公开的回答</div>
-            ${data.questions.length ? data.questions.map(question => `
-              <article class="question-card" data-motion-key="question-${question.id}">
-                <p>${escapeHTML(question.content)}</p>
-                <p class="question-answer">${escapeHTML(question.answer)}</p>
-              </article>
-            `).join("") : `<div class="empty-state"><strong>还没有公开回答。</strong><p style="margin-top:9px;margin-bottom:0">留下一句想问的话吧。</p></div>`}
-          </section>
-        `);
-        installTactileListeners();
-      } catch (error) {
-        if (requestId === publicBoxLoadSequence && root.isConnected && state.boxId === boxId) {
-          root.innerHTML = `<div class="empty-state"><strong>提问箱没有打开。</strong><p style="margin-top:9px;margin-bottom:0">${escapeHTML(error.message)}</p></div>`;
-        }
-      }
-    }
-
-    async function submitAnonymousQuestion(event) {
-      event.preventDefault();
-      const form = event.currentTarget;
-      const content = new FormData(form).get("content");
-
-      try {
-        const data = await questionBoxRequest("submit", {
-          boxId: state.boxId,
-          content,
-          submitterId: questionBoxVisitorId()
-        });
-        form.reset();
-        showToast(data.duplicate ? "这条问题已经送达过了。" : "问题已经匿名送达。 ");
-      } catch (error) {
-        showToast(error.message);
-      }
-    }
-
-    function managementView() {
-      return `
-        ${navbar()}
-        <main class="page">
-          <div class="shell">
-            <section id="questionBoxContent" class="question-box">
-              <p class="muted">正在打开管理页……</p>
-            </section>
-          </div>
-        </main>
-      `;
-    }
-
-    async function loadQuestionBoxManagement() {
-      const root = document.querySelector("#questionBoxContent");
-      if (!root || !state.boxId) return;
-      const requestId = ++managementLoadSequence;
-      app.dataset.sessionUser = currentUser()?.username || "";
-      if (!state.ownerToken && !currentUser()) {
-        root.innerHTML = `<h1 class="editorial">我的提问箱</h1><p>登录后查看收到的问题。</p>${accountLink()}`;
-        return;
-      }
-      const boxId = state.boxId;
-      const ownerToken = state.ownerToken;
-
-      try {
-        const data = await questionBoxRequest("adminList", {
-          boxId,
-          ownerToken
-        });
-        if (requestId !== managementLoadSequence || !root.isConnected || state.boxId !== boxId ||
-            state.ownerToken !== ownerToken || state.view !== "question-box-management") return;
-        const publicLink = `${location.origin}${location.pathname}#box/${boxId}`;
-        const manageLink = location.origin + location.pathname + manageHash(boxId, ownerToken);
-
-        replaceQuestionBoxMarkup(root, `
-          <header class="question-box-head">
-            <h1 class="question-box-title">${escapeHTML(data.box.title)}</h1>
-            <p class="question-box-copy">朋友只能看到已公开的回答。未回复的问题仅管理者可见。</p>
-            <div class="admin-actions">
-              <button class="btn btn-primary tactile" type="button" onclick="copyQuestionBoxLink('public')">复制提问链接</button>
-              ${ownerToken ? `<button class="btn btn-secondary tactile" type="button" onclick="copyQuestionBoxLink('manage')">保存私人链接</button>` : ""}
-              <button class="btn btn-secondary tactile" type="button" onclick="setQuestionBoxOpen(${data.box.isOpen ? "false" : "true"})">${data.box.isOpen ? "暂停接收问题" : "重新开启提问箱"}</button>
-            </div>
-            <div class="box-auth">${ownerToken ? `<span>请单独保存私人链接，切勿分享。</span>
-              ${guestBoxes().some(box => box.id === boxId) ? "已存本机" : '<button class="account-link" onclick="saveLocalBox()">存到本机</button>'}
-              ${currentUser() ? '<button class="account-link" onclick="bindMyBox(this)">绑定到当前账号</button>' : ""}` : "已存入我的邀请"} ${accountLink()}</div>
-            <input id="publicQuestionBoxLink" type="hidden" value="${escapeHTML(publicLink)}">
-            <input id="manageQuestionBoxLink" type="hidden" value="${escapeHTML(manageLink)}">
-          </header>
-
-          <section class="admin-list">
-            <div class="eyebrow">收到的问题 · ${data.questions.length}</div>
-            ${data.questions.length ? data.questions.map(question => `
-              <article class="question-card" data-motion-key="question-${question.id}">
-                <p>${escapeHTML(question.content)}</p>
-                ${question.status === "answered" ? `<p class="question-answer">${escapeHTML(question.answer)}</p>` : ""}
-                <textarea id="answer-${question.id}" class="field inset-field admin-answer-field" maxlength="1000" placeholder="写下你的回答……">${question.status === "answered" ? escapeHTML(question.answer) : ""}</textarea>
-                <div class="admin-actions">
-                  <button class="btn btn-primary tactile" type="button" onclick="answerAnonymousQuestion('${question.id}')">${question.status === "answered" ? "更新回复" : "公开回复"}</button>
-                  ${question.status === "answered" ? '<button class="btn btn-secondary" type="button" onclick="saveAnswerCard(this)">下载回答卡</button>' : ""}
-                  <button class="btn btn-secondary tactile" type="button" onclick="removeAnonymousQuestion('${question.id}')">移除</button>
-                </div>
-              </article>
-            `).join("") : `<div class="empty-state"><strong>还没有收到问题。</strong><p style="margin-top:9px;margin-bottom:0">把提问链接发给朋友后，问题会出现在这里。</p></div>`}
-          </section>
-        `);
-        installTactileListeners();
-      } catch (error) {
-        if (requestId === managementLoadSequence && root.isConnected &&
-            state.boxId === boxId && state.ownerToken === ownerToken) {
-          root.innerHTML = `<div class="empty-state"><strong>管理链接无效或已失效。</strong><p style="margin-top:9px;margin-bottom:0">${escapeHTML(error.message)}</p></div>`;
-        }
-      }
-    }
-
-    async function answerAnonymousQuestion(questionId) {
-      const answer = document.querySelector(`#answer-${questionId}`).value;
-      try {
-        await questionBoxRequest("answer", {
-          boxId: state.boxId,
-          ownerToken: state.ownerToken,
-          questionId,
-          answer
-        });
-        showToast("回答已公开。 ");
-        loadQuestionBoxManagement();
-      } catch (error) {
-        showToast(error.message);
-      }
-    }
-
-    async function removeAnonymousQuestion(questionId) {
-      try {
-        await questionBoxRequest("remove", {
-          boxId: state.boxId,
-          ownerToken: state.ownerToken,
-          questionId
-        });
-        showToast("问题已移除。 ");
-        loadQuestionBoxManagement();
-      } catch (error) {
-        showToast(error.message);
-      }
-    }
-
-    async function setQuestionBoxOpen(isOpen) {
-      try {
-        await questionBoxRequest("setOpen", {
-          boxId: state.boxId,
-          ownerToken: state.ownerToken,
-          isOpen
-        });
-        showToast(isOpen ? "提问箱已重新开启。" : "提问箱已暂停接收问题。 ");
-        loadQuestionBoxManagement();
-      } catch (error) {
-        showToast(error.message);
-      }
-    }
-
-    async function copyQuestionBoxLink(kind) {
-      const element = document.querySelector(kind === "public" ? "#publicQuestionBoxLink" : "#manageQuestionBoxLink");
-      try {
-        await navigator.clipboard.writeText(element.value);
-        showToast(kind === "public" ? "提问链接已复制。" : "管理链接已复制，请妥善保存。 ");
-      } catch {
-        window.prompt(kind === "public" ? "复制提问链接" : "私人管理链接，请勿分享", element.value);
-      }
     }
 
     /* =========================================================
@@ -2021,6 +1701,7 @@
               <div>
 
                 <h1 class="editorial">我的枝间</h1>
+                <a class="inbox-link" href="#branch/friends-anon-question-box">我的提问箱 ↗</a>
 
               </div>
 
@@ -2522,7 +2203,10 @@
       const version = ++renderVersion;
       if (typeof disposePersonalPage === "function") disposePersonalPage();
       const required = [];
-      if (state.view === "goals" || state.view === "goal") {
+      if ((state.view === "branch" && state.currentSlug === BOX_BRANCH) ||
+          state.view === "question-box" || state.view === "question-box-management") {
+        required.push("questions.js?v=mail3", "questions.css?v=1");
+      } else if (state.view === "goals" || state.view === "goal") {
         required.push("goals.js?v=seasons", "studio.js?v=seasons");
       } else if (state.view === "branch") {
         if (state.currentSlug === CHRISTMAS_BRANCH) required.push("christmas/theme.css?v=12");
@@ -2566,7 +2250,7 @@
       document.body.dataset.view = state.view;
       const isWishTree = state.view === "branch" && state.currentSlug === WISH_TREE_BRANCH;
       if (isWishTree) document.title = "心愿圣诞树 · 枝间";
-      else if (document.body.hasAttribute("data-wish-tree")) document.title = "枝间 · BRANCHES";
+      else document.title = "枝间 · BRANCHES";
       document.body.toggleAttribute("data-wish-tree", isWishTree);
       document.body.toggleAttribute("data-christmas-branch", state.view === "branch" && state.currentSlug === CHRISTMAS_BRANCH);
       document.body.style.setProperty(
@@ -2574,7 +2258,12 @@
         `url("assets/monet/${artwork || "monet-sunrise.jpg"}")`
       );
 
-      if (state.view === "home") {
+      const isBox = state.view === "branch" && state.currentSlug === BOX_BRANCH;
+      if (isBox || state.view === "question-box" || state.view === "question-box-management") {
+        document.title = "匿名提问箱 · 枝间";
+        questions.mount(isBox);
+      }
+      else if (state.view === "home") {
         app.innerHTML = homeView();
         unmountTree = mountTree(app, reducedMotion);
       }
@@ -2616,16 +2305,6 @@
       }
       else if (state.view === "archive") {
         app.innerHTML = mineView();
-      }
-
-      else if (state.view === "question-box") {
-        app.innerHTML = questionBoxView();
-        loadQuestionBox();
-      }
-
-      else if (state.view === "question-box-management") {
-        app.innerHTML = managementView();
-        loadQuestionBoxManagement();
       }
 
       installTactileListeners();
@@ -2674,12 +2353,6 @@
     window.growSeed = growSeed;
     window.setMineTab = setMineTab;
     window.saveSettings = saveSettings;
-    window.createQuestionBox = createQuestionBox;
-    window.submitAnonymousQuestion = submitAnonymousQuestion;
-    window.answerAnonymousQuestion = answerAnonymousQuestion;
-    window.removeAnonymousQuestion = removeAnonymousQuestion;
-    window.setQuestionBoxOpen = setQuestionBoxOpen;
-    window.copyQuestionBoxLink = copyQuestionBoxLink;
 
   </script>
 

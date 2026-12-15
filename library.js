@@ -123,22 +123,39 @@ function saveParticipation(event) {
   refreshPersonalPage();
 }
 
+function lakeEntries(manage) {
+  const rows = read("branches.lake.list", []);
+  if (!Array.isArray(rows)) return [];
+  return rows.filter(r => r?.manage === manage && /^[a-f0-9]{32}$/.test(r.id) && typeof r.q === "string")
+    .map(r => listLink("./echo-lake/#"+(manage?"m/":"q/")+r.id,r.q,"回音湖 · 仅本机","lantern"));
+}
+
 function joinedView() {
   return `<div class="paper-panel"><h2>朋友的邀请</h2>
     <p>自愿保存公开邀请链接，方便下次回来。仅此浏览器可见。</p>
     <form onsubmit="saveParticipation(event)"><input required aria-label="公开邀请链接" placeholder="粘贴朋友发来的公开链接" autocomplete="off">
       <div class="desk-input"><input name="label" aria-label="备注" placeholder="备注（选填）" maxlength="48"><button class="btn btn-secondary">保存链接</button></div></form>
     ${joinedLinks().map(row => listLink(row.href,row.title,new Date(row.time).toLocaleDateString("zh-CN"),row.href.startsWith("#")?"letter":"lantern")).join("")}
+    ${lakeEntries(false).join("")}
     <h2>匿名回执</h2><p>仅按需查询此浏览器最近的提问进度，不关联账号。共用设备请注意隐私。</p>
     <div id="receipts"><button class="desk-action" onclick="loadReceipts(this)">查看本机提问回执 ↗</button></div></div>`;
 }
 
 async function loadReceipts(button) {
   const host = button.parentElement;
-  const submitterId = localStorage.getItem("branches.question-box-visitor");
+
   button.disabled = true;
   try {
-    const {receipts} = submitterId ? await questionBoxRequest("receipts",{submitterId}) : {receipts:[]};
+    // Each box has its own random key. Never send these keys together or with a session.
+    const ids = Object.keys(localStorage)
+      .filter(k => k === "branches.question-box-visitor" || /^branches\.visitor\.[a-z2-7]{8}$/.test(k))
+      .map(k => localStorage.getItem(k)).filter(id=>/^[a-f0-9]{32}$/.test(id));
+    const receipts = [];
+    for (let i=0; i<ids.length && host.isConnected; i+=3) {
+      const results = await Promise.all(ids.slice(i,i+3).map(submitterId => questionBoxRequest("receipts",{submitterId})));
+      for (const result of results) receipts.push(...result.receipts);
+    }
+    receipts.sort((a,b)=>localDate(b.created_at)-localDate(a.created_at));
     if (!host.isConnected) return;
     host.innerHTML = '<button class="desk-action" onclick="refreshPersonalPage()">收起回执</button>' +
       (receipts.map(q => listLink("#box/"+q.box_id,q.title,
@@ -182,6 +199,7 @@ async function inviteView() {
   for (const box of guestBoxes()) {
     if (!list.some(b => b.id===box.id)) rows.push(listLink(manageHash(box.id,box.ownerToken),box.title,"匿名提问箱 · 仅本机"));
   }
+  rows.push(...lakeEntries(true));
   for (const tree of trees.value || []) rows.push(listLink("./christmas/?owner="+tree.id,tree.name+"的圣诞树",
     "圣诞邮局 · "+(tree.account?"已同步":"仅本机"),"lantern"));
   if (boxes.status==="rejected" || trees.status==="rejected") rows.push(retryPanel());
@@ -336,18 +354,6 @@ function showLetters() {
     (more.length?'<button class="desk-action" onclick="this.disabled=true; loadInbox(desk,++desk.seq,true)">加载更早的来信 ↓</button>':"");
 }
 
-function focusQuestion(id) {
-  const field = () => document.getElementById("answer-"+id);
-  const observer = new MutationObserver(()=>{
-    const el=field();
-    if (!el) return;
-    observer.disconnect();
-    requestAnimationFrame(()=>{ el.scrollIntoView({block:"center"}); el.focus({preventScroll:true}); });
-  });
-  observer.observe(app,{subtree:true,childList:true});
-  setTimeout(()=>observer.disconnect(),16000);
-}
-
 async function openLetter(i) {
   const row=desk.rows[i];
   if (!row) return;
@@ -369,7 +375,7 @@ async function openLetter(i) {
     dialog.remove();
   };
   dialog.querySelector("a").onclick=()=>{
-    if (row.type==="question") focusQuestion(row.id);
+    if (row.type==="question") state.letterTarget = {boxId:row.href.split("/")[1],id:row.id};
     dialog.close();
   };
   dialog.showModal();

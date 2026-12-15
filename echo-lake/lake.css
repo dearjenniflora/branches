@@ -1,0 +1,124 @@
+html{color-scheme:light dark;background:light-dark(#ebece6,#081a28)}
+body{margin:0;padding:clamp(0px,calc((100vw - 780px)/6),40px) 0 40px}
+#echo-lake{
+ --painting:url("../assets/monet/monet-water-lilies.jpg");
+ --paper:light-dark(#f8f6f0,#0e202e);--ink:light-dark(#263f4c,#fff6e6);--soft:light-dark(#475f6b,#d7e3e6);--faint:light-dark(#576d78,#b6cbd5);--rust:light-dark(#a44d2b,#ecb6c7);--accent:light-dark(#cc704b,#ecb6c7);--line:light-dark(#263f4c26,#c6dfe938);
+ --sheet:light-dark(#fffdf6,#162c3b);--tint:light-dark(#e8ece6,#284251);--wash:light-dark(#fcfaf1,#10283b);--lake:light-dark(#f5f2df11,#06193979);
+ --serif:"Iowan Old Style","Songti SC",STSong,"Noto Serif CJK SC",SimSun,serif;
+ color:var(--ink);background:var(--paper);container-type:inline-size;font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere;
+ border:1px solid var(--line);border-radius:15px;text-align:left;overflow:hidden
+}
+#echo-lake *{box-sizing:border-box}
+#echo-lake :is(h1,h2,h3,p){margin:0;color:inherit}
+#echo-lake button{font:inherit;color:inherit;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;gap:6px;padding:5px 9px;min-height:36px;cursor:pointer;border-radius:24px}
+#echo-lake button:hover{background:var(--tint)}
+#echo-lake button:focus-visible{outline:2px solid var(--rust);outline-offset:1px}
+#echo-lake .flex{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#echo-lake .apart{justify-content:space-between}
+#echo-lake header{padding:16px 4.5% 12px}
+#echo-lake .brand{gap:8px}
+#echo-lake .brand img{width:32px;height:36px;filter:brightness(light-dark(1,1.6))}
+#echo-lake .word{display:grid;gap:2px}
+#echo-lake .word b{font:600 21px/1.2 var(--serif);letter-spacing:.16em}
+#echo-lake .word span{font:8px/1.2 sans-serif;letter-spacing:.19em}
+#echo-lake h1{border-left:1px solid var(--line);font:500 19px/1.3 var(--serif);letter-spacing:.12em;margin-left:6px;padding-left:15px}
+#echo-lake .switch{display:flex;border:1px solid var(--line);padding:3px;border-radius:22px;gap:2px}
+#echo-lake .switch button{font-size:13px;min-height:29px;padding:3px 14px;color:var(--faint)}
+#echo-lake .switch [aria-pressed=true]{background:var(--sheet);box-shadow:0 1px 6px #243f4a23;color:var(--rust);font-weight:600}
+#echo-lake .water{position:relative;isolation:isolate;background:var(--paper);padding:12px 5% 0}
+#echo-lake .water:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(to bottom,var(--paper),transparent 24%),radial-gradient(ellipse 73% 54% at 50% 14%,var(--wash) 15%,color-mix(in srgb,var(--wash) 85%,transparent) 48%,transparent 100%),linear-gradient(var(--lake),var(--lake)),var(--painting) 50% 29% / cover;mask-image:linear-gradient(#000 92%,transparent)}
+#echo-lake .paging{display:flex;align-items:center;justify-content:center;gap:12px;color:var(--soft);font-size:13px;letter-spacing:.1em}
+#echo-lake .paging button{border:1px solid var(--line);border-radius:50%;width:32px;min-height:32px;padding:0;background:color-mix(in srgb,var(--paper) 65%,transparent)}
+#echo-lake .paging button:hover{background:var(--sheet)}
+#echo-lake .num{color:var(--rust);font:italic 16px Georgia,serif;letter-spacing:.02em}
+#echo-lake h2{max-width:90%;width:fit-content;margin:14px auto 0;text-align:center;white-space:pre-wrap;font:600 clamp(23px,4.25cqw,35px)/1.54 var(--serif);letter-spacing:.07em;text-wrap:balance;text-shadow:0 0 15px var(--paper)}
+#echo-lake .fleet{position:relative;height:clamp(143px,25cqw,210px);max-width:740px;margin:0 auto}
+#echo-lake button.boat{position:absolute;width:clamp(78px,19%,145px);padding:0;display:block;transform:translate(-50%,-50%);background:none}
+#echo-lake .boat svg{width:100%;display:block;overflow:visible}
+#echo-lake .fold{transition:transform .35s;filter:drop-shadow(1px 4px 3px #252b3145)}
+#echo-lake .boat:hover .fold{transform:translateY(-5px)}
+#echo-lake .boat[aria-pressed=true] .fold{filter:drop-shadow(0 0 6px #ffe79c) drop-shadow(1px 4px 2px #483d3255)}
+#echo-lake .boat[aria-pressed=false] .glint{display:none}
+#echo-lake .boat[aria-pressed=false] .waves{opacity:.5}
+#echo-lake .deck{position:relative;margin:-12px 4.5% 24px}
+#echo-lake .toolbar{margin-bottom:12px}
+#echo-lake .count{display:flex;align-items:center;gap:8px;font:600 17px var(--serif);letter-spacing:.06em}
+#echo-lake .count em{font:italic 18px Georgia;color:var(--rust)}
+#echo-lake button.solid{background:var(--ink);color:var(--paper);font-size:13px;padding:8px 17px;letter-spacing:.04em}
+#echo-lake button.solid:hover{opacity:.9}
+#echo-lake .page{background:linear-gradient(115deg,#ffe5a519,transparent),var(--sheet);border-radius:5px;box-shadow:0 2px var(--sheet),0 4px var(--line),0 15px 32px #4325080c;border:1px solid var(--line);padding:18px 5% 12px;position:relative}
+#echo-lake .byline{color:var(--soft);gap:11px;min-height:37px}
+#echo-lake .byline strong{font:600 16px var(--serif);letter-spacing:.1em}
+#echo-lake small{font-size:12px;font-weight:400;color:var(--faint)}
+#echo-lake .mark{position:absolute;right:5%;top:9px;width:83px;height:49px;transform:rotate(7deg);color:var(--rust);opacity:.78}
+#echo-lake p.letter{margin:11px 0 9px;font:500 clamp(17px,2.65cqw,21px)/2.05 var(--serif);letter-spacing:.03em;white-space:pre-wrap;background:repeating-linear-gradient(transparent 0 calc(2.05em - 1px),var(--line) calc(2.05em - 1px) 2.05em)}
+#echo-lake .foot{padding-top:4px}
+#echo-lake button.link{font-size:13px;color:var(--rust);margin-left:-8px}
+#echo-lake .steps{display:flex;align-items:center;font:italic 14px Georgia;color:var(--soft);gap:4px}
+#echo-lake .steps button{width:34px}
+#echo-lake .thread{border-left:2px solid var(--line);white-space:pre-wrap;padding-left:12px;margin:14px 0;font-size:15px;line-height:1.85}
+#echo-lake .thread b{display:block;color:var(--rust);font-size:12px;font-weight:500}
+#echo-lake form{display:grid;gap:12px}
+#echo-lake .page form h3{font:600 18px var(--serif)}
+#echo-lake textarea{display:block;width:100%;font:17px/2 var(--serif);padding:4px 0;color:var(--ink);resize:vertical;border:0;border-radius:0;background:transparent;border-bottom:1px solid var(--line)}
+#echo-lake textarea::placeholder{color:var(--faint)}
+#echo-lake label{font-size:13px;display:flex;align-items:center;gap:8px}
+#echo-lake input{margin:0;width:16px;height:16px;accent-color:var(--rust)}
+#echo-lake .error{font-size:13px;color:var(--rust)}
+#echo-lake .error:empty{display:none}
+#echo-lake .empty{text-align:center;color:var(--soft);padding:12px 0 17px;display:grid;justify-items:center;gap:14px}
+#echo-lake .blank .fleet{height:112px}
+#echo-lake .blank .boat{pointer-events:none}
+#echo-lake .long h2{background:color-mix(in srgb,var(--paper) 80%,transparent);padding:8px 12px;border-radius:5px;font-size:21px}
+@media(prefers-color-scheme:dark){#echo-lake .brand img{filter:brightness(1.7)}}
+@container(max-width:500px){
+ #echo-lake .brand{gap:5px}
+ #echo-lake .brand img{width:25px;height:30px}
+ #echo-lake .word b{font-size:18px}
+ #echo-lake .word span{font-size:7px}
+ #echo-lake h1{font-size:17px;margin-left:4px;padding-left:9px;letter-spacing:.05em}
+ #echo-lake .switch button{padding:4px 10px}
+ #echo-lake .water{padding-inline:2%}
+ #echo-lake h2{max-width:95%;font-size:clamp(20px,5.7cqw,24px);letter-spacing:.04em}
+ #echo-lake .byline{gap:6px}
+ #echo-lake .mark{width:62px;right:4%}
+ #echo-lake .deck{margin-top:-5px}
+ #echo-lake .count{font-size:16px}
+ #echo-lake .toolbar{gap:4px}
+ #echo-lake button.solid{padding-inline:13px}
+ #echo-lake .page{padding:13px 5% 10px}
+ #echo-lake .byline strong{font-size:15px}
+}
+@media(pointer:coarse){#echo-lake button,#echo-lake .switch button,#echo-lake .steps button,#echo-lake .paging button{min-height:44px;min-width:44px}#echo-lake label{min-height:44px}}
+#echo-lake{max-width:880px;margin:auto;box-shadow:0 15px 75px #192e4014}
+#echo-lake .brand a{display:flex;align-items:center;gap:7px;color:inherit;text-decoration:none}
+#echo-lake nav{gap:4px;font-size:13px}
+#echo-lake .deck{margin-top:0}
+#echo-lake .water{margin-bottom:6px}
+#echo-lake .row-actions{margin:15px auto 0;color:var(--faint);justify-content:center;gap:6px;font-size:13px}
+#echo-lake .help{font-size:13px;color:var(--soft);line-height:1.9}
+#echo-lake .empty{padding:22px}
+#echo-lake .toolbar{min-height:42px}
+#echo-lake .boat .fold{animation:float 5s ease-in-out infinite alternate}
+#echo-lake .boat:nth-child(even) .fold{animation-delay:-3s}
+@keyframes float{to{transform:translateY(-4px) rotate(1.5deg)}}
+@media(prefers-reduced-motion:reduce){#echo-lake .boat .fold{animation:none}}
+#echo-lake #notice{position:fixed;bottom:40px;left:50%;transform:translateX(-50%);max-width:88vw;width:max-content;background:var(--ink);color:var(--paper);border-radius:12px;padding:10px 18px;z-index:5}
+#echo-lake dialog{color:inherit;border:1px solid var(--line);padding:28px 24px 22px;border-radius:16px;width:min(420px,92vw);max-height:85dvh;background:var(--paper)}
+#echo-lake dialog::backdrop{background:#10273860;backdrop-filter:blur(4px)}
+#echo-lake dialog [data-act=close]{position:absolute;right:8px;top:8px;font-size:24px}
+#echo-lake #contents{display:grid;gap:15px}
+#echo-lake h3{font:600 21px var(--serif);padding-right:26px}
+#echo-lake .entry{border-bottom:1px solid var(--line);border-radius:0;display:block;text-align:left;padding:9px 0;width:100%;font:17px/1.7 var(--serif)}
+#echo-lake input[type=text]{width:100%;height:44px;font:15px sans-serif;background:var(--sheet);color:inherit;border:1px solid var(--line);border-radius:6px;padding:6px}
+#echo-lake button:disabled{opacity:.55;cursor:wait}
+#echo-lake .mark{pointer-events:none}
+@media(max-width:780px){#echo-lake{border:none;border-radius:0;min-height:100svh}body{padding:0}}
+@container(max-width:410px){
+ #echo-lake nav button{padding-inline:6px;font-size:13px}
+ #echo-lake header{padding-inline:3%;gap:4px}
+ #echo-lake .brand a{gap:3px}
+ #echo-lake .brand img{width:23px}
+ #echo-lake .toolbar .solid{padding-inline:10px}
+ #echo-lake .count{gap:5px}
+}

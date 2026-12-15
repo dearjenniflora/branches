@@ -1,3 +1,4 @@
+body[data-view="loading"]::before {content:none}
 /* A fixed set of landmarks; the artwork stays in the same coordinates all year. */
 .keepsake {width:50px; height:50px; flex:none; filter:drop-shadow(0 4px 6px #60331132)}
 .grove-art .keepsake {position:relative;width:clamp(42px,4.7vw,80px);height:auto;transition:transform .4s var(--ease);filter:drop-shadow(0 0 8px #ffde93)}
@@ -16,11 +17,12 @@
 .home-inner:has(.need-box:focus-within,.need-chip:focus) #homeReturn {display:none}
 .social-caption {color:var(--ink-soft);margin:10px 0 0}
 .branch-art {position:relative;aspect-ratio:1.32;border-radius:26px 26px 5px 5px}
-.branch-art::before {background-image:linear-gradient(145deg,#ffe6a244,#64453244),url(assets/tree/spring.jpg);background-position:30% 72%;background-size:180% auto}
+.branch-art::before {background-image:linear-gradient(145deg,#ffe6a244,#64453244),url(assets/tree/spring-card.webp);background-position:30% 72%;background-size:180% auto}
 .branch-art :is(.keepsake,img) {position:absolute;inset:0;margin:auto;width:40%;height:auto;filter:drop-shadow(0 0 25px #ffd48eaa)}
-.branch-node[data-slug="christmas-post-office"] .branch-art::before {background:linear-gradient(#151e4ad9,#102349ab),url(assets/tree/winter.jpg) center/cover}
+.branch-node[data-slug="echo-lake"] .branch-art::before {background:linear-gradient(160deg,#264d57b8,#29708ad9),url(assets/tree/spring-card.webp) center/cover}
+.branch-node[data-slug="christmas-post-office"] .branch-art::before {background:linear-gradient(#151e4ad9,#102349ab),url(assets/tree/winter-card.webp) center/cover}
 .branch-art img {width:auto;height:92%}
-.branch-node[data-slug="wish-tree"] .branch-art::before {background:linear-gradient(150deg,#23134388,#102039c4),url(assets/tree/autumn.jpg) 80% 30%/160%}
+.branch-node[data-slug="wish-tree"] .branch-art::before {background:linear-gradient(150deg,#23134388,#102039c4),url(assets/tree/autumn-card.webp) 80% 30%/160%}
 .branch-node[data-slug="wish-tree"] .branch-art::after {content:"✧　　 ⁺　　　　 　✦\A　　✧　　　 ⁺\A ⁺　　　　　　　　✧";white-space:pre;position:absolute;inset:10% 0 0;color:#ffedc4;line-height:4;text-align:center;font-size:clamp(14px,1.6vw,24px)}
 .branch-node[data-slug="wish-tree"] .keepsake {width:33%}
 .account-link,.box-invite,.letter-intro a,.library-tools a,.library footer a,.quiet a:not(.btn) {font-size:14px;text-underline-offset:5px;text-decoration:underline;text-decoration-color:var(--line)}
@@ -90,9 +92,12 @@
   .grove-art .letter .keepsake {animation:none}
 }
 /* Keep the seasonal illustration inside the same frame as its neighbours. */
-.branch-grid .branch-node[data-slug="christmas-post-office"] {background:none;color:var(--ink)}
-.branch-grid .branch-node[data-slug="christmas-post-office"] .branch-name {color:inherit}
-.branch-grid .branch-node[data-slug="christmas-post-office"]::before {content:none}
+.branch-grid .branch-node[data-slug="echo-lake"] .branch-art::before {background:linear-gradient(160deg,#264d57b8,#29708ad9),url(assets/tree/spring-card.webp) center/cover}
+.branch-node[data-slug="christmas-post-office"] {background:none;color:var(--ink)}
+.branch-grid .branch-node[data-slug="echo-lake"] .branch-art::before {background:linear-gradient(160deg,#264d57b8,#29708ad9),url(assets/tree/spring-card.webp) center/cover}
+.branch-node[data-slug="christmas-post-office"] .branch-name {color:inherit}
+.branch-grid .branch-node[data-slug="echo-lake"] .branch-art::before {background:linear-gradient(160deg,#264d57b8,#29708ad9),url(assets/tree/spring-card.webp) center/cover}
+.branch-node[data-slug="christmas-post-office"]::before {content:none}
 .branch-art::before {background-size:cover}
 .letter-desk .stationery {min-width:0}
 .library-row > span:nth-child(2) {min-width:0}

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="在枝间的回音湖，问朋友一个问题，收下匿名的纸船。">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://echo-api.dearjenniflora.com; style-src 'self' 'unsafe-inline'; base-uri 'none'; object-src 'none'; form-action 'none'">
+<title>回音湖 · 枝间 BRANCHES</title>
+<link rel="preconnect" href="https://echo-api.dearjenniflora.com" crossorigin>
+<link rel="icon" href="../assets/branches.svg">
+<link rel="stylesheet" href="lake.css?v=1">
+<script defer src="lake.js?v=2"></script>
+</head>
+<body>
+<main id="echo-lake">
+<header class="flex apart">
+ <div class="brand flex"><a href="../" aria-label="回到枝间首页"><img width="32" height="36" src="../assets/branches.svg" alt=""><span class="word"><b>枝间</b><span>BRANCHES</span></span></a><h1>回音湖</h1></div>
+ <nav id="tools" class="flex"></nav>
+</header>
+<div id="lake-content"><div class="empty">正在靠岸…</div></div>
+<div role="status" id="notice" hidden></div>
+<dialog id="panel"><div id="contents"></div><button type="button" data-act="close" aria-label="关闭">×</button></dialog>
+<template id="postmark">
+<svg class="mark" viewBox="0 0 95 56" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1">
+<path d="M1 23C16 13 33 31 48 21M1 29C16 19 33 37 48 27M1 35C16 25 33 43 48 33"/>
+<circle cx="66" cy="28" r="26"/><circle cx="66" cy="28" r="22" stroke-dasharray="1 2"/>
+<path d="M51 29L80 29 74 35H57ZM57 27l11-12 6 12M66 17v10M58 39q4-2 8 0t8 0"/>
+<path d="M79 12v9m-4-4h8M54 17v6m-3-3h6"/>
+</svg>
+</template>
+</main></body></html>

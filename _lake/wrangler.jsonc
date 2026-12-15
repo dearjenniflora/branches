@@ -1,0 +1,10 @@
+{
+  "name":"branches-echo-lake",
+  "main":"worker.mjs",
+  "compatibility_date":"2026-09-01",
+  "workers_dev":false,
+  "preview_urls":false,
+  "routes":[{"pattern":"echo-api.dearjenniflora.com","custom_domain":true}],
+  "d1_databases":[{"binding":"DB","database_name":"branches-echo-lake","database_id":"63645f70-d4eb-4da2-8584-aa1289dde5a8"}],
+  "ratelimits":[{"name":"LIMIT","namespace_id":"61216","simple":{"limit":40,"period":60}}]
+}
