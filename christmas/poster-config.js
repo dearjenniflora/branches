@@ -19,7 +19,9 @@ export const posterSize = { width: 750, height: 1000, scale: 2 };
 export const posterText = {
   firstLine: "来给我的圣诞树",
   secondLine: ["挂个", "祝福", "吧！"],
+  tagline: "3D 互动圣诞树·隔空拆信",
   scan: "长按识别",
   invitation: nickname => `给${nickname}挂个祝福`,
+  prompt: "写几句话，或寄来一张照片",
   brand: "枝间 · BRANCHES"
 };

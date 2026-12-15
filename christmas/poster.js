@@ -1,11 +1,18 @@
 import { countVisit } from "./client.js?v=11";
-import { posterSize, posterText, treeStyles } from "./poster-config.js?v=4";
+import { posterSize, posterText, treeStyles } from "./poster-config.js?v=5";
 
 import { avatarStyle, mountAvatarPicker } from "./profile.js?v=5";
 
 const font = '"Postal Song", "STSong", "Songti SC", "Noto Serif CJK SC", SimSun, serif';
 const imageCache = new Map();
 const { width, height, scale } = posterSize;
+const captionFont = `"Postal Lines", ${font}`;
+const captionReady = (async () => {
+  if (!window.FontFace || !document.fonts) return;
+  const url = new URL("./assets/postal-lines.woff2", import.meta.url);
+  const face = new FontFace("Postal Lines", `local("STSong"), local("华文宋体"), url("${url}")`);
+  document.fonts.add(await face.load());
+})().catch(() => {});
 
 function withTimeout(promise, ms) {
   let timer;
@@ -85,7 +92,7 @@ function paintNight(ctx, colors) {
     const y = 30 + random() * (height - 60);
     const size = .33 + Math.pow(random(), 3.5) * 2.5;
     const alpha = .14 + random() * .60;
-    if (y > 805 || (y < 265 && x > 70 && x < 680)) continue;
+    if (y > 805 || (y < 297 && x > 70 && x < 680)) continue;
     ctx.globalAlpha = alpha * (x > 210 && x < 550 ? .6 : 1);
     ctx.beginPath();
     ctx.arc(x, y, size, 0, Math.PI * 2);
@@ -156,10 +163,10 @@ function paintHeadline(ctx, colors) {
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = colors.white;
-  ctx.font = `400 53px ${font}`;
-  ctx.fillText(posterText.firstLine, width / 2, 168);
+  ctx.font = `400 51px ${font}`;
+  ctx.fillText(posterText.firstLine, width / 2, 165);
 
-  ctx.font = `600 87px ${font}`;
+  ctx.font = `600 82px ${font}`;
   ctx.textAlign = "left";
   const words = posterText.secondLine.map(part => ctx.measureText(part));
   const total = words.reduce((sum, word) => sum + word.width, 0);
@@ -169,9 +176,13 @@ function paintHeadline(ctx, colors) {
   let x = (width - left - right) / 2;
   posterText.secondLine.forEach((part, index) => {
     ctx.fillStyle = index === 1 ? colors.gold : colors.white;
-    ctx.fillText(part, x, 257);
+    ctx.fillText(part, x, 246);
     x += words[index].width;
   });
+  ctx.textAlign = "center";
+  ctx.fillStyle = colors.gold;
+  ctx.font = `400 25px ${captionFont}`;
+  ctx.fillText(posterText.tagline, width / 2, 287);
 }
 
 function paintQr(ctx, qr, colors, x, y) {
@@ -199,9 +210,12 @@ function paintSharing(ctx, colors, qr, nickname) {
   ctx.textBaseline = "middle";
   ctx.fillStyle = colors.white;
   ctx.font = `600 33px ${font}`;
-  ctx.fillText(posterText.scan, textX, centerY - 22);
+  ctx.fillText(posterText.scan, textX, centerY - 36);
   ctx.font = `400 30px ${font}`;
-  ctx.fillText(posterText.invitation(nickname), textX, centerY + 22, width - textX - 76);
+  ctx.fillText(posterText.invitation(nickname), textX, centerY + 2, width - textX - 76);
+  ctx.fillStyle = colors.gold;
+  ctx.font = `400 24px ${captionFont}`;
+  ctx.fillText(posterText.prompt, textX, centerY + 38, width - textX - 76);
 
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
@@ -216,9 +230,9 @@ function drawPoster(canvas, { colors, qr, nickname, avatar, avatarImage, tree })
   paintNight(ctx, colors);
   paintIdentity(ctx, colors, nickname, avatar, avatarImage);
   paintHeadline(ctx, colors);
-  const treeHeight = 567;
+  const treeHeight = 518;
   const treeWidth = tree.naturalWidth * treeHeight / tree.naturalHeight;
-  ctx.drawImage(tree, (width - treeWidth) / 2, 244, treeWidth, treeHeight);
+  ctx.drawImage(tree, (width - treeWidth) / 2, 811 - treeHeight, treeWidth, treeHeight);
   paintSharing(ctx, colors, qr, nickname);
 }
 
@@ -260,7 +274,8 @@ export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, savePr
   const glyphs = [posterText.firstLine, ...posterText.secondLine, posterText.scan,
     posterText.invitation(""), posterText.brand].join("");
   const fonts = document.fonts?.load
-    ? withTimeout(Promise.all([400, 600].map(weight => document.fonts.load(`${weight} 32px "Postal Song"`, glyphs))), 1500).catch(() => {})
+    ? withTimeout(Promise.all([captionReady, ...[400, 600].map(weight =>
+        document.fonts.load(`${weight} 32px "Postal Song"`, glyphs))]), 1500).catch(() => {})
     : Promise.resolve();
   let version = 0;
   let nextFrame;
