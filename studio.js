@@ -44,15 +44,16 @@ function studioGoalCard() {
   const goal = studioGoalState();
   const stage = goal.stage || 0;
   const rows = [
-    ['录音接收与转写数字枝', stage >= 2 ? '转写稿已确认' : stage >= 1 ? '转写稿待校对' : '待开始'],
-    ['文案生成数字枝', stage >= 3 ? '口播 / 博客 / 图文笔记已生成' : goal.draftCount ? `${goal.draftCount}/3 份文案已生成` : stage >= 2 ? '转写稿已确认' : '等待确认转写稿'],
-    ['视频生成数字枝', stage >= 4 ? '配音视频已生成' : '等待口播文案'],
-    ['消息通知数字枝', goal.noticeSent ? `${goal.roleName || '小枝'}已发送站内提醒` : '可自定义角色']
+    ['studio-transcriber', stage >= 2 ? '转写稿已确认' : stage >= 1 ? '转写稿待校对' : '待开始'],
+    ['studio-copywriter', stage >= 3 ? '口播 / 博客 / 图文笔记已生成' : goal.draftCount ? `${goal.draftCount}/3 份文案已生成` : stage >= 2 ? '转写稿已确认' : '等待确认转写稿'],
+    ['studio-video', stage >= 4 ? '配音视频已生成' : '等待口播文案'],
+    ['studio-notifier', goal.noticeSent ? `${goal.roleName || '小枝'}已发送站内提醒` : '可自定义角色']
   ];
   return `<article class="studio-goal">
-    <h2>将一段录音生成不同的传播形式</h2>
-    <ol class="studio-goal-list">${rows.map(([name, status], index) => `<li><button type="button" class="studio-goal-link" onclick="go('branch','${['studio-transcriber','studio-copywriter','studio-video','studio-notifier'][index]}')"><strong>${escapeHTML(name)}</strong><small>${escapeHTML(status)}</small><span aria-hidden="true">↗</span></button></li>`).join('')}</ol>
-    <button class="btn btn-primary" onclick="go('branch','audio-to-everywhere')">打开这个目标 →</button>
+    <h2>${getBranch('audio-to-everywhere').displayName}</h2>
+    <p class="studio-summary">${getBranch('audio-to-everywhere').summary}</p>
+    <ol class="studio-goal-list">${rows.map(([slug, status]) => `<li><button type="button" class="studio-goal-link" onclick="go('branch','${slug}')"><strong>${escapeHTML(getBranch(slug).displayName)}</strong><small>${escapeHTML(status)}</small><span aria-hidden="true">↗</span></button></li>`).join('')}</ol>
+    <button class="btn btn-primary" onclick="go('branch','audio-to-everywhere')">打开录音工坊 →</button>
   </article>`;
 }
 function invalidateStudioReview() {
@@ -122,7 +123,7 @@ async function transcribeStudio() {
     field.value = transcript;
     form.querySelector('#studioAudio').value = '';
     saveStudioGoal(1, { reset: true });
-    stage('转写完成。请在右侧核对并修改转写稿，然后点击“确认转写稿”。');
+    stage('转写完成。请核对并修改转写稿，然后点击“确认转写稿”。');
     field.focus();
   } catch (error) {
     if (run === studioRun && output?.isConnected) stage(studioFriendlyError(error, '转写暂时中断，请重试。'));
@@ -177,14 +178,14 @@ async function runStudio(event) {
           `<textarea class="field inset-field" data-studio-result="${key}" aria-label="${title}">${escapeHTML(data[key] || '')}</textarea>
           <div class="studio-result-actions"><button type="button" class="btn btn-secondary" onclick="copyStudioResult('${key}')">复制</button></div>`}
       </section>`).join('')}
-      ${integrated && data.video ? `<section class="studio-result"><h3>视频生成数字枝</h3>
+      ${integrated && data.video ? `<section class="studio-result"><h3>${getBranch('studio-video').displayName}</h3>
         <label class="field-label" for="studioNarration">配音文字</label>
         <textarea id="studioNarration" class="field inset-field" maxlength="1000">${escapeHTML(studioNarration(data.video))}</textarea>
         <small class="studio-hint">免费本地配音；首次使用需下载约 50 MB 运行文件。</small>
         <div class="studio-result-actions"><button type="button" class="btn btn-primary" onclick="makeStudioVideo()">生成配音与简单视频</button></div>
         <div id="studioVideoOutput" aria-live="polite"></div></section>` : ''}
-      ${!integrated && data.video ? '<button type="button" class="btn btn-secondary" onclick="handoffStudioNarration()">交给视频生成枝 →</button>' : ''}
-      ${integrated ? `<section class="studio-result"><h3>消息通知数字枝</h3><p id="studioNotice">${escapeHTML(noticeMessage)}</p></section>` : ''}
+      ${!integrated && data.video ? '<button type="button" class="btn btn-secondary" onclick="handoffStudioNarration()">制作配音视频 →</button>' : ''}
+      ${integrated ? `<section class="studio-result"><h3>${getBranch('studio-notifier').displayName}</h3><p id="studioNotice">${escapeHTML(noticeMessage)}</p></section>` : ''}
       <button type="button" class="btn btn-primary" onclick="downloadStudioResults()">下载全部文字</button>
     </div>`;
     if (integrated) showToast(noticeMessage);

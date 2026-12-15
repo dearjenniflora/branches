@@ -53,26 +53,26 @@ function removeGoal(id) {
 }
 
 function goalProgress(goal) {
-  if (goal.status === 'analyzing') return goalAnalysisRuns.has(goal.id) ? '正在分析所需数字枝…' : '分析中断 · 可重试';
+  if (goal.status === 'analyzing') return goalAnalysisRuns.has(goal.id) ? '正在查找工具…' : '分析中断 · 可重试';
   if (goal.status === 'provisional') return '初步分析 · 待智能匹配验证';
   if (goal.status === 'unverified') return '匹配暂时中断 · 待重试';
   if (goal.status === 'error') return '能力分析暂时中断 · 待重试';
   const available = goal.steps.filter(step => step.slug).length;
   const missing = goal.steps.length - available;
-  return `已有 ${available} 枝 · 待补足 ${missing} 枝`;
+  return `${available} 步可用 · ${missing} 步待补充`;
 }
 
 function provisionalSteps(need) {
   const text = need.toLowerCase();
   const steps = [];
   const add = (name, purpose, slug) => { if (!steps.some(step => step.slug === slug)) steps.push({ name, purpose, slug }); };
-  if (/录音|音频|语音|口述|转写|听写/.test(text)) add('录音转写与校对', '现有数字枝可把录音转成可修改的文字', 'studio-transcriber');
-  if (/口播|博客|图文|文案|脚本|自媒体/.test(text)) add('内容文案改编', '现有数字枝可生成口播、博客和图文笔记', 'studio-copywriter');
-  if (/视频|影片|配音|字幕/.test(text)) add('基础配音视频', '现有数字枝只支持免费配音和简单字幕视频', 'studio-video');
-  if (/匿名|提问箱/.test(text)) add('匿名提问箱', '现有数字枝可建立匿名提问入口', 'friends-anon-question-box');
-  if (/提醒|通知/.test(text)) add('站内消息提醒', '现有数字枝可发送角色化站内提醒', 'studio-notifier');
-  if (/润色|改写|ai味|ai 味/.test(text)) add('文字润色', '现有数字枝可让文字更自然', 'less-ai-more-me');
-  if (/出门|行李|带什么|物品清单/.test(text)) add('出门物品清单', '现有数字枝可整理要带的东西', 'what-do-i-need-today');
+  if (/录音|音频|语音|口述|转写|听写/.test(text)) add('录音转写与校对', '把录音转成可修改的文字', 'studio-transcriber');
+  if (/口播|博客|图文|文案|脚本|自媒体/.test(text)) add('内容文案改编', '生成口播、博客和图文笔记', 'studio-copywriter');
+  if (/视频|影片|配音|字幕/.test(text)) add('基础配音视频', '制作带配音和字幕的视频', 'studio-video');
+  if (/匿名|提问箱/.test(text)) add('匿名提问箱', '建立匿名提问入口', 'friends-anon-question-box');
+  if (/提醒|通知/.test(text)) add('站内消息提醒', '发送角色化站内提醒', 'studio-notifier');
+  if (/润色|改写|ai味|ai 味/.test(text)) add('文字润色', '让文字更自然', 'less-ai-more-me');
+  if (/出门|行李|带什么|物品清单/.test(text)) add('出门物品清单', '整理要带的东西', 'what-do-i-need-today');
   steps.push({ name: '其余能力待确认', purpose: '智能分析恢复后再核对完整目标与缺失能力', slug: null });
   return steps;
 }
@@ -99,11 +99,11 @@ function goalCard(goal) {
 function goalsView() {
   const goals = readGoals();
   return `${navbar()}<main class="page"><div class="shell">
-    <div class="page-head"><h1 class="editorial">你的目标。</h1></div>
+    <div class="page-head"><h1 class="editorial">我的目标</h1></div>
     <form class="goal-entry" onsubmit="submitNeed(event)">
       <label class="field-label" for="goalInput">你想完成什么？</label>
-      <textarea id="goalInput" class="field inset-field" maxlength="500" placeholder="说出结果，枝间会先查找现有数字枝。"></textarea>
-      <button class="btn btn-primary tactile" type="submit">寻找可用的枝 →</button>
+      <textarea id="goalInput" class="field inset-field" maxlength="500" placeholder="比如，把一段采访录音做成短视频。"></textarea>
+      <button class="btn btn-primary tactile" type="submit">查找工具 →</button>
     </form>
     <section class="goal-grid" aria-label="目标列表">
       ${goals.map(goalCard).join('')}
@@ -132,7 +132,7 @@ function goalDetailView(goal) {
           <h2>${escapeHTML(step.name)}</h2>
           ${step.purpose ? `<p>${escapeHTML(step.purpose)}</p>` : ''}
         </div><div class="goal-step-action">${step.slug
-          ? `<button type="button" class="btn btn-secondary" onclick="go('branch','${step.slug}')">打开数字枝 ↗</button>`
+          ? `<button type="button" class="btn btn-secondary" onclick="go('branch','${step.slug}')">${escapeHTML(getBranch(step.slug)?.displayName || '打开工具')} ↗</button>`
           : '<small>待补足</small>'}</div></li>`).join('')}</ol>`}
     </section>
   </div></main>`;
@@ -159,7 +159,7 @@ async function analyzeGoal(id, options = {}) {
     if (result.matchedSlug && getBranch(result.matchedSlug) && !getBranch(result.matchedSlug).isDemo) {
       goalAnalysisRuns.delete(id);
       removeGoal(id);
-      showToast('找到可以完成这个目标的数字枝。');
+      showToast('已找到合适的工具。');
       go('branch', result.matchedSlug);
       return;
     }

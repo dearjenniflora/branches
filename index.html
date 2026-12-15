@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta
     name="description"
-    content="枝间 BRANCHES — 看见你的需求，多小都值得被看见。"
+    content="枝间 BRANCHES — 万象生于一枝。写下想做的事，找到合适的工具。"
   />
   <title>枝间 · BRANCHES</title>
+
   <script>
     // Old shared URLs can skip loading the whole discovery app.
     if (location.hash === "#branch/wish-tree" && location.protocol !== "file:") {
@@ -39,2881 +40,17 @@
     }
   </script>
 
-  <style>
-    /* =========================================================
-       01. DESIGN TOKENS
-       Minimal from afar.
-       Intricate up close.
-       Tactile when touched.
-    ========================================================= */
-
-    :root {
-      --paper: #f6f0e5;
-      --paper-soft: #fbf7ee;
-      --paper-warm: #eee4d1;
-
-      --ink: #34302c;
-      --ink-soft: #696158;
-      --ink-faint: #8d8479;
-
-      --sage: #a9b7a1;
-      --sage-soft: #dbe2d4;
-      --blue: #aabec7;
-      --blue-soft: #dbe4e6;
-      --rose: #ceb0aa;
-      --rose-soft: #ead9d4;
-      --butter: #eadcaf;
-      --pearl: #f6f1df;
-
-      --line: rgba(70, 62, 52, 0.12);
-      --line-strong: rgba(70, 62, 52, 0.2);
-
-      --shadow-soft:
-        0 14px 28px rgba(102, 87, 63, 0.08),
-        0 4px 8px rgba(102, 87, 63, 0.07);
-
-      --shadow-button:
-        0 9px 15px rgba(114, 96, 65, 0.13),
-        0 2px 4px rgba(89, 76, 55, 0.1),
-        inset 0 1.5px 0 rgba(255,255,255,.88);
-
-      --shadow-button-hover:
-        0 13px 22px rgba(114, 96, 65, 0.14),
-        0 4px 7px rgba(89, 76, 55, 0.1),
-        inset 0 2px 0 rgba(255,255,255,.95);
-
-      --shadow-inset:
-        inset 0 3px 8px rgba(107, 91, 67, 0.11),
-        inset 0 -1px 1px rgba(255,255,255,.8);
-
-      --radius-s: 12px;
-      --radius-m: 18px;
-      --radius-l: 26px;
-      --radius-xl: 34px;
-
-      --ease: cubic-bezier(.22,.8,.32,1);
-    }
-
-    * {
-      box-sizing: border-box;
-    }
-
-    html {
-      scroll-behavior: smooth;
-    }
-
-    body {
-      margin: 0;
-      min-height: 100vh;
-      color: var(--ink);
-      background:
-        radial-gradient(circle at 12% 10%, rgba(234,220,175,.42), transparent 30%),
-        radial-gradient(circle at 85% 18%, rgba(170,190,199,.28), transparent 31%),
-        radial-gradient(circle at 75% 82%, rgba(206,176,170,.25), transparent 32%),
-        radial-gradient(circle at 22% 75%, rgba(169,183,161,.27), transparent 33%),
-        linear-gradient(145deg, #f7f1e6 0%, #f2eadb 45%, #f8f2e8 100%);
-      font-family:
-        Inter,
-        ui-sans-serif,
-        -apple-system,
-        BlinkMacSystemFont,
-        "Segoe UI",
-        "PingFang SC",
-        "Hiragino Sans GB",
-        "Microsoft YaHei",
-        sans-serif;
-      overflow-x: hidden;
-    }
-
-    /* Canvas grain.
-       Nearly invisible from afar,
-       discoverable up close. */
-
-    body::before {
-      content: "";
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      opacity: .13;
-      z-index: 1000;
-
-      background-image:
-        url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.28'/%3E%3C/svg%3E");
-
-      mix-blend-mode: multiply;
-    }
-
-    body::after {
-      content: "";
-      position: fixed;
-      width: 42vw;
-      height: 42vw;
-      left: -15vw;
-      top: 34vh;
-      background:
-        radial-gradient(circle, rgba(255,248,215,.34), transparent 68%);
-      pointer-events: none;
-      filter: blur(34px);
-      z-index: -1;
-    }
-
-    button,
-    input,
-    textarea,
-    select {
-      font: inherit;
-    }
-
-    button {
-      color: inherit;
-    }
-
-    a {
-      color: inherit;
-    }
-
-    .hidden {
-      display: none !important;
-    }
-
-    /* =========================================================
-       02. TYPOGRAPHY
-    ========================================================= */
-
-    .editorial {
-      font-family:
-        "Iowan Old Style",
-        "Songti SC",
-        "STSong",
-        Georgia,
-        serif;
-    }
-
-    h1, h2, h3, p {
-      margin-top: 0;
-    }
-
-    .eyebrow {
-      font-size: 12px;
-      letter-spacing: .17em;
-      text-transform: uppercase;
-      color: var(--ink-faint);
-      margin-bottom: 14px;
-    }
-
-    .small-en {
-      display: block;
-      margin-top: 5px;
-      font-size: 10px;
-      line-height: 1.4;
-      letter-spacing: .055em;
-      color: var(--ink-faint);
-      font-weight: 450;
-    }
-
-    .muted {
-      color: var(--ink-soft);
-    }
-
-    /* =========================================================
-       03. APP SHELL
-    ========================================================= */
-
-    #app {
-      min-height: 100vh;
-    }
-
-    body[data-wish-tree] { overflow: hidden; background: #030713; }
-    body[data-wish-tree] #app { min-height: 0; }
-    .wish-tree-frame {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      border: none;
-      background: #030713;
-    }
-
-    .shell {
-      width: min(1180px, calc(100% - 36px));
-      margin: 0 auto;
-    }
-
-    .navbar {
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      height: 76px;
-
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 30px;
-
-      backdrop-filter: blur(17px);
-      -webkit-backdrop-filter: blur(17px);
-
-      background:
-        linear-gradient(
-          to bottom,
-          rgba(248,243,233,.90),
-          rgba(248,243,233,.64)
-        );
-
-      border-bottom: 1px solid rgba(77,67,55,.07);
-    }
-
-    .nav-inner {
-      width: min(1180px, calc(100% - 36px));
-      margin: 0 auto;
-
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .brand {
-      border: 0;
-      background: transparent;
-      padding: 0;
-      cursor: pointer;
-      text-align: left;
-    }
-
-    .brand-cn {
-      font-family:
-        "Iowan Old Style",
-        "Songti SC",
-        serif;
-      font-size: 20px;
-      letter-spacing: .08em;
-    }
-
-    .brand-en {
-      display: block;
-      margin-top: 1px;
-      font-size: 8px;
-      letter-spacing: .21em;
-      color: var(--ink-faint);
-    }
-
-    .nav-links {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .nav-link {
-      border: 0;
-      background: transparent;
-      cursor: pointer;
-      padding: 9px 13px;
-      border-radius: 12px;
-      color: var(--ink-soft);
-      font-size: 13px;
-      transition: .2s var(--ease);
-    }
-
-    .nav-link:hover,
-    .nav-link.active {
-      color: var(--ink);
-      background: rgba(255,255,255,.27);
-    }
-
-    main {
-      min-height: calc(100vh - 76px);
-    }
-
-    /* =========================================================
-       04. TACTILE PHYSICS
-    ========================================================= */
-
-    .tactile {
-      position: relative;
-      isolation: isolate;
-
-      border: 1px solid rgba(103,90,69,.11);
-      border-radius: 15px;
-
-      background:
-        radial-gradient(
-          circle at 28% 14%,
-          rgba(255,255,255,.95),
-          transparent 42%
-        ),
-        linear-gradient(
-          145deg,
-          #fbf6e9,
-          #efe5cf
-        );
-
-      box-shadow: var(--shadow-button);
-
-      transform: translateY(0);
-      cursor: pointer;
-
-      transition:
-        transform .13s var(--ease),
-        box-shadow .16s var(--ease),
-        filter .16s var(--ease);
-    }
-
-    .tactile:hover {
-      transform: translateY(-2px);
-      box-shadow: var(--shadow-button-hover);
-      filter: brightness(1.012);
-    }
-
-    .tactile:active,
-    .tactile.is-pressed {
-      transform: translateY(2px);
-
-      box-shadow:
-        0 1px 2px rgba(96,82,59,.08),
-        inset 0 3px 6px rgba(101,85,62,.14),
-        inset 0 -1px 2px rgba(255,255,255,.64);
-
-      filter: brightness(.99);
-    }
-
-    .tactile::before {
-      content: "";
-      position: absolute;
-      inset: 1px;
-      border-radius: inherit;
-      pointer-events: none;
-
-      background:
-        linear-gradient(
-          160deg,
-          rgba(255,255,255,.32),
-          transparent 35%
-        );
-
-      opacity: .72;
-      mix-blend-mode: screen;
-      z-index: -1;
-    }
-
-    .release-glow::after {
-      content: "";
-      position: absolute;
-      inset: -9px;
-      border-radius: inherit;
-      z-index: -2;
-      pointer-events: none;
-
-      border: 1px solid rgba(239,214,153,.38);
-
-      animation: releaseGlow .48s ease-out forwards;
-    }
-
-    @keyframes releaseGlow {
-      0% {
-        opacity: .7;
-        transform: scale(.96);
-      }
-
-      100% {
-        opacity: 0;
-        transform: scale(1.08);
-      }
-    }
-
-    .btn {
-      min-height: 48px;
-      padding: 12px 19px;
-      border-radius: 15px;
-      font-weight: 620;
-      letter-spacing: .01em;
-    }
-
-    .btn-primary {
-      min-height: 52px;
-      padding-inline: 22px;
-    }
-
-    .btn-secondary {
-      min-height: 42px;
-      padding: 9px 14px;
-      font-size: 13px;
-
-      box-shadow:
-        0 5px 10px rgba(99,86,64,.08),
-        0 1px 2px rgba(99,86,64,.08),
-        inset 0 1px 0 rgba(255,255,255,.78);
-    }
-
-    .text-action {
-      border: 0;
-      background: none;
-      padding: 0;
-
-      color: var(--ink-soft);
-      cursor: pointer;
-
-      text-decoration-line: underline;
-      text-decoration-color: rgba(69,61,53,.25);
-      text-underline-offset: 5px;
-
-      transition:
-        color .18s ease,
-        transform .18s ease;
-    }
-
-    .text-action:hover {
-      color: var(--ink);
-      transform: translateX(2px);
-    }
-
-    /* Input receives */
-
-    .inset-field {
-      width: 100%;
-      border: 1px solid rgba(97,81,62,.09);
-      outline: none;
-
-      background:
-        linear-gradient(
-          145deg,
-          rgba(238,229,211,.65),
-          rgba(250,246,237,.74)
-        );
-
-      box-shadow: var(--shadow-inset);
-
-      transition:
-        box-shadow .2s ease,
-        background .2s ease;
-    }
-
-    .inset-field:focus {
-      background:
-        linear-gradient(
-          145deg,
-          rgba(251,247,235,.9),
-          rgba(241,233,214,.62)
-        );
-
-      box-shadow:
-        inset 0 2px 6px rgba(103,87,64,.08),
-        inset 0 0 24px rgba(255,250,228,.56),
-        0 0 0 3px rgba(230,213,167,.13);
-    }
-
-    /* =========================================================
-       05. HOME
-    ========================================================= */
-
-    .home {
-      position: relative;
-      min-height: calc(100vh - 76px);
-
-      display: flex;
-      align-items: center;
-      justify-content: center;
-
-      padding: 72px 0 84px;
-    }
-
-    .home-inner {
-      position: relative;
-      width: min(820px, 100%);
-      text-align: center;
-      z-index: 5;
-    }
-
-    .home-mark {
-      margin-bottom: 25px;
-      color: var(--ink-faint);
-      font-size: 11px;
-      letter-spacing: .18em;
-      text-transform: uppercase;
-    }
-
-    .hero-title {
-      max-width: 720px;
-      margin: 0 auto 18px;
-
-      font-family:
-        "Iowan Old Style",
-        "Songti SC",
-        "STSong",
-        Georgia,
-        serif;
-
-      font-size: clamp(40px, 7vw, 72px);
-      line-height: 1.08;
-      letter-spacing: -.035em;
-      font-weight: 500;
-    }
-
-    .hero-description {
-      max-width: 550px;
-      margin: 0 auto 35px;
-
-      color: var(--ink-soft);
-      font-size: 15px;
-      line-height: 1.85;
-    }
-
-    .need-box {
-      position: relative;
-      width: min(690px, 100%);
-      margin: auto;
-
-      border-radius: 27px;
-      padding: 8px;
-
-      background:
-        linear-gradient(
-          135deg,
-          rgba(239,230,211,.62),
-          rgba(252,248,239,.72)
-        );
-
-      box-shadow:
-        inset 0 4px 13px rgba(95,79,57,.11),
-        inset 0 -2px 3px rgba(255,255,255,.85),
-        0 20px 48px rgba(110,91,62,.055);
-    }
-
-    .need-input {
-      display: block;
-      width: 100%;
-      min-height: 132px;
-
-      border: 0;
-      outline: 0;
-
-      resize: none;
-
-      padding:
-        24px
-        24px
-        66px;
-
-      border-radius: 21px;
-
-      background:
-        rgba(248,244,235,.42);
-
-      color: var(--ink);
-      line-height: 1.7;
-      font-size: 16px;
-    }
-
-    .need-input::placeholder {
-      color: rgba(70,62,54,.38);
-    }
-
-    .need-submit {
-      position: absolute;
-      right: 17px;
-      bottom: 17px;
-    }
-
-    .need-submit .small-en {
-      display: inline;
-      margin-left: 6px;
-    }
-
-    .floating-needs {
-      width: min(850px, 100%);
-      margin: 27px auto 0;
-
-      display: flex;
-      justify-content: center;
-      flex-wrap: wrap;
-      gap: 10px 12px;
-    }
-
-    .need-chip {
-      border: 1px solid rgba(79,69,58,.09);
-      background: rgba(251,247,238,.45);
-      color: var(--ink-soft);
-
-      padding: 9px 12px;
-      border-radius: 999px;
-
-      cursor: pointer;
-      font-size: 12px;
-
-      backdrop-filter: blur(8px);
-
-      transition:
-        transform .3s var(--ease),
-        background .3s ease,
-        box-shadow .3s ease;
-    }
-
-    .need-chip:hover {
-      transform: translateY(-2px);
-      background: rgba(255,251,242,.67);
-      box-shadow: 0 8px 18px rgba(100,84,61,.06);
-    }
-
-    .need-chip:nth-child(2n) {
-      animation: driftA 8s ease-in-out infinite alternate;
-    }
-
-    .need-chip:nth-child(2n+1) {
-      animation: driftB 10s ease-in-out infinite alternate;
-    }
-
-    @keyframes driftA {
-      from { transform: translateY(0); }
-      to { transform: translateY(-3px); }
-    }
-
-    @keyframes driftB {
-      from { transform: translateY(1px); }
-      to { transform: translateY(-2px); }
-    }
-
-    .home-footnote {
-      margin-top: 23px;
-      font-size: 11px;
-      color: var(--ink-faint);
-    }
-
-    /* =========================================================
-       06. PAGE
-    ========================================================= */
-
-    .page {
-      padding: 72px 0 100px;
-      animation: pageIn .36s ease both;
-    }
-
-    @keyframes pageIn {
-      from {
-        opacity: 0;
-        transform: translateY(5px);
-      }
-
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-
-    .page-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      gap: 30px;
-
-      margin-bottom: 48px;
-    }
-
-    .page-head h1 {
-      margin-bottom: 9px;
-      font-size: clamp(36px, 5vw, 57px);
-      line-height: 1.04;
-      font-weight: 500;
-      letter-spacing: -.035em;
-    }
-
-    .page-head p {
-      max-width: 560px;
-      margin-bottom: 0;
-      color: var(--ink-soft);
-      line-height: 1.8;
-      font-size: 14px;
-    }
-
-    /* =========================================================
-       07. BRANCH CONSTELLATION / GALLERY
-    ========================================================= */
-
-    .branch-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 14px;
-    }
-
-    .branch-node {
-      position: relative;
-      min-height: 235px;
-      overflow: hidden;
-
-      padding: 25px;
-
-      border: 1px solid rgba(76,66,54,.08);
-      border-radius: 22px;
-
-      background:
-        linear-gradient(
-          145deg,
-          rgba(251,247,239,.48),
-          rgba(243,235,220,.35)
-        );
-
-      cursor: pointer;
-
-      transition:
-        transform .32s var(--ease),
-        box-shadow .32s var(--ease),
-        background .32s ease;
-    }
-
-    .branch-node::after {
-      content: "";
-      position: absolute;
-      width: 120px;
-      height: 120px;
-      right: -40px;
-      bottom: -50px;
-      border-radius: 50%;
-
-      background: var(--wash, rgba(234,220,175,.27));
-      filter: blur(24px);
-      opacity: .6;
-    }
-
-    .branch-node:hover {
-      transform: translateY(-5px);
-
-      box-shadow:
-        0 18px 35px rgba(105,88,61,.07),
-        inset 0 1px 0 rgba(255,255,255,.54);
-
-      background:
-        linear-gradient(
-          145deg,
-          rgba(255,251,243,.64),
-          rgba(243,235,220,.38)
-        );
-    }
-
-    .branch-node:active {
-      transform: translateY(-1px);
-
-      box-shadow:
-        0 5px 12px rgba(105,88,61,.05),
-        inset 0 2px 5px rgba(99,83,60,.07);
-    }
-
-    .branch-kind {
-      display: inline-flex;
-      margin-bottom: 30px;
-      font-size: 10px;
-      letter-spacing: .13em;
-      text-transform: uppercase;
-      color: var(--ink-faint);
-    }
-
-    .branch-name {
-      position: relative;
-      z-index: 2;
-
-      max-width: 300px;
-
-      font-family:
-        "Iowan Old Style",
-        "Songti SC",
-        Georgia,
-        serif;
-
-      font-size: 25px;
-      line-height: 1.14;
-      font-weight: 500;
-      margin-bottom: 14px;
-    }
-
-    .branch-problem {
-      position: relative;
-      z-index: 2;
-
-      margin: 0;
-      color: var(--ink-soft);
-      font-size: 13px;
-      line-height: 1.7;
-    }
-
-    .branch-arrow {
-      position: absolute;
-      right: 22px;
-      top: 22px;
-
-      font-size: 18px;
-      color: var(--ink-faint);
-
-      transition: transform .3s var(--ease);
-    }
-
-    .branch-node:hover .branch-arrow {
-      transform: translate(3px,-2px);
-    }
-
-    /* =========================================================
-       08. MATCHING
-    ========================================================= */
-
-    .matching {
-      min-height: calc(100vh - 76px);
-      display: grid;
-      place-items: center;
-      padding: 50px 0;
-    }
-
-    .matching-card {
-      width: min(620px, 100%);
-      margin-inline: auto;
-      text-align: center;
-    }
-
-    .matching-orbit {
-      width: 120px;
-      height: 120px;
-      margin: 0 auto 28px;
-      position: relative;
-    }
-
-    .matching-orbit::before,
-    .matching-orbit::after {
-      content: "";
-      position: absolute;
-      border-radius: 50%;
-    }
-
-    .matching-orbit::before {
-      inset: 25px;
-      background: rgba(233,218,171,.5);
-      box-shadow:
-        0 0 40px rgba(233,218,171,.35);
-    }
-
-    .matching-orbit::after {
-      inset: 6px;
-      border: 1px solid rgba(88,77,61,.12);
-      animation: quietRotate 2.6s linear infinite;
-      border-top-color: rgba(88,77,61,.44);
-    }
-
-    @keyframes quietRotate {
-      to { transform: rotate(360deg); }
-    }
-
-    /* =========================================================
-       09. BRANCH DETAIL
-    ========================================================= */
-
-    .detail-wrap {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 390px;
-      gap: 56px;
-      align-items: start;
-    }
-
-    .back {
-      margin-bottom: 35px;
-    }
-
-    .detail-kind {
-      margin-bottom: 18px;
-    }
-
-    .detail-title {
-      max-width: 690px;
-      margin-bottom: 20px;
-
-      font-family:
-        "Iowan Old Style",
-        "Songti SC",
-        Georgia,
-        serif;
-
-      font-size: clamp(42px, 6vw, 70px);
-      line-height: .98;
-      letter-spacing: -.045em;
-      font-weight: 500;
-    }
-
-    .detail-problem {
-      max-width: 620px;
-      margin-bottom: 37px;
-
-      font-size: 17px;
-      color: var(--ink-soft);
-      line-height: 1.85;
-    }
-
-    .source-note {
-      display: inline-flex;
-      gap: 8px;
-      align-items: center;
-
-      padding: 8px 10px;
-      margin-bottom: 34px;
-
-      border-bottom: 1px solid rgba(78,67,55,.12);
-
-      font-size: 11px;
-      color: var(--ink-faint);
-    }
-
-    .use-panel {
-      position: sticky;
-      top: 105px;
-
-      padding: 25px;
-      border-radius: 25px;
-
-      border: 1px solid rgba(78,67,55,.08);
-
-      background:
-        linear-gradient(
-          145deg,
-          rgba(247,241,228,.59),
-          rgba(253,249,240,.5)
-        );
-
-      box-shadow:
-        inset 0 1px 0 rgba(255,255,255,.47),
-        0 18px 44px rgba(102,86,62,.05);
-    }
-
-    .panel-label {
-      margin-bottom: 18px;
-      font-size: 11px;
-      color: var(--ink-faint);
-      letter-spacing: .12em;
-      text-transform: uppercase;
-    }
-
-    .field-group {
-      margin-bottom: 16px;
-    }
-
-    .field-label {
-      display: block;
-      margin-bottom: 7px;
-      color: var(--ink-soft);
-      font-size: 12px;
-    }
-
-    .field {
-      width: 100%;
-      min-height: 44px;
-      padding: 11px 13px;
-      border-radius: 12px;
-      color: var(--ink);
-    }
-
-    textarea.field {
-      min-height: 92px;
-      resize: vertical;
-      line-height: 1.6;
-    }
-
-    .use-actions {
-      display: grid;
-      gap: 10px;
-      margin-top: 23px;
-    }
-
-    .use-actions .btn {
-      width: 100%;
-    }
-
-    #postal-actions { grid-template-columns: 1fr auto 1fr; align-items: center; }
-    #postal-actions .btn-primary { grid-column: 1 / -1; }
-    #postal-actions .btn-secondary { padding-inline: 8px; justify-self: end; }
-    #postalAccount, #postalDemo { display: inline-flex; align-items: center; min-height: 38px; font-size: 14px; color: var(--postal-gold); }
-    #postalDemo[hidden] { display: none; }
-    #postalDemo { padding: 0; background: transparent; font-family: inherit; border: 0; cursor: pointer; white-space: nowrap; }
-    #postalAccount::before, #postalDemo::before { content: "·"; padding-inline: 4px 10px; color: var(--postal-brass); }
-    @media(max-width:370px){#postalAccount,#postalDemo{font-size:12px} #postal-actions .btn-secondary{padding-inline:2px}}
-
-    .detail-section {
-      border-top: 1px solid var(--line);
-      padding-top: 29px;
-      margin-top: 38px;
-    }
-
-    .detail-section h3 {
-      margin-bottom: 13px;
-      font-size: 15px;
-      font-weight: 650;
-    }
-
-    .detail-section p {
-      color: var(--ink-soft);
-      line-height: 1.8;
-      font-size: 13px;
-    }
-
-    .mock-output {
-      margin-top: 20px;
-
-      padding: 25px;
-
-      border-radius: 18px;
-
-      border: 1px solid rgba(79,68,55,.09);
-
-      background:
-        linear-gradient(
-          145deg,
-          rgba(252,249,241,.65),
-          rgba(241,233,218,.45)
-        );
-
-      animation: outputIn .4s var(--ease);
-    }
-
-    @keyframes outputIn {
-      from {
-        opacity: 0;
-        transform: translateY(5px);
-      }
-
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-
-    .output-title {
-      margin-bottom: 12px;
-      font-size: 12px;
-      color: var(--ink-faint);
-      letter-spacing: .09em;
-      text-transform: uppercase;
-    }
-
-    .output-body {
-      color: var(--ink);
-      line-height: 1.8;
-      font-size: 14px;
-    }
-
-    .output-body ul {
-      padding-left: 19px;
-    }
-
-    .output-body li {
-      margin-bottom: 8px;
-    }
-
-    .check-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 8px 0;
-      border-bottom: 1px dashed rgba(81,70,57,.11);
-    }
-
-    .check-row input {
-      accent-color: #8f9c83;
-    }
-
-    .adaptation {
-      margin-top: 22px;
-      padding-top: 20px;
-      border-top: 1px solid var(--line);
-    }
-
-    /* =========================================================
-       10. GROW
-    ========================================================= */
-
-    .grow {
-      min-height: calc(100vh - 76px);
-      display: grid;
-      place-items: center;
-      padding: 70px 0;
-    }
-
-    .grow-card {
-      width: min(620px, 100%);
-      margin-inline: auto;
-      text-align: center;
-    }
-
-    .seed {
-      width: 64px;
-      height: 64px;
-      margin: 0 auto 27px;
-
-      border-radius: 50%;
-
-      background:
-        radial-gradient(
-          circle at 37% 28%,
-          #fff9e8,
-          #e6d9ae 58%,
-          #caba8c
-        );
-
-      box-shadow:
-        0 12px 28px rgba(115,96,62,.15),
-        inset 0 2px 2px rgba(255,255,255,.7);
-    }
-
-    .grow-title {
-      margin-bottom: 13px;
-      font-family:
-        "Iowan Old Style",
-        "Songti SC",
-        serif;
-      font-size: 42px;
-      font-weight: 500;
-      letter-spacing: -.035em;
-    }
-
-    .grow-copy {
-      max-width: 520px;
-      margin: 0 auto 28px;
-      color: var(--ink-soft);
-      line-height: 1.8;
-      font-size: 14px;
-    }
-
-    .grow-need {
-      margin: 0 auto 28px;
-      padding: 18px 20px;
-      max-width: 520px;
-
-      border-radius: 16px;
-
-      background: rgba(248,243,233,.52);
-      border: 1px solid rgba(80,69,55,.08);
-
-      color: var(--ink);
-      font-family:
-        "Iowan Old Style",
-        "Songti SC",
-        serif;
-      font-size: 18px;
-    }
-
-    /* =========================================================
-       11. MINE
-    ========================================================= */
-
-    .mine-grid {
-      display: grid;
-      grid-template-columns: 190px minmax(0,1fr);
-      gap: 40px;
-      align-items: start;
-    }
-
-    .mine-tabs {
-      position: sticky;
-      top: 105px;
-
-      display: grid;
-      gap: 5px;
-    }
-
-    .mine-tab {
-      text-align: left;
-      border: 0;
-      background: transparent;
-
-      padding: 11px 12px;
-
-      border-radius: 11px;
-
-      cursor: pointer;
-      color: var(--ink-soft);
-
-      transition: .2s ease;
-    }
-
-    .mine-tab:hover,
-    .mine-tab.active {
-      color: var(--ink);
-      background: rgba(255,255,255,.32);
-    }
-
-    .mine-content {
-      min-width: 0;
-    }
-
-    .saved-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0,1fr));
-      gap: 12px;
-    }
-
-    .saved-item {
-      padding: 20px;
-      border-radius: 17px;
-
-      border: 1px solid rgba(78,67,54,.08);
-
-      background: rgba(250,246,237,.4);
-    }
-
-    .saved-item h3 {
-      margin-bottom: 9px;
-      font-size: 17px;
-    }
-
-    .saved-item p {
-      margin-bottom: 14px;
-      color: var(--ink-soft);
-      font-size: 12px;
-      line-height: 1.6;
-    }
-
-    .empty-state {
-      padding: 55px 20px;
-      text-align: center;
-
-      border-top: 1px solid var(--line);
-      border-bottom: 1px solid var(--line);
-
-      color: var(--ink-soft);
-    }
-
-    .record {
-      padding: 17px 0;
-      border-bottom: 1px solid var(--line);
-    }
-
-    .record-time {
-      margin-top: 7px;
-      font-size: 10px;
-      color: var(--ink-faint);
-    }
-
-    .settings-card {
-      max-width: 640px;
-      padding: 25px 0;
-      border-top: 1px solid var(--line);
-    }
-
-    .settings-note {
-      margin-top: 16px;
-      color: var(--ink-faint);
-      font-size: 11px;
-      line-height: 1.7;
-    }
-
-    /* =========================================================
-       12. TOAST
-    ========================================================= */
-
-    .toast {
-      position: fixed;
-      left: 50%;
-      bottom: 27px;
-      z-index: 10000;
-
-      transform: translate(-50%, 20px);
-
-      padding: 12px 17px;
-      border-radius: 15px;
-
-      color: var(--ink);
-
-      background:
-        linear-gradient(
-          145deg,
-          rgba(253,249,238,.96),
-          rgba(238,227,205,.95)
-        );
-
-      border: 1px solid rgba(77,65,51,.09);
-
-      box-shadow:
-        0 14px 32px rgba(89,74,52,.13),
-        inset 0 1px rgba(255,255,255,.8);
-
-      opacity: 0;
-      pointer-events: none;
-
-      transition:
-        opacity .25s ease,
-        transform .25s var(--ease);
-
-      font-size: 13px;
-    }
-
-    .toast.show {
-      opacity: 1;
-      transform: translate(-50%, 0);
-    }
-
-    /* =========================================================
-       13. QUESTION BOX
-    ========================================================= */
-
-    .question-box {
-      max-width: 760px;
-      margin: 0 auto;
-      padding: 82px 0;
-    }
-
-    .question-box-head {
-      padding-bottom: 30px;
-      border-bottom: 1px solid var(--line);
-    }
-
-    .question-box-title {
-      margin: 12px 0;
-      font-family: Georgia, "Songti SC", serif;
-      font-size: clamp(42px, 7vw, 70px);
-      font-weight: 400;
-      line-height: .98;
-      letter-spacing: -.05em;
-    }
-
-    .question-box-copy {
-      max-width: 520px;
-      color: var(--ink-soft);
-      line-height: 1.8;
-      white-space: pre-wrap;
-    }
-
-    .question-form,
-    .question-list,
-    .admin-list {
-      margin-top: 34px;
-    }
-
-    .question-card {
-      padding: 20px 0;
-      border-bottom: 1px solid var(--line);
-    }
-
-    .question-card p {
-      margin: 0;
-      line-height: 1.75;
-      white-space: pre-wrap;
-    }
-
-    .question-answer {
-      margin-top: 14px !important;
-      padding: 14px 16px;
-      border-left: 2px solid var(--sage);
-      color: var(--ink-soft);
-      background: rgba(219,226,212,.28);
-    }
-
-    .admin-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin: 25px 0 8px;
-    }
-
-    .admin-answer-field {
-      min-height: 88px;
-      margin-top: 15px;
-    }
-
-    .box-status {
-      display: inline-block;
-      margin-top: 18px;
-      color: var(--ink-faint);
-      font-size: 12px;
-    }
-
-    /* =========================================================
-       14. MOBILE
-    ========================================================= */
-
-    @media (max-width: 880px) {
-      .branch-grid {
-        grid-template-columns: repeat(2, 1fr);
-      }
-
-      .detail-wrap {
-        grid-template-columns: 1fr;
-      }
-
-      .use-panel {
-        position: static;
-      }
-
-      .mine-grid {
-        grid-template-columns: 1fr;
-      }
-
-      .mine-tabs {
-        position: static;
-        display: flex;
-        overflow-x: auto;
-        padding-bottom: 7px;
-      }
-
-      .mine-tab {
-        white-space: nowrap;
-      }
-    }
-
-    @media (max-width: 620px) {
-      .navbar {
-        height: 68px;
-      }
-
-      .nav-inner {
-        width: min(100% - 24px, 1180px);
-      }
-
-      .brand-cn {
-        font-size: 17px;
-      }
-
-      .nav-link {
-        padding: 8px 7px;
-        font-size: 11px;
-      }
-
-      .nav-link .desktop-en {
-        display: none;
-      }
-
-      .shell {
-        width: calc(100% - 28px);
-      }
-
-      .home {
-        min-height: calc(100vh - 68px);
-        padding: 52px 0 72px;
-      }
-
-      .hero-title {
-        font-size: 43px;
-      }
-
-      .hero-description {
-        font-size: 14px;
-      }
-
-      .need-input {
-        min-height: 155px;
-        font-size: 15px;
-      }
-
-      .need-submit {
-        left: 16px;
-        right: 16px;
-      }
-
-      .need-submit .btn {
-        width: 100%;
-      }
-
-      .branch-grid {
-        grid-template-columns: 1fr;
-      }
-
-      .branch-node {
-        min-height: 205px;
-      }
-
-      .page {
-        padding-top: 45px;
-      }
-
-      .page-head {
-        display: block;
-      }
-
-      .detail-title {
-        font-size: 45px;
-      }
-
-      .saved-grid {
-        grid-template-columns: 1fr;
-      }
-
-      .floating-needs {
-        justify-content: flex-start;
-      }
-    }
-
-    /* Editorial refresh: quiet surfaces, clear hierarchy, one primary action. */
-    :root {
-      --paper: #fff2f6;
-      --paper-soft: #fffbfc;
-      --paper-warm: #fbe4ec;
-      --ink: #382f36;
-      --ink-soft: #655960;
-      --ink-faint: #8b7880;
-      --rose: #d9a3b6;
-      --rose-soft: #f7dfe8;
-      --sage: #8aa68b;
-      --sage-soft: #e3eee2;
-      --blue: #a9cde2;
-      --blue-soft: #e5f3fa;
-      --line: rgba(143, 99, 117, .16);
-    }
-
-    body {
-      background: radial-gradient(circle at 86% 12%, rgba(237, 208, 222, .28), transparent 32%), var(--paper);
-    }
-
-    body::before,
-    body::after {
-      display: none;
-    }
-
-    .navbar {
-      height: 72px;
-      background: rgba(255, 247, 250, .95);
-      border-bottom: 1px solid var(--line);
-      backdrop-filter: none;
-    }
-
-    .brand-cn {
-      font-size: 22px;
-      font-weight: 600;
-    }
-
-    .brand-en {
-      font-size: 9px;
-      letter-spacing: .16em;
-    }
-
-    .nav-link {
-      border-radius: 0;
-      padding: 10px 13px;
-      font-size: 14px;
-    }
-
-    .nav-link.active,
-    .nav-link:hover {
-      background: transparent;
-      box-shadow: inset 0 -2px #be819b;
-    }
-
-    .home {
-      min-height: calc(100vh - 72px);
-      padding: 74px 0 90px;
-    }
-
-    .home-inner {
-      width: 100%;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      align-items: center;
-      gap: clamp(38px, 7vw, 116px);
-      text-align: left;
-    }
-
-    .home-mark {
-      margin: 0 0 24px;
-      color: var(--ink-soft);
-      font-size: 12px;
-      font-weight: 550;
-      letter-spacing: .14em;
-    }
-
-    .hero-title {
-      max-width: none;
-      margin: 0 0 28px;
-      font-size: clamp(54px, 6.7vw, 94px);
-      line-height: 1.13;
-      letter-spacing: -.065em;
-    }
-
-    .hero-description {
-      max-width: 380px;
-      margin: 0 0 43px;
-      font-size: 17px;
-      line-height: 1.8;
-    }
-
-    .home-discover {
-      display: inline-flex;
-      align-items: center;
-      gap: 17px;
-      padding: 0 0 7px;
-      border: 0;
-      border-bottom: 1px solid var(--ink);
-      background: transparent;
-      cursor: pointer;
-      font-size: 15px;
-    }
-
-    .home-discover:hover span {
-      transform: translate(3px, -3px);
-    }
-
-    .home-discover span {
-      transition: transform .2s ease;
-    }
-
-    .home-christmas {
-      display: table;
-      margin: 14px 0 0 17px;
-      color: inherit;
-      font-size: 14px;
-      text-underline-offset: 4px;
-    }
-
-    .christmas-status:empty {
-      display: none;
-    }
-
-    .home-action {
-      width: 100%;
-    }
-
-    .need-box {
-      width: 100%;
-      margin: 0;
-      padding: 0;
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      background: var(--paper-soft);
-      box-shadow: none;
-    }
-
-    .need-label {
-      display: block;
-      padding: 25px 26px 0;
-      font-size: 15px;
-      font-weight: 600;
-    }
-
-    .need-input {
-      min-height: 205px;
-      padding: 16px 26px 92px;
-      border-radius: 0;
-      background: transparent;
-      font-size: 16px;
-      resize: vertical;
-    }
-
-    .need-input::placeholder {
-      color: #777d72;
-    }
-
-    .need-submit {
-      right: 20px;
-      bottom: 20px;
-    }
-
-    .tactile,
-    .btn,
-    .btn-secondary {
-      border-radius: 12px;
-      box-shadow: none;
-      background: transparent;
-    }
-
-    .tactile::before,
-    .release-glow::after {
-      display: none;
-    }
-
-    .btn-primary {
-      border: 1px solid #8d5c71;
-      background: #8d5c71;
-      color: var(--paper-soft);
-    }
-
-    .btn-secondary {
-      border: 1px solid var(--line);
-      color: var(--ink);
-    }
-
-    .tactile:hover,
-    .tactile:active,
-    .tactile.is-pressed {
-      transform: none;
-      box-shadow: none;
-      filter: none;
-    }
-
-    .btn-primary:hover {
-      background: #75495d;
-    }
-
-    .btn-secondary:hover {
-      border-color: var(--ink);
-    }
-
-    .floating-needs {
-      width: 100%;
-      margin: 16px 0 0;
-      justify-content: flex-start;
-      gap: 6px;
-    }
-
-    .need-chip,
-    .need-chip:nth-child(n) {
-      padding: 8px 10px;
-      border: 0;
-      border-radius: 9px;
-      background: transparent;
-      color: var(--ink-soft);
-      font-size: 12px;
-      animation: none;
-      backdrop-filter: none;
-    }
-
-    .need-chip:hover {
-      transform: none;
-      background: #f9e3eb;
-      box-shadow: none;
-    }
-
-    .page-head {
-      margin-bottom: 42px;
-      padding-bottom: 30px;
-      border-bottom: 1px solid var(--line);
-    }
-
-    .page-head h1 {
-      margin-bottom: 0;
-      font-size: clamp(42px, 5vw, 68px);
-    }
-
-    .branch-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-    }
-
-    .branch-node {
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-end;
-      width: 100%;
-      min-height: 224px;
-      padding: 28px;
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      background: var(--paper-soft);
-      text-align: left;
-    }
-
-    .branch-node::after {
-      width: 138px;
-      height: 138px;
-      right: -45px;
-      bottom: -55px;
-      opacity: .27;
-      filter: blur(36px);
-    }
-
-    .branch-node:hover,
-    .branch-node:active {
-      transform: none;
-      background: #ffffff;
-      box-shadow: none;
-      border-color: #d9adbd;
-    }
-
-    .branch-node:nth-child(3n + 2) {
-      background: #f8fcf8;
-    }
-
-    .branch-node:nth-child(3n) {
-      background: #f7fbfd;
-    }
-
-    .branch-name {
-      max-width: 410px;
-      margin: 0;
-      font-size: clamp(28px, 3vw, 38px);
-      line-height: 1.22;
-    }
-
-    .branch-arrow {
-      top: 26px;
-      right: 27px;
-      color: var(--ink);
-      font-size: 23px;
-    }
-
-    .branch-demo {
-      position: absolute;
-      top: 29px;
-      left: 28px;
-      font-size: 12px;
-      color: var(--ink-soft);
-    }
-
-    .detail-wrap {
-      grid-template-columns: minmax(0, 1fr) minmax(320px, 430px);
-      gap: clamp(38px, 7vw, 100px);
-    }
-
-    .detail-title {
-      font-size: clamp(45px, 5.5vw, 76px);
-      line-height: 1.12;
-      text-wrap: balance;
-    }
-
-    .detail-problem {
-      max-width: 540px;
-      margin-bottom: 26px;
-      font-size: 16px;
-    }
-
-    .detail-demo {
-      margin-bottom: 28px;
-      color: var(--ink-soft);
-      font-size: 13px;
-    }
-
-    .use-panel {
-      top: 96px;
-      padding: 30px;
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      background: var(--paper-soft);
-      box-shadow: none;
-    }
-
-    .inset-field {
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      background: #fffdfd;
-      box-shadow: none;
-    }
-
-    .inset-field:focus {
-      border-color: #b78199;
-      background: #fffdfd;
-      box-shadow: 0 0 0 3px rgba(183,129,153,.14);
-    }
-
-    .field-label {
-      margin-bottom: 9px;
-      color: var(--ink);
-      font-size: 13px;
-      font-weight: 550;
-    }
-
-    .question-box-title {
-      line-height: 1.13;
-    }
-
-    :is(button, textarea, input, select, a):not(.need-input):focus-visible {
-      outline: 2px solid #9b7285;
-      outline-offset: 3px;
-    }
-
-    @media (max-width: 880px) {
-      .home-inner {
-        grid-template-columns: 1fr;
-        gap: 50px;
-      }
-
-      .home {
-        min-height: auto;
-      }
-
-      .detail-wrap {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    @media (max-width: 620px) {
-      .home {
-        padding: 62px 0 74px;
-      }
-
-      .hero-title {
-        font-size: clamp(52px, 12vw, 68px);
-      }
-
-      .home-inner {
-        gap: 38px;
-      }
-
-      .need-input {
-        min-height: 182px;
-      }
-
-      .branch-grid {
-        grid-template-columns: 1fr;
-      }
-
-      .branch-node {
-        min-height: 184px;
-      }
-
-      .use-panel {
-        padding: 22px;
-      }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      *,
-      *::before,
-      *::after {
-        scroll-behavior: auto !important;
-        animation-duration: .01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: .01ms !important;
-      }
-    }
-
-    /* Monet gallery: the paintings carry the scene; quiet panels carry the work. */
-    :root {
-      --paper: #f8eaf0;
-      --paper-soft: #fff9fa;
-      --paper-warm: #f4dde7;
-      --ink: #292d2c;
-      --ink-soft: #4d5653;
-      --ink-faint: #66716d;
-      --line: rgba(86, 91, 80, .18);
-      --shadow-soft: 0 20px 60px rgba(33, 43, 40, .13);
-    }
-
-    body {
-      background-color: var(--paper);
-      background-image:
-        linear-gradient(rgba(255, 246, 249, .84), rgba(255, 246, 249, .88)),
-        var(--page-art);
-      background-size: cover;
-      background-position: center;
-      background-repeat: no-repeat;
-      background-attachment: fixed;
-    }
-
-    body[data-view="home"] {
-      background-image:
-        linear-gradient(90deg, rgba(255, 241, 246, .30), rgba(255, 241, 246, .10)),
-        var(--page-art);
-      background-position: center 48%;
-    }
-
-    body[data-view="mine"] {
-      background-image:
-        linear-gradient(rgba(252, 240, 246, .30), rgba(252, 240, 246, .58)),
-        var(--page-art);
-      background-position: center 34%;
-    }
-
-    body[data-view="branches"] {
-      background-image:
-        linear-gradient(rgba(255, 247, 249, .86), rgba(255, 247, 249, .92)),
-        var(--page-art);
-    }
-
-    .navbar {
-      background: rgba(255, 247, 249, .83);
-      border-bottom-color: rgba(255, 255, 255, .54);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-    }
-
-    .nav-link.active,
-    .nav-link:hover {
-      box-shadow: inset 0 -2px #8b8f79;
-    }
-
-    .home .shell {
-      width: min(1300px, calc(100% - 48px));
-    }
-
-    .home-inner {
-      gap: clamp(26px, 6vw, 104px);
-      align-items: stretch;
-    }
-
-    .home-intro,
-    .home-action {
-      border: 1px solid rgba(255, 255, 255, .55);
-      border-radius: 28px;
-      background: rgba(255, 249, 250, .84);
-      box-shadow: var(--shadow-soft);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-    }
-
-    .home-intro {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      justify-content: center;
-      padding: clamp(32px, 4vw, 62px);
-    }
-
-    .home-action {
-      padding: 14px;
-    }
-
-    .hero-title {
-      margin-bottom: 22px;
-      font-size: clamp(52px, 6.4vw, 90px);
-    }
-
-    .hero-description {
-      margin-bottom: 30px;
-    }
-
-    .need-box {
-      border-color: rgba(102, 100, 91, .15);
-      border-radius: 20px;
-      background: rgba(255, 252, 252, .86);
-    }
-
-    .floating-needs {
-      padding: 0 5px 2px;
-    }
-
-    .need-chip,
-    .need-chip:nth-child(n) {
-      color: #414b48;
-      background: rgba(255, 255, 255, .52);
-      border-radius: 999px;
-    }
-
-    .btn-primary {
-      border-color: #52645b;
-      background: #52645b;
-    }
-
-    .btn-primary:hover {
-      background: #394d43;
-    }
-
-    .page {
-      min-height: calc(100vh - 72px);
-    }
-
-    .page-head {
-      width: fit-content;
-      max-width: 100%;
-      margin-inline: auto;
-      justify-content: center;
-      text-align: center;
-      padding: 20px 28px;
-      border: 1px solid rgba(255, 255, 255, .64);
-      border-radius: 22px;
-      background: rgba(255, 249, 250, .84);
-      box-shadow: 0 10px 36px rgba(32, 40, 38, .08);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-    }
-
-    .branch-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 18px;
-    }
-
-    .branch-node,
-    .branch-node:nth-child(n) {
-      min-height: clamp(320px, 32vw, 430px);
-      padding: 26px;
-      overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, .72);
-      border-radius: 22px;
-      background-image:
-        linear-gradient(180deg, rgba(22, 32, 30, .04) 25%, rgba(22, 32, 30, .83) 100%),
-        var(--art-image);
-      background-size: cover;
-      background-position: center;
-      box-shadow: 0 14px 32px rgba(32, 42, 40, .13);
-      color: #fff;
-      transition: transform .25s var(--ease), box-shadow .25s ease;
-    }
-
-    .branch-node::after {
-      display: none;
-    }
-
-    .branch-node:hover,
-    .branch-node:active {
-      transform: translateY(-4px);
-      border-color: rgba(255, 255, 255, .82);
-      background-image:
-        linear-gradient(180deg, rgba(22, 32, 30, .02) 25%, rgba(22, 32, 30, .76) 100%),
-        var(--art-image);
-      box-shadow: 0 20px 42px rgba(32, 42, 40, .18);
-    }
-
-    .branch-name {
-      font-size: clamp(26px, 2.7vw, 36px);
-      text-shadow: 0 1px 8px rgba(0, 0, 0, .35);
-    }
-
-    .branch-arrow,
-    .branch-demo {
-      color: #fff;
-      text-shadow: 0 1px 8px rgba(0, 0, 0, .55);
-    }
-
-    .branch-demo {
-      font-weight: 600;
-    }
-
-    .detail-wrap > div:first-child,
-    .use-panel,
-    .mine-grid,
-    .matching-card,
-    .grow-card,
-    .question-box {
-      border: 1px solid rgba(255, 255, 255, .65);
-      border-radius: 26px;
-      background: rgba(255, 249, 250, .91);
-      box-shadow: var(--shadow-soft);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-    }
-
-    .detail-wrap > div:first-child,
-    .mine-grid,
-    .matching-card,
-    .grow-card {
-      padding: clamp(25px, 3vw, 42px);
-    }
-
-    .use-panel {
-      background: rgba(255, 251, 251, .96);
-    }
-
-    .text-action.back {
-      padding: 10px 15px;
-      border-radius: 999px;
-      background: rgba(255, 249, 250, .88);
-    }
-
-    .question-box {
-      max-width: 830px;
-      margin: 42px auto 72px;
-      padding: clamp(26px, 5vw, 68px);
-    }
-
-    .toast {
-      background: rgba(255, 251, 251, .97);
-      color: var(--ink);
-    }
-
-    @media (max-width: 1000px) {
-      .branch-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-
-    @media (max-width: 880px) {
-      .home-inner {
-        grid-template-columns: 1fr;
-        gap: 22px;
-      }
-
-      .home-intro,
-      .home-action {
-        max-width: 620px;
-        margin-inline: auto;
-      }
-    }
-
-    @media (max-width: 620px) {
-      body,
-      body[data-view="home"],
-      body[data-view="mine"] {
-        background-attachment: scroll;
-      }
-
-      .home .shell {
-        width: min(100% - 28px, 540px);
-      }
-
-      .home {
-        padding: 28px 0 56px;
-      }
-
-      .home-intro {
-        padding: 26px;
-      }
-
-      .home-action {
-        padding: 10px;
-      }
-
-      .hero-title {
-        font-size: clamp(50px, 12vw, 68px);
-      }
-
-      .branch-grid {
-        grid-template-columns: 1fr;
-      }
-
-      .branch-node,
-      .branch-node:nth-child(n) {
-        min-height: 310px;
-      }
-
-      .mine-grid {
-        padding: 20px;
-      }
-
-      .question-box {
-        margin: 18px auto 48px;
-      }
-    }
-
-    /* Frosted glass surfaces over the paintings. */
-    :root {
-      --ink: #203039;
-      --ink-soft: #34454e;
-      --ink-faint: #465963;
-      --line: rgba(255, 255, 255, .58);
-      --glass-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, .92),
-        inset 1px 0 0 rgba(255, 255, 255, .38),
-        inset 0 -1px 0 rgba(162, 191, 207, .34),
-        0 1px 0 rgba(255, 255, 255, .25),
-        0 15px 34px rgba(24, 45, 57, .10);
-      --glass-surface:
-        radial-gradient(ellipse 85% 55% at 9% 0%, rgba(255, 255, 255, .43), transparent 72%),
-        radial-gradient(ellipse 55% 45% at 96% 8%, rgba(255, 255, 255, .20), transparent 74%),
-        linear-gradient(142deg, rgba(255, 255, 255, .58), rgba(235, 245, 250, .45) 50%, rgba(211, 229, 239, .40));
-    }
-
-    body {
-      background-image:
-        linear-gradient(130deg, rgba(238, 245, 249, .12), rgba(231, 240, 247, .20)),
-        var(--page-art);
-    }
-
-    body[data-view="home"] {
-      background-image:
-        linear-gradient(90deg, rgba(234, 242, 248, .08), rgba(222, 236, 247, .04)),
-        var(--page-art);
-    }
-
-    body[data-view="mine"] {
-      background-image:
-        linear-gradient(rgba(230, 240, 246, .10), rgba(232, 242, 248, .18)),
-        var(--page-art);
-    }
-
-    body[data-view="branches"] {
-      background-image:
-        linear-gradient(rgba(236, 244, 248, .24), rgba(235, 244, 248, .32)),
-        var(--page-art);
-    }
-
-    .navbar {
-      background:
-        linear-gradient(110deg, rgba(250, 253, 255, .57), rgba(225, 239, 247, .38));
-      border-bottom: 1px solid rgba(255, 255, 255, .72);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, .65),
-        0 8px 24px rgba(25, 44, 56, .05);
-      backdrop-filter: blur(26px) saturate(1.18);
-      -webkit-backdrop-filter: blur(26px) saturate(1.18);
-    }
-
-    .home-intro,
-    .home-action,
-    .need-box,
-    .page-head,
-    .detail-wrap > div:first-child,
-    .use-panel,
-    .mine-grid,
-    .matching-card,
-    .grow-card,
-    .question-box,
-    .saved-item,
-    .mock-output,
-    .empty-state,
-    .question-card,
-    .settings-card,
-    .record,
-    .toast {
-      border: 1px solid rgba(255, 255, 255, .68);
-      border-radius: 28px;
-      background: var(--glass-surface);
-      background-clip: padding-box;
-      box-shadow: var(--glass-shadow);
-      backdrop-filter: blur(24px) saturate(1.18);
-      -webkit-backdrop-filter: blur(24px) saturate(1.18);
-    }
-
-    .home-intro,
-    .home-action {
-      border-radius: 34px;
-    }
-
-    .home-action {
-      padding: 14px;
-    }
-
-    .need-box {
-      background:
-        radial-gradient(ellipse at 18% 0%, rgba(255, 255, 255, .36), transparent 58%),
-        linear-gradient(145deg, rgba(255, 255, 255, .39), rgba(228, 240, 247, .31));
-      border-radius: 25px;
-    }
-
-    .need-submit {
-      left: 20px;
-      right: 20px;
-      display: flex;
-      justify-content: center;
-    }
-
-    .floating-needs {
-      justify-content: center;
-    }
-
-    .need-input {
-      color: var(--ink);
-      background: transparent;
-    }
-
-    .need-input::placeholder,
-    .inset-field::placeholder {
-      color: #52636b;
-      opacity: 1;
-    }
-
-    .inset-field {
-      border: 1px solid rgba(255, 255, 255, .74);
-      border-radius: 17px;
-      background:
-        linear-gradient(145deg, rgba(255, 255, 255, .50), rgba(229, 241, 248, .34));
-      box-shadow:
-        inset 0 1px 2px rgba(79, 105, 121, .10),
-        inset 0 1px 0 rgba(255, 255, 255, .84),
-        0 5px 16px rgba(31, 54, 66, .05);
-      backdrop-filter: blur(16px) saturate(1.12);
-      -webkit-backdrop-filter: blur(16px) saturate(1.12);
-    }
-
-    .inset-field:focus {
-      border-color: rgba(255, 255, 255, .96);
-      background: rgba(248, 252, 255, .66);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, .95),
-        0 0 0 3px rgba(179, 209, 226, .43),
-        0 10px 24px rgba(31, 54, 66, .08);
-    }
-
-    .btn,
-    .need-chip:nth-child(n),
-    .mine-tab,
-    .nav-link,
-    .home-discover,
-    .text-action.back {
-      border: 1px solid rgba(255, 255, 255, .72);
-      border-radius: 999px;
-      background:
-        radial-gradient(ellipse at 20% 0%, rgba(255, 255, 255, .52), transparent 65%),
-        linear-gradient(145deg, rgba(255, 255, 255, .50), rgba(221, 236, 245, .38));
-      color: var(--ink);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, .88),
-        inset 0 -1px 0 rgba(166, 193, 210, .25),
-        0 5px 15px rgba(27, 49, 61, .07);
-      backdrop-filter: blur(18px) saturate(1.16);
-      -webkit-backdrop-filter: blur(18px) saturate(1.16);
-      text-decoration: none;
-    }
-
-    .btn-primary {
-      border-color: rgba(255, 255, 255, .82);
-      background:
-        radial-gradient(ellipse at 18% 0%, rgba(255, 255, 255, .68), transparent 66%),
-        linear-gradient(145deg, rgba(225, 241, 250, .78), rgba(171, 204, 223, .70));
-      color: #18323e;
-      font-weight: 680;
-    }
-
-    .btn:hover,
-    .btn-primary:hover,
-    .need-chip:hover,
-    .mine-tab:hover,
-    .home-discover:hover {
-      border-color: rgba(255, 255, 255, .98);
-      background:
-        radial-gradient(ellipse at 18% 0%, rgba(255, 255, 255, .70), transparent 66%),
-        linear-gradient(145deg, rgba(255, 255, 255, .67), rgba(213, 234, 246, .53));
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, .98),
-        0 8px 19px rgba(27, 49, 61, .09);
-    }
-
-    .nav-link {
-      padding: 9px 15px;
-      border-color: transparent;
-      background: transparent;
-      box-shadow: none;
-    }
-
-    .nav-link.active,
-    .nav-link:hover,
-    .mine-tab.active {
-      border-color: rgba(255, 255, 255, .78);
-      background:
-        linear-gradient(145deg, rgba(255, 255, 255, .60), rgba(226, 240, 247, .42));
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, .90),
-        0 4px 12px rgba(28, 47, 58, .06);
-    }
-
-    .home-discover {
-      padding: 10px 17px;
-    }
-
-    .mine-tab {
-      text-decoration: none;
-    }
-
-    .source-note,
-    .box-status {
-      border: 1px solid rgba(255, 255, 255, .60);
-      border-radius: 999px;
-      padding: 8px 12px;
-      background: rgba(240, 248, 252, .30);
-      color: var(--ink-soft);
-    }
-
-    .source-note {
-      margin-bottom: 24px;
-    }
-
-    .branch-node,
-    .branch-node:nth-child(n) {
-      border: 1px solid rgba(255, 255, 255, .82);
-      border-radius: 30px;
-      background-image:
-        linear-gradient(rgba(20, 43, 55, .02), rgba(20, 43, 55, .10)),
-        var(--art-image);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, .65),
-        0 15px 30px rgba(27, 45, 55, .12);
-      color: var(--ink);
-    }
-
-    .branch-node::before {
-      content: "";
-      position: absolute;
-      left: 12px;
-      right: 12px;
-      bottom: 12px;
-      height: 142px;
-      z-index: 1;
-      pointer-events: none;
-      border: 1px solid rgba(255, 255, 255, .78);
-      border-radius: 23px;
-      background:
-        radial-gradient(ellipse at 12% 0%, rgba(255, 255, 255, .57), transparent 66%),
-        linear-gradient(145deg, rgba(255, 255, 255, .66), rgba(224, 239, 247, .48));
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, .94),
-        inset 0 -1px 0 rgba(176, 202, 216, .28),
-        0 8px 20px rgba(23, 41, 52, .10);
-      backdrop-filter: blur(20px) saturate(1.14);
-      -webkit-backdrop-filter: blur(20px) saturate(1.14);
-    }
-
-    .branch-node:hover,
-    .branch-node:active {
-      background-image:
-        linear-gradient(rgba(20, 43, 55, .01), rgba(20, 43, 55, .07)),
-        var(--art-image);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, .78),
-        0 20px 36px rgba(27, 45, 55, .15);
-    }
-
-    .branch-name {
-      max-width: calc(100% - 18px);
-      margin-bottom: 8px;
-      color: #23353e;
-      text-shadow: none;
-    }
-
-    .branch-arrow,
-    .branch-demo {
-      z-index: 2;
-      display: grid;
-      place-items: center;
-      min-width: 35px;
-      min-height: 35px;
-      padding: 5px 10px;
-      border: 1px solid rgba(255, 255, 255, .82);
-      border-radius: 999px;
-      background: rgba(241, 249, 253, .51);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .90);
-      backdrop-filter: blur(15px);
-      -webkit-backdrop-filter: blur(15px);
-      color: #263a45;
-      text-shadow: none;
-    }
-
-    .branch-demo {
-      width: max-content;
-      font-size: 11px;
-    }
-
-    .saved-item,
-    .question-card,
-    .record,
-    .settings-card,
-    .empty-state {
-      padding: 20px;
-      margin-bottom: 12px;
-    }
-
-    .question-card p {
-      color: var(--ink);
-    }
-
-    .question-answer {
-      border: 1px solid rgba(255, 255, 255, .72);
-      border-radius: 17px;
-      background:
-        linear-gradient(145deg, rgba(255, 255, 255, .44), rgba(217, 237, 247, .30));
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .75);
-      color: var(--ink-soft) !important;
-    }
-
-    .mock-output,
-    .toast {
-      border-radius: 22px;
-    }
-
-    .question-box {
-      background:
-        radial-gradient(ellipse at 8% 0%, rgba(255, 255, 255, .48), transparent 68%),
-        linear-gradient(140deg, rgba(255, 255, 255, .67), rgba(228, 241, 248, .56));
-    }
-
-    .question-box-head {
-      border-bottom-color: rgba(255, 255, 255, .56);
-    }
-
-    :is(button, textarea, input, select, a):not(.need-input):focus-visible {
-      outline: 2px solid #49738a;
-      outline-offset: 3px;
-    }
-
-    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-      .home-intro,
-      .home-action,
-      .need-box,
-      .page-head,
-      .detail-wrap > div:first-child,
-      .use-panel,
-      .mine-grid,
-      .matching-card,
-      .grow-card,
-      .question-box,
-      .saved-item,
-      .mock-output,
-      .empty-state,
-      .question-card,
-      .settings-card,
-      .record,
-      .toast {
-        background: rgba(244, 249, 252, .88);
-      }
-    }
-
-    @media (prefers-reduced-transparency: reduce) {
-      .home-intro,
-      .home-action,
-      .need-box,
-      .page-head,
-      .detail-wrap > div:first-child,
-      .use-panel,
-      .mine-grid,
-      .matching-card,
-      .grow-card,
-      .question-box,
-      .saved-item,
-      .mock-output,
-      .empty-state,
-      .question-card,
-      .settings-card,
-      .record,
-      .toast {
-        background: rgba(244, 249, 252, .92);
-        backdrop-filter: none;
-        -webkit-backdrop-filter: none;
-      }
-    }
-
-    @media (max-width: 620px) {
-      .home-intro,
-      .home-action,
-      .page-head,
-      .detail-wrap > div:first-child,
-      .use-panel,
-      .mine-grid,
-      .matching-card,
-      .grow-card,
-      .question-box {
-        border-radius: 26px;
-        backdrop-filter: blur(18px) saturate(1.12);
-        -webkit-backdrop-filter: blur(18px) saturate(1.12);
-      }
-
-      .branch-node::before {
-        height: 132px;
-      }
-
-      .branch-name {
-        font-size: 28px;
-      }
-    }
-
-    /* Organic fluidity: brief feedback, restrained travel, no ambient spectacle. */
-    :root {
-      --motion-press: 130ms;
-      --motion-quick: 190ms;
-      --motion-content: 320ms;
-      --motion-space: 420ms;
-      --motion-ease: cubic-bezier(.22, .78, .25, 1);
-    }
-
-    html { scroll-behavior: auto; }
-    .page { animation: none; }
-    .navbar { view-transition-name: site-nav; }
-    .nav-link.active { view-transition-name: active-nav; }
-    html[data-transition="tab"] .mine-content { view-transition-name: mine-content; }
-    html[data-transition="tab"] .mine-tab.active { view-transition-name: mine-active-tab; }
-
-    :is(.home-intro, .home-action, .need-box, .page-head, .use-panel,
-      .mine-grid, .matching-card, .grow-card, .question-box, .saved-item,
-      .question-card, .record, .mock-output, .empty-state, .settings-card,
-      .branch-node, .btn, .need-chip, .mine-tab, .nav-link,
-      .home-discover, .text-action, .brand) {
-      transition:
-        transform var(--motion-content) var(--motion-ease),
-        box-shadow var(--motion-content) ease,
-        border-color var(--motion-quick) ease,
-        background-color var(--motion-quick) ease,
-        filter var(--motion-quick) ease,
-        opacity var(--motion-quick) ease;
-    }
-
-    .inset-field,
-    .need-input,
-    .need-box {
-      transition:
-        box-shadow 210ms ease,
-        border-color 210ms ease,
-        background-color 210ms ease,
-        transform 210ms var(--motion-ease);
-    }
-
-    .need-box:focus-within {
-      border-color: rgba(255, 255, 255, .98);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, .98),
-        0 0 0 3px rgba(202, 224, 237, .36),
-        0 17px 36px rgba(28, 47, 58, .11);
-    }
-
-    .inset-field:focus {
-      transform: translateY(-1px);
-    }
-
-    .btn[data-pressed],
-    .branch-node[data-pressed],
-    .need-chip[data-pressed],
-    .nav-link[data-pressed],
-    .mine-tab[data-pressed],
-    .home-discover[data-pressed],
-    .text-action[data-pressed],
-    .brand[data-pressed] {
-      transform: translate3d(0, 1px, 0) scale(.986) !important;
-      filter: brightness(.98);
-      transition-duration: var(--motion-press) !important;
-    }
-
-    .btn[data-pressed],
-    .branch-node[data-pressed] {
-      box-shadow:
-        inset 0 2px 5px rgba(43, 68, 80, .11),
-        inset 0 1px 0 rgba(255, 255, 255, .75),
-        0 4px 12px rgba(24, 45, 57, .07);
-    }
-
-    .toast {
-      transform: translate(-50%, 10px) scale(.975);
-      transition:
-        transform 280ms var(--motion-ease),
-        opacity 190ms ease,
-        box-shadow 190ms ease;
-    }
-
-    .toast.show {
-      transform: translate(-50%, 0) scale(1);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, .96),
-        0 15px 35px rgba(24, 45, 57, .13);
-    }
-
-    .mock-output[data-entering] {
-      animation: contentArrive 320ms var(--motion-ease) both;
-    }
-
-    .mock-output {
-      animation: contentArrive 320ms var(--motion-ease) both;
-    }
-
-    #adaptationBox {
-      transform-origin: top center;
-      transition:
-        max-height 340ms var(--motion-ease),
-        opacity 190ms ease,
-        transform 280ms var(--motion-ease);
-    }
-
-    @keyframes contentArrive {
-      from { opacity: 0; transform: translate3d(0, 7px, 0) scale(.992); }
-      to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-    }
-
-    @media (hover: hover) and (pointer: fine) {
-      :is(.home-intro, .home-action, .page-head, .use-panel,
-        .saved-item, .question-card, .record):hover {
-        transform: translate3d(0, -2px, 0);
-        box-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, .98),
-          inset 1px 0 0 rgba(255, 255, 255, .42),
-          inset 0 -1px 0 rgba(162, 191, 207, .32),
-          0 18px 37px rgba(24, 45, 57, .12);
-      }
-
-      :is(.btn, .need-chip, .mine-tab, .nav-link,
-        .home-discover, .text-action, .brand):hover {
-        transform: translate3d(0, -1px, 0);
-      }
-
-      .branch-node:hover {
-        transform: translate3d(0, -3px, 0);
-      }
-
-      :is(.home-intro, .home-action, .use-panel, .saved-item,
-        .question-card, .branch-node):hover {
-        filter: brightness(1.018);
-      }
-    }
-
-    @media (hover: none) {
-      :is(.branch-node, .btn, .need-chip, .mine-tab, .nav-link,
-        .home-discover, .text-action, .brand):hover {
-        transform: none;
-      }
-    }
-
-    @media (prefers-reduced-motion: no-preference) {
-      @keyframes viewLeave {
-        to { opacity: 0; transform: translate3d(0, -5px, 0) scale(.995); }
-      }
-      @keyframes viewEnter {
-        from { opacity: 0; transform: translate3d(0, 8px, 0) scale(.992); }
-      }
-      @keyframes panelLeave {
-        to { opacity: 0; transform: translate3d(0, -4px, 0); }
-      }
-      @keyframes panelEnter {
-        from { opacity: 0; transform: translate3d(0, 5px, 0); }
-      }
-
-      ::view-transition-old(root) {
-        animation: viewLeave 220ms ease both;
-      }
-      ::view-transition-new(root) {
-        animation: viewEnter 340ms var(--motion-ease) both;
-      }
-      ::view-transition-group(site-nav) {
-        animation-duration: 220ms;
-        animation-timing-function: var(--motion-ease);
-      }
-      ::view-transition-group(active-nav) {
-        animation-duration: 300ms;
-        animation-timing-function: var(--motion-ease);
-      }
-      ::view-transition-group(branch-surface) {
-        animation-duration: var(--motion-space);
-        animation-timing-function: var(--motion-ease);
-      }
-      ::view-transition-old(branch-surface),
-      ::view-transition-new(branch-surface) {
-        height: 100%;
-        object-fit: cover;
-      }
-      html[data-transition="tab"] ::view-transition-old(root),
-      html[data-transition="tab"] ::view-transition-new(root),
-      html[data-transition="list"] ::view-transition-old(root),
-      html[data-transition="list"] ::view-transition-new(root) {
-        animation: none;
-      }
-      ::view-transition-group(mine-active-tab) {
-        animation-duration: 300ms;
-        animation-timing-function: var(--motion-ease);
-      }
-      ::view-transition-old(mine-content) {
-        animation: panelLeave 150ms ease both;
-      }
-      ::view-transition-new(mine-content) {
-        animation: panelEnter 300ms var(--motion-ease) both;
-      }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto !important; }
-      .toast, .inset-field, .need-box, .btn, .branch-node {
-        transition-duration: .01ms !important;
-      }
-      ::view-transition-group(*),
-      ::view-transition-old(*),
-      ::view-transition-new(*) {
-        animation-duration: .01ms !important;
-      }
-    }
-    /* Audio workflow keeps editable results together in the detail surface. */
-    .studio-hint { display: block; margin-top: 8px; color: var(--ink-soft); }
-    .studio-step-button { margin-top: 12px; }
-    .studio-goal { max-width: 800px; padding: 28px; border: 1px solid rgba(255,255,255,.75); border-radius: 28px; background: var(--glass-surface); box-shadow: var(--glass-shadow); }
-    .studio-goal h2 { margin: 0 0 22px; font-size: clamp(23px,3vw,33px); }
-    .studio-goal-list { display: grid; gap: 12px; padding: 0; margin: 0 0 24px; list-style: none; }
-    .studio-goal-list li { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 13px 0; border-bottom: 1px solid rgba(255,255,255,.55); }
-    .studio-goal-link { display: flex; width: 100%; align-items: center; gap: 16px; padding: 0; border: 0; color: inherit; background: transparent; text-align: left; cursor: pointer; }
-    .studio-goal-link small { margin-left: auto; }
-    .studio-goal-link span { opacity: .65; transition: transform 180ms ease, opacity 180ms ease; }
-    .studio-goal-link:hover span, .studio-goal-link:focus-visible span { opacity: 1; transform: translate(2px,-2px); }
-    .studio-goal-link:focus-visible { outline: 2px solid var(--ink-soft); outline-offset: 5px; border-radius: 5px; }
-    .studio-goal-list small { color: var(--ink-soft); text-align: right; }
-    @media (max-width: 620px) { .studio-goal-link { align-items: flex-start; flex-wrap: wrap; gap: 4px 12px; } .studio-goal-link strong { width: calc(100% - 24px); } .studio-goal-link small { order: 3; width: 100%; margin-left: 0; text-align: left; } .studio-goal-link span { margin-left: auto; } }
-    .studio-stage { margin-top: 18px; color: var(--ink-soft); }
-    .studio-results { display: grid; gap: 14px; }
-    .studio-result { padding: 20px; border: 1px solid rgba(255,255,255,.75); border-radius: 22px; background: var(--glass-surface); box-shadow: var(--glass-shadow); }
-    .studio-result h3 { margin: 0 0 12px; font-size: 17px; }
-    .studio-result textarea { min-height: 180px; line-height: 1.65; }
-    .studio-result-actions { display: flex; justify-content: flex-end; margin-top: 10px; }
-    .studio-results > .btn { justify-self: start; }
-    .goal-entry { display: grid; gap: 14px; max-width: 800px; margin: 0 0 36px; padding: clamp(22px,4vw,34px); border: 1px solid rgba(255,255,255,.78); border-radius: 30px; background: var(--glass-surface); box-shadow: var(--glass-shadow); backdrop-filter: blur(24px); }
-    .goal-entry textarea { width: 100%; min-height: 128px; resize: vertical; }
-    .goal-entry .btn { justify-self: start; }
-    .goal-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; align-items: start; }
-    .goal-grid .studio-goal { max-width: none; }
-    .goal-card { min-width: 0; border: 1px solid rgba(255,255,255,.8); border-radius: 28px; background: var(--glass-surface); box-shadow: var(--glass-shadow); backdrop-filter: blur(24px); overflow: hidden; transition: transform 220ms var(--motion-ease), box-shadow 220ms var(--motion-ease); }
-    .goal-card:hover { transform: translateY(-3px); box-shadow: 0 18px 35px rgba(44,66,76,.14); }
-    .goal-card-open { position: relative; display: grid; gap: 12px; width: 100%; min-height: 200px; padding: 30px; border: 0; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
-    .goal-card h2 { margin: 0; padding-right: 25px; font-size: clamp(21px,2.5vw,30px); line-height: 1.35; }
-    .goal-card p { margin: 0; color: var(--ink-soft); line-height: 1.6; }
-    .goal-card small { align-self: end; color: var(--ink-soft); }
-    .goal-card-open > span { position: absolute; top: 28px; right: 28px; }
-    .goal-card-open:focus-visible { outline: 2px solid var(--ink); outline-offset: -5px; }
-    .goal-detail { max-width: 920px; padding: clamp(24px,4vw,42px); border: 1px solid rgba(255,255,255,.8); border-radius: 30px; background: var(--glass-surface); box-shadow: var(--glass-shadow); backdrop-filter: blur(24px); }
-    .page:has(.goal-detail) .page-head h1 { max-width: 950px; font-size: clamp(34px,5vw,64px); overflow-wrap: anywhere; }
-    .goal-original { margin: 0 0 25px; color: var(--ink-soft); line-height: 1.65; }
-    .goal-steps { margin: 0; padding: 0; list-style: none; }
-    .goal-step { display: grid; grid-template-columns: 38px minmax(0,1fr) auto; gap: 16px; align-items: center; padding: 20px 0; border-top: 1px solid rgba(255,255,255,.58); }
-    .goal-step-number { align-self: start; color: var(--ink-soft); }
-    .goal-step h2 { margin: 0 0 5px; font-size: 18px; }
-    .goal-step p { margin: 0; color: var(--ink-soft); font-size: 14px; line-height: 1.55; }
-    .goal-step-action small { color: var(--ink-soft); white-space: nowrap; }
-    .goal-analysis-state { display: grid; justify-items: start; gap: 20px; padding: 24px 0; border-top: 1px solid rgba(255,255,255,.58); }
-    .goal-failure { margin: 0; color: var(--ink-soft); font-size: 14px; line-height: 1.6; }
-    @media (max-width: 760px) { .goal-grid { grid-template-columns: 1fr; } .goal-step { grid-template-columns: 28px minmax(0,1fr); } .goal-step-action { grid-column: 2; } }
-    @media (max-width: 620px) { .goal-entry .btn { width: 100%; } .goal-card-open { min-height: 170px; } .nav-links { gap: 2px; } }
-    @media (prefers-reduced-motion: reduce) { .goal-card { transition: none; } .goal-card:hover { transform: none; } }
-  </style>
+  <link rel="icon" href="assets/branches.svg" type="image/svg+xml" />
+  <script>
+    const themeKey = "branches.theme";
+    let theme = "light";
+    try {
+      if (localStorage.getItem(themeKey) === "dark") theme = "dark";
+    } catch { /* Browsing without storage still supports switching. */ }
+    document.documentElement.dataset.theme = theme;
+  </script>
+  <link rel="stylesheet" href="branches.css" />
+  <link rel="stylesheet" href="tree.css" />
   <link rel="stylesheet" href="christmas/theme.css?v=11">
 </head>
 
@@ -2921,8 +58,10 @@
   <div id="app"></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="studio.js"></script>
-  <script src="goals.js"></script>
+  <script src="studio.js?v=seasons"></script>
+  <script src="goals.js?v=seasons"></script>
+  <script src="petals.js"></script>
+  <script src="seasons.js"></script>
   <script>
     /* =========================================================
        BRANCHES MVP
@@ -2957,9 +96,8 @@
       {
         slug: CHRISTMAS_BRANCH,
         displayName: "圣诞邮局",
-        type: "Link Branch",
-        typeZh: "链接枝",
-        name: "圣诞邮局",
+        summary: "种棵圣诞树，收下好友的祝福。",
+        action: "一键创建我的圣诞树",
         problem: "写下名字，一键种树。好友扫码就能留言，收到的祝福都能免费读。",
         keywords: ["圣诞邮局", "圣诞树", "圣诞留言", "圣诞祝福", "心愿圣诞树", "粒子圣诞树", "Christmas tree"],
         color: "rgba(138,166,139,.44)"
@@ -2968,20 +106,16 @@
         slug: WISH_TREE_BRANCH,
         hideInDiscover: true,
         displayName: "心愿圣诞树",
-        type: "Link Branch",
-        typeZh: "链接枝",
-        name: "心愿圣诞树",
+        summary: "用手势点亮照片和祝福。",
         problem: "把照片和祝福挂上会发光的圣诞树，做一张能用手势互动的贺卡。",
         keywords: ["心愿圣诞树", "星愿圣诞树", "粒子圣诞树", "圣诞贺卡", "手势圣诞树", "照片圣诞树"],
         color: "rgba(236,195,128,.46)"
       },
       {
         slug: "teach-me-like-this",
-        displayName: "把难读的内容讲明白",
-        type: "Knowledge Branch",
-        typeZh: "知识枝",
-        name: "Teach Me Like This",
-        problem: "我有一篇必须读、但完全看不进去的论文。",
+        displayName: "论文伴读",
+        summary: "用熟悉的例子讲解论文。",
+        action: "讲解这段话",
         keywords: [
           "论文", "文章", "阅读", "看不懂", "理解",
           "解释", "学习", "paper", "文献", "知识"
@@ -2991,12 +125,10 @@
 
       {
         slug: "training-branch",
-        displayName: "按今天的状态安排训练",
+        displayName: "训练计划",
+        summary: "根据今天的状态安排训练。",
+        action: "查看训练示例",
         isDemo: true,
-        type: "Persona Branch",
-        typeZh: "人格枝",
-        name: "XXX’s Training Branch",
-        problem: "我信任一个健身博主，但今天状态特殊，想按 TA 的判断体系得到建议。",
         keywords: [
           "健身", "训练", "运动", "酸痛", "睡眠",
           "器械", "减脂", "增肌", "身体", "周期"
@@ -3006,11 +138,9 @@
 
       {
         slug: "less-ai-more-me",
-        displayName: "让文字更像你",
-        type: "Skill Branch",
-        typeZh: "能力枝",
-        name: "Less AI. More Me.",
-        problem: "AI 写完了，但一眼就像 AI。我想保留原意，把它改得更自然、更像我。",
+        displayName: "文风助手",
+        summary: "用你的口吻润色文字。",
+        action: "润色文字",
         keywords: [
           "ai味", "ai 味", "不像人", "润色", "改写",
           "自然", "文案", "写作", "口吻", "机械", "人味",
@@ -3027,12 +157,10 @@
 
       {
         slug: "morning-trend-radar",
-        displayName: "整理每天值得看的动态",
+        displayName: "行业早报",
+        summary: "汇总你关注的行业动态。",
+        action: "查看早报示例",
         isDemo: true,
-        type: "Workflow Branch",
-        typeZh: "工作流枝",
-        name: "Morning Trend Radar",
-        problem: "团队每天要人工追踪行业热点。",
         keywords: [
           "热点", "趋势", "行业", "追踪", "监测",
           "推送", "每天", "新闻", "信息", "团队"
@@ -3042,11 +170,9 @@
 
       {
         slug: "what-do-i-need-today",
-        displayName: "出门前检查要带什么",
-        type: "App Branch",
-        typeZh: "应用枝",
-        name: "What Do I Need Today?",
-        problem: "每次出门都担心忘东西。",
+        displayName: "出门清单",
+        summary: "按行程列出随身物品。",
+        action: "生成清单",
         keywords: [
           "出门", "行李", "忘东西", "旅行", "会议",
           "清单", "带什么", "收拾", "准备", "check"
@@ -3056,57 +182,53 @@
 
       {
         slug: "audio-to-everywhere",
-        displayName: "一段录音，多种表达",
+        displayName: "录音工坊",
+        summary: "把录音做成文案和配音视频。",
+        action: "3 · 生成三种文案",
         hideInDiscover: true,
-        type: "Workflow Branch",
-        typeZh: "工作流枝",
-        name: "Audio to Everywhere",
-        problem: "录下一个想法，整理成短视频、博客和图文笔记。",
         keywords: ["录音", "音频", "转写", "博客", "短视频", "图文", "多平台", "一稿多发"],
         color: "rgba(169,205,226,.48)"
       },
 
       {
         slug: "studio-transcriber",
-        displayName: "把录音整理成文字",
-        type: "Skill Branch", typeZh: "能力枝", name: "录音接收与转写",
-        problem: "上传录音，校对转写稿，再把确认后的文字交给下一枝。",
+        displayName: "录音笔记",
+        summary: "把录音转成可以校对的文字。",
+        action: "确认转写稿",
         keywords: ["录音", "转写", "语音转文字", "听写", "逐字稿"],
         color: "rgba(169,205,226,.48)"
       },
       {
         slug: "studio-copywriter",
-        displayName: "把想法写成三种文案",
-        type: "Skill Branch", typeZh: "能力枝", name: "文案生成",
-        problem: "把确认的文字改写成口播、博客和图文笔记。",
+        displayName: "多平台文案",
+        summary: "把原稿改成口播、博客和图文。",
+        action: "生成三种文案",
         keywords: ["口播", "博客", "图文", "文案", "脚本", "多平台"],
         color: "rgba(217,163,182,.48)"
       },
       {
         slug: "studio-video",
-        displayName: "为文案配音做视频",
-        type: "App Branch", typeZh: "应用枝", name: "视频生成",
-        problem: "用免费本地配音，为口播文案制作可下载的字幕视频。",
+        displayName: "配音视频",
+        summary: "把文案做成带字幕的配音视频。",
+        action: "生成视频",
         keywords: ["配音", "视频", "字幕", "竖屏", "口播视频"],
         color: "rgba(138,166,139,.42)",
         source: { label: "Piper 中文语音模型", url: "https://huggingface.co/rhasspy/piper-voices/tree/main/zh/zh_CN/huayan/x_low" }
       },
       {
         slug: "studio-notifier",
-        displayName: "让熟悉的角色来提醒",
-        type: "App Branch", typeZh: "应用枝", name: "消息通知",
-        problem: "设置提醒角色和语气，发送站内通知。",
+        displayName: "角色提醒",
+        summary: "用指定角色的口吻发提醒。",
+        action: "发送提醒",
         keywords: ["通知", "提醒", "角色", "消息"],
         color: "rgba(169,205,226,.42)"
       },
 
       {
         slug: "friends-anon-question-box",
-        displayName: "收下朋友的匿名问题",
-        type: "Link Branch",
-        typeZh: "链接枝",
-        name: "Friends’ Anonymous Question Box",
-        problem: "想收下朋友的匿名问题，再按自己的节奏回复。",
+        displayName: "匿名提问箱",
+        summary: "接收匿名提问，按需公开回答。",
+        action: "创建提问箱",
         keywords: [
           "匿名", "提问箱", "朋友", "群聊", "真心话",
           "爆料", "夸夸", "整活", "问卷", "匿名提问"
@@ -3125,17 +247,21 @@
       "what-do-i-need-today": "monet-japanese-bridge.jpg",
       "friends-anon-question-box": "monet-lily-pond.jpg",
       "audio-to-everywhere": "monet-antibes.jpg",
-      "studio-transcriber": "monet-sunrise.png",
+      "studio-transcriber": "monet-sunrise.jpg",
       "studio-copywriter": "monet-giverny-spring.jpg",
       "studio-video": "monet-cliff-walk.jpg",
       "studio-notifier": "monet-japanese-bridge.jpg"
     };
 
     const floatingNeeds = [
-      "这篇论文我真的看不进去",
-      "AI 写得太像 AI 了",
-      "想和朋友玩匿名提问",
-      "录了一段想法，想做成短视频、博客和图文笔记"
+      { slug: "teach-me-like-this", text: "我想用生活中的例子读懂这篇论文。",
+        path: "M12 6C9 4 6 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1v14" },
+      { slug: "less-ai-more-me", text: "我想让这段文字更像我平时说的话。",
+        path: "m4 16-1 5 5-1L21 7l-4-4L4 16Zm10-10 4 4M13 21h8" },
+      { slug: "friends-anon-question-box", text: "我想开个匿名提问箱。",
+        path: "M21 11a9 8 0 0 1-9 8c-1 0-2-.1-3-.5L4 21l1-5a9 8 0 1 1 16-5ZM9.6 9a2.4 2.4 0 1 1 4 1.8C13 11.3 12 11.5 12 13m0 2h.01" },
+      { slug: "audio-to-everywhere", text: "我想把一段录音做成短视频、博客和图文笔记。",
+        path: "M3 10v4m4.5-8v12M12 3v18m4.5-14v10M21 10v4" }
     ];
 
     const state = {
@@ -3183,8 +309,9 @@
       document.documentElement.dataset.transition = options.kind || "page";
       const transition = document.startViewTransition(() => {
         if (sequence !== viewUpdateSequence) return;
-        update();
+        const ready = update();
         options.afterUpdate?.();
+        return ready;
       });
       activeViewTransition = transition;
 
@@ -3309,42 +436,53 @@
       return `
         <header class="navbar">
           <div class="nav-inner">
+
             <button
               class="brand"
               onclick="go('home')"
               aria-label="回到枝间首页"
             >
-              <span class="brand-cn">枝间</span>
-              <span class="brand-en">BRANCHES</span>
+              <img src="assets/branches.svg" width="44" height="50" alt="" />
+              <span><span class="brand-cn">枝间</span><span class="brand-en">BRANCHES</span></span>
             </button>
 
             ${christmas ? `<a class="postal-back" href="#home" onclick="if (window.navigation?.canGoBack ?? history.length > 1) { event.preventDefault(); history.back(); }" aria-label="返回上一页">
               <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
             </a>` : ""}
 
-            <nav class="nav-links">
+            <nav class="nav-links" aria-label="主导航">
               <button
-                class="nav-link ${active === "home" ? "active" : ""}"
+                class="nav-link" ${active === "home" ? 'aria-current="page"' : ''}
                 onclick="go('home')"
               >
                 首页
               </button>
 
               <button
-                class="nav-link ${active === "branches" ? "active" : ""}"
+                class="nav-link" ${active === "branches" ? 'aria-current="page"' : ''}
                 onclick="go('branches')"
               >
                 发现
               </button>
 
-              <button class="nav-link ${active === "goals" ? "active" : ""}" onclick="go('goals')">目标</button>
+              <button class="nav-link" ${active === "goals" ? 'aria-current="page"' : ''} onclick="go('goals')">目标</button>
 
               <button
-                class="nav-link ${active === "mine" ? "active" : ""}"
+                class="nav-link" ${active === "mine" ? 'aria-current="page"' : ''}
                 onclick="go('mine')"
               >
                 我的
               </button>
+              <div class="theme-switch" role="group" aria-label="界面主题">
+                <button type="button" data-mode="light" aria-label="浅色模式" title="浅色模式"
+                  aria-pressed="${theme === 'light'}" onclick="setTheme('light')">
+                  ${icon("M16.5 12a4.5 4.5 0 1 1-9 0 4.5 4.5 0 1 1 9 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5")}
+                </button>
+                <button type="button" data-mode="dark" aria-label="深色模式" title="深色模式"
+                  aria-pressed="${theme === 'dark'}" onclick="setTheme('dark')">
+                  ${icon("M20.8 14.2A9 9 0 0 1 9.8 3.2a9 9 0 1 0 11 11Z")}
+                </button>
+              </div>
             </nav>
 
           </div>
@@ -3356,41 +494,67 @@
        HOME
     ========================================================= */
 
+    let unmountTree = null;
+
+    function setTheme(mode) {
+      if (mode === theme) return;
+      // Keep the current form, selection and season intact.
+      updateWithMotion(() => {
+        theme = mode;
+        document.documentElement.dataset.theme = theme;
+        try { localStorage.setItem(themeKey, theme); } catch { /* Session only. */ }
+        app.querySelectorAll(".theme-switch button").forEach(button => {
+          button.setAttribute("aria-pressed", button.dataset.mode === theme);
+        });
+      }, { kind: "theme" });
+    }
+
+    function icon(path, size = 18) {
+      return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"
+        aria-hidden="true"><path d="${path}"/></svg>`;
+    }
+
     function homeView() {
       return `
         ${navbar()}
-
         <main class="home">
+          ${seasonScene()}
           <div class="shell">
             <section class="home-inner">
-              <div class="home-intro">
-                <h1 class="hero-title">从一个小麻烦<br>开始。</h1>
-                <p class="hero-description">说出现在卡住你的事，找到一枝能帮上忙的东西。</p>
-                <button class="home-discover" type="button" onclick="go('branches')">直接看看已有的枝 <span aria-hidden="true">↗</span></button>
-                <a class="home-christmas" href="#branch/${CHRISTMAS_BRANCH}">圣诞邮局 <span aria-hidden="true">↗</span></a>
-              </div>
-
-              <div class="home-action">
-                <form class="need-box" onsubmit="submitNeed(event)">
-                  <label class="need-label" for="needInput">你现在想解决什么？</label>
-                  <textarea id="needInput" class="need-input" maxlength="500" placeholder="写下一件让你有点不顺的事……"></textarea>
-                  <div class="need-submit">
-                    <button class="btn btn-primary tactile" type="submit">找到适合我的枝 <span aria-hidden="true">→</span></button>
-                  </div>
-                </form>
-                <div class="floating-needs" aria-label="试试这些例子">
-                  ${floatingNeeds.map(text => `<button class="need-chip" type="button" onclick="fillNeed('${escapeHTML(text)}')">${escapeHTML(text)}</button>`).join("")}
+              <h1 class="hero-title">万象生于一枝<span class="period">。</span></h1>
+              <form class="need-box" onsubmit="submitNeed(event)">
+                <textarea id="needInput" class="need-input" maxlength="500"
+                  aria-label="你想做什么？" placeholder="写下你想做的事……"
+                  oninput="updateCount(this)"></textarea>
+                <div class="need-submit">
+                  <span class="need-count">0 / 500</span>
+                  <button class="btn btn-primary tactile" type="submit">
+                    找工具 ${icon("M3 12h18m-7-7 7 7-7 7",20)}
+                  </button>
                 </div>
+              </form>
+              <div class="floating-needs" role="group" aria-label="试试这些例子">
+                ${floatingNeeds.map(({slug, path, text}, i) => `
+                  <button class="need-chip" type="button" title="${escapeHTML(text)}" onclick="fillNeed(floatingNeeds[${i}].text)">
+                    ${icon(path,17)}${escapeHTML(getBranch(slug).displayName)}
+                  </button>`).join("")}
               </div>
             </section>
           </div>
+          ${seasonControls()}
         </main>
       `;
+    }
+
+    function updateCount(input) {
+      input.form.querySelector(".need-count").textContent = `${input.value.length} / ${input.maxLength}`;
     }
 
     function fillNeed(text) {
       const input = document.querySelector("#needInput");
       input.value = text;
+      input.dispatchEvent(new Event("input"));
       input.focus();
     }
 
@@ -3439,7 +603,7 @@
       const need = input.value.trim();
 
       if (!need) {
-        showToast("先说说发生了什么。");
+        showToast("先写下你想做的事。");
         input.focus();
         return;
       }
@@ -3502,23 +666,8 @@
 
               <div class="matching-orbit"></div>
 
-              <div class="eyebrow">
-                正在寻找与你最靠近的 Branch
-              </div>
-
-              <h1 class="editorial">
-                先理解需求，<br>
-                再找东西。
-              </h1>
-
-              <p class="muted">
-                “${escapeHTML(state.lastNeed)}”
-              </p>
-
-              <span class="small-en">
-                Understanding the need before choosing the interface.
-              </span>
-
+              <h1 class="editorial">正在查找工具…</h1>
+              <p class="muted">「${escapeHTML(state.lastNeed)}」</p>
             </section>
 
           </div>
@@ -3539,9 +688,7 @@
 
             <div class="page-head">
 
-              <div>
-                <h1 class="editorial">找到你要的那一枝。</h1>
-              </div>
+              <h1 class="editorial">工具集</h1>
 
             </div>
 
@@ -3556,14 +703,13 @@
                   onclick="go('branch','${branch.slug}')"
                 >
 
-                  <span class="branch-arrow">↗</span>
-
-                  ${branch.isDemo ? `<span class="branch-demo">演示中</span>` : ""}
-
-                  <h2 class="branch-name">
+                  <span class="branch-art" aria-hidden="true"></span>
+                  <span class="branch-name">
                     ${escapeHTML(branch.displayName)}
-                  </h2>
-
+                    ${branch.isDemo ? `<span class="branch-demo">演示</span>` : ""}
+                    ${icon("M5 19 19 5M6 5h13v13",20)}
+                  </span>
+                  <span class="branch-summary">${escapeHTML(branch.summary)}</span>
                 </button>
               `).join("")}
 
@@ -3592,8 +738,8 @@
             <div class="field-group">
               <label class="field-label" for="studioTranscript">核对转写稿</label>
               <textarea id="studioTranscript" class="field inset-field" maxlength="12000" oninput="invalidateStudioReview()" placeholder="检查并修改转写错误；也可以直接粘贴文字。">${escapeHTML(studioSessionValue('transcript'))}</textarea>
-              <small id="studioReviewStatus" class="studio-hint" role="status">确认后才能交给文案生成枝。</small>
-              <button type="button" class="btn btn-secondary studio-step-button" onclick="handoffStudioTranscript()">交给文案生成枝 →</button>
+              <small id="studioReviewStatus" class="studio-hint" role="status">确认转写稿后，就能继续写文案。</small>
+              <button type="button" class="btn btn-secondary studio-step-button" onclick="handoffStudioTranscript()">继续写文案 →</button>
             </div>
           `;
 
@@ -3614,7 +760,7 @@
         case "studio-video":
           return `
             <div class="field-group"><label class="field-label" for="studioNarration">口播文案</label>
-              <textarea id="studioNarration" class="field inset-field" maxlength="1000" placeholder="粘贴口播正文，或从文案生成枝接收。">${escapeHTML(studioSessionValue('narration'))}</textarea></div>
+              <textarea id="studioNarration" class="field inset-field" maxlength="1000" placeholder="粘贴口播正文，或从「多平台文案」导入。">${escapeHTML(studioSessionValue('narration'))}</textarea></div>
             <small class="studio-hint">配音在浏览器本地生成；首次使用需下载约 50 MB 运行文件，无须账号或配音额度。</small>
             <div id="studioVideoOutput" aria-live="polite"></div>
           `;
@@ -3710,7 +856,7 @@
           return `
             <div class="field-group">
               <label class="field-label">
-                把想改自然一点的文字放进来
+                想润色的文字
               </label>
 
               <textarea
@@ -3718,7 +864,7 @@
                 class="field inset-field"
                 maxlength="12000"
                 required
-                placeholder="粘贴 AI 写过、或者你觉得太机械的文字……"
+                placeholder="粘贴一段读起来有点生硬的文字……"
               ></textarea>
             </div>
 
@@ -3731,23 +877,23 @@
                 name="scene"
                 class="field inset-field"
               >
-                <option value="paper">我是学生-修改论文</option>
-                <option value="creator">我是自媒体创作者-润色文案</option>
-                <option value="email">日常-润色邮件</option>
-                <option value="chat">日常-润色聊天</option>
+                <option value="paper">论文</option>
+                <option value="creator">创作文案</option>
+                <option value="email">邮件</option>
+                <option value="chat">聊天</option>
               </select>
             </div>
 
             <div class="field-group">
               <label class="field-label">
-                如果你愿意，可以给它一小段“你自己”的文字（可选）
+                你的写作样本（可选）
               </label>
 
               <textarea
                 name="voiceSample"
                 class="field inset-field"
                 maxlength="2000"
-                placeholder="例如你以前写过的一小段，让它更容易保留你的节奏和习惯。"
+                placeholder="贴几句自己写过的话，方便参考你的语气。"
               ></textarea>
             </div>
           `;
@@ -3763,7 +909,7 @@
           return `
             <div class="field-group">
               <label class="field-label">
-                今天是什么场景？
+                今天出门做什么？
               </label>
 
               <select
@@ -3874,13 +1020,13 @@
                   ${escapeHTML(branch.displayName)}
                 </h1>
 
-                ${branch.slug === "friends-anon-question-box" ? "" : `<p class="detail-problem">${escapeHTML(branch.problem)}</p>`}
+                <p class="detail-problem">${escapeHTML(isChristmas ? branch.problem : branch.summary)}</p>
 
                 ${isChristmas ? `<button type="button" class="christmas-branch-painting postal-tree" aria-label="让树灯闪一闪">
                   <img src="christmas/assets/tree-stardust-mobile.webp" alt="" fetchpriority="high">
                 </button>` : ""}
 
-                ${branch.isDemo ? `<p class="detail-demo">概念演示：此枝尚未连接真实服务。</p>` : ""}
+                ${branch.isDemo ? `<p class="detail-demo">仅供演示，暂未接入实际服务。</p>` : ""}
 
                 ${branch.source ? `
                   <div class="source-note">
@@ -3919,7 +1065,7 @@
                       type="submit"
                       class="btn btn-primary tactile"
                     >
-                      ${isChristmas ? "一键创建我的圣诞树" : branch.slug === "friends-anon-question-box" ? "创建提问箱" : branch.slug === "audio-to-everywhere" ? "3 · 生成三种文案" : branch.slug === "studio-transcriber" ? "确认转写稿" : branch.slug === "studio-copywriter" ? "生成三种文案" : branch.slug === "studio-video" ? "生成配音与视频" : branch.slug === "studio-notifier" ? "发送站内通知" : "生成结果"} <span aria-hidden="true">→</span>
+                      ${escapeHTML(branch.action)} <span aria-hidden="true">→</span>
                     </button>`}
 
                     <button
@@ -3943,7 +1089,7 @@
                     class="text-action"
                     onclick="toggleAdaptation()"
                   >
-                    好像还差一点
+                    定制需求
                   </button>
 
                   <div
@@ -3955,7 +1101,7 @@
                     <textarea
                       id="adaptationText"
                       class="field inset-field"
-                      placeholder="哪里不太适合你？"
+                      placeholder="你想调整什么？"
                     ></textarea>
 
                     <button
@@ -3963,7 +1109,7 @@
                       style="width:100%;margin-top:10px;"
                       onclick="submitAdaptation('${branch.slug}')"
                     >
-                      记录这个想法
+                      保存想法
                     </button>
 
                   </div>
@@ -4062,38 +1208,6 @@
       }
     }
 
-    function branchDescription(slug) {
-      const descriptions = {
-        "teach-me-like-this":
-          "把“读懂”从唯一方式变成很多种方式。你可以选择角色口吻、世界观、比喻方式或考试模式，同时保留真正重要的英文原文。",
-
-        "training-branch":
-          "把一个创作者公开表达过的训练理念整理成可调用的判断体系，再结合你今天的状态给出建议。示例结果不构成医疗建议。",
-
-        "audio-to-everywhere":
-          "录音先转写并由你校对，再生成短视频口播、博客与图文笔记；配音视频与角色通知组成同一目标。",
-
-        "studio-transcriber": "上传录音，校对转写稿并确认，然后交给文案生成数字枝。",
-        "studio-copywriter": "将文字分别写成短视频口播、博客长文和图文笔记。",
-        "studio-video": "把口播文案配上免费的本地中文语音，生成可下载的字幕视频。",
-        "studio-notifier": "自定义角色名称和语气，在枝间发送站内提醒。",
-
-        "less-ai-more-me":
-          "接入真实开源 Humanizer-zh Skill。它会先识别公式化结构、空泛拔高、连接词堆叠、过度对称、节奏过齐等常见 AI 写作痕迹，再在尽量保留原意和事实的前提下重写。",
-
-        "morning-trend-radar":
-          "把重复的信息追踪变成固定流程：抓取、去重、分类、摘要、形成文档，再送到团队真正工作的地方。",
-
-        "what-do-i-need-today":
-          "不从一份永远不变的万能清单开始，而从今天的场景开始。旅行、上课、开会和普通出门，可以得到完全不同的 Belonging Check。",
-
-        "friends-anon-question-box":
-          "创建一个可以直接分享的匿名提问箱。朋友不需要注册就能提问；你在私密管理页审核、删除或回复问题，再把公开回答分享出去。"
-      };
-
-      return descriptions[slug];
-    }
-
     /* =========================================================
        RUN MOCK
     ========================================================= */
@@ -4118,11 +1232,11 @@
         <div class="mock-output">
 
           <div class="output-title">
-            BRANCH IS THINKING
+            ${escapeHTML(getBranch(slug).displayName)}
           </div>
 
           <div class="output-body">
-            正在根据你的情况生长出这一次的结果……
+            正在整理你的内容……
           </div>
 
         </div>
@@ -4161,7 +1275,7 @@
           <div class="mock-output">
 
             <div class="output-title">
-              BRANCH RESULT
+              ${escapeHTML(getBranch(slug).displayName)}
             </div>
 
             <div
@@ -4185,7 +1299,7 @@
           <div class="mock-output">
 
             <div class="output-title">
-              LOCAL FALLBACK
+              暂时无法连接服务
             </div>
 
             <div class="output-body">
@@ -4256,7 +1370,7 @@
           </p>
 
           <small>
-            此结果仅用于演示 Branch 形式，
+            此结果仅供演示，
             不构成医疗或健康诊断建议。
           </small>
         `;
@@ -4266,10 +1380,10 @@
         const original = data.text || "我们应该充分认识到这一问题的重要性，并积极采取措施进行改善。";
 
         return `
-          <p><strong>Branch 暂时没连上运行环境。</strong></p>
+          <p><strong>润色服务暂时无法连接。</strong></p>
           <p>你的原文已经保留在本页，没有上传到其他备用服务：</p>
           <p>${escapeHTML(original)}</p>
-          <p style="color:var(--ink-soft);">重新连接 Worker 后，这颗 Branch 会调用开源 Humanizer-zh Skill 完成真正的改写，而不是用前端假结果代替。</p>
+          <p style="color:var(--ink-soft);">请稍后再试。</p>
         `;
       }
 
@@ -4645,10 +1759,10 @@
 
       if (wasSaved) {
         saved = saved.filter(item => item !== slug);
-        showToast("已经从我的枝间移除。");
+        showToast("已取消收藏。");
       } else {
         saved.unshift(slug);
-        showToast("已经长进你的枝间。");
+        showToast("已收藏到「我的」。");
       }
 
       write(STORAGE.saved, saved);
@@ -4733,7 +1847,7 @@
           .trim();
 
       if (!text) {
-        showToast("告诉我们哪里还差一点。");
+        showToast("请写下想调整的地方。");
         return;
       }
 
@@ -4743,7 +1857,7 @@
       adaptations.unshift({
         slug,
         text,
-        status: "已转交 Personalware",
+        status: "已保存",
         time: nowLabel()
       });
 
@@ -4756,15 +1870,14 @@
         "#adaptationBox"
       ).innerHTML = `
         <div class="mock-output">
-          <strong>已经转交 Personalware。</strong>
+          <strong>定制需求已保存。</strong>
           <p style="margin-top:8px;margin-bottom:0">
-            这个请求不会修改原 Branch。
-            它会作为一次新的定制需求被记录。
+            可在「我的」里的「定制」查看。
           </p>
         </div>
       `;
 
-      showToast("Request adaptation 已记录。");
+      showToast("定制需求已保存。");
     }
 
     /* =========================================================
@@ -4784,13 +1897,13 @@
               <div class="seed"></div>
 
               <h1 class="grow-title">
-                ${unavailable ? "匹配暂时没连上。" : "那就让第一个长出来。"}
+                ${unavailable ? "匹配暂时没连上。" : "先把想法留在这里。"}
               </h1>
 
               <p class="grow-copy">
                 ${unavailable
-                  ? "你可以先浏览现有的枝，稍后再试一次匹配。"
-                  : "目前还没有足够接近的枝。你可以把这个想法留在这里。"}
+                  ? "你可以先逛逛工具，稍后再试。"
+                  : "暂时没有合适的工具。你可以把这个想法留在这里。"}
               </p>
 
               <div class="grow-need">
@@ -4801,7 +1914,7 @@
                 class="btn btn-primary tactile"
                 onclick="${unavailable ? "go('branches')" : "growSeed()"}"
               >
-                ${unavailable ? "浏览已有的枝" : "留下这个想法"}
+                ${unavailable ? "全部工具" : "留下这个想法"}
               </button>
 
               <div style="margin-top:22px">
@@ -4855,7 +1968,7 @@
 
               <div>
 
-                <h1 class="editorial">我的枝间。</h1>
+                <h1 class="editorial">我的枝间</h1>
 
               </div>
 
@@ -4921,8 +2034,8 @@
 
         if (!saved.length) {
           return empty(
-            "这里还没有 Branch。",
-            "找到喜欢的 Branch 后，可以把它保存到这里。"
+            "还没有收藏。",
+            "遇到顺手的工具，点一下「收藏」就能在这里找到它。"
           );
         }
 
@@ -4937,23 +2050,19 @@
               return `
                 <article class="saved-item" data-motion-key="saved-${branch.slug}">
 
-                  <div class="eyebrow">
-                    ${branch.typeZh}
-                  </div>
-
                   <h3 class="editorial">
-                    ${escapeHTML(branch.name)}
+                    ${escapeHTML(branch.displayName)}
                   </h3>
 
                   <p>
-                    ${escapeHTML(branch.problem)}
+                    ${escapeHTML(branch.summary)}
                   </p>
 
                   <button
                     class="text-action"
                     onclick="go('branch','${branch.slug}')"
                   >
-                    打开 Branch →
+                    打开 →
                   </button>
 
                 </article>
@@ -4969,8 +2078,8 @@
 
         if (!seeds.length) {
           return empty(
-            "还没有 Seed。",
-            "当没有 Branch 能回答你的需求时，可以种下第一个。"
+            "还没有记录的想法。",
+            "在这里回顾你种下的想法。"
           );
         }
 
@@ -4998,7 +2107,7 @@
         if (!adaptations.length) {
           return empty(
             "还没有定制请求。",
-            "如果一个 Branch 很接近、但还不够适合你，可以交给 Personalware。"
+            "在工具详情页点击「定制需求」，说说你想怎么改。"
           );
         }
 
@@ -5010,7 +2119,7 @@
 
               <strong>
                 ${escapeHTML(
-                  branch?.name || item.slug
+                  branch?.displayName || item.slug
                 )}
               </strong>
 
@@ -5036,14 +2145,13 @@
         if (!memories.length) {
           return empty(
             "枝间还不认识你。",
-            "你说过的需求会留在这台设备上，帮助之后的匹配更贴近你。"
+            "在这里回顾你写下的想法。"
           );
         }
 
         return `
           <p class="muted" style="line-height:1.8">
-            MVP 阶段，记忆只保存在你的浏览器 localStorage 中。
-            不上传服务器。
+            这里保留本浏览器最近的 30 条记录。
           </p>
 
           ${memories.map(item => `
@@ -5119,7 +2227,7 @@
                 type="password"
                 class="field inset-field"
                 value="${escapeHTML(s.apiKey || "")}"
-                placeholder="MVP 可留空"
+                placeholder="选填"
               />
 
             </div>
@@ -5132,10 +2240,7 @@
             </button>
 
             <p class="settings-note">
-              当前 MVP 为了做到 0 安装、直接打开即可使用，
-              默认采用浏览器本地匹配逻辑。
-              正式上线时不要把平台官方 API Key 写进前端；
-              应由服务端或 Serverless Proxy 保管密钥。
+              设置保存在当前浏览器，请勿在共用设备上填写密钥。
             </p>
 
           </div>
@@ -5156,13 +2261,13 @@
 
             <p class="muted" style="line-height:1.8">
               账号只用于未来跨设备同步。
-              当前 MVP 的收藏、Seed、记忆和定制请求，
+              收藏、想法、记忆和定制请求
               都保存在当前浏览器。
             </p>
 
             <button
               class="btn btn-secondary tactile"
-              onclick="showToast('MVP 暂不要求注册。')"
+              onclick="showToast('暂未开放注册。')"
             >
               登录 / 创建账号
               <span class="small-en">
@@ -5370,9 +2475,10 @@
 
     function render() {
       const christmasAlreadyOpen = app.querySelector("#christmasCheck") !== null;
+      unmountTree?.();
+      unmountTree = null;
       const viewArt = {
-        home: "monet-sunrise.png",
-        matching: "monet-sunrise.png",
+        matching: "monet-sunrise.jpg",
         branches: "monet-water-lilies.jpg",
         goals: "monet-parasol.jpg",
         goal: "monet-parasol.jpg",
@@ -5392,11 +2498,12 @@
       document.body.toggleAttribute("data-christmas-branch", state.view === "branch" && state.currentSlug === CHRISTMAS_BRANCH);
       document.body.style.setProperty(
         "--page-art",
-        `url("assets/monet/${artwork || "monet-sunrise.png"}")`
+        `url("assets/monet/${artwork || "monet-sunrise.jpg"}")`
       );
 
       if (state.view === "home") {
         app.innerHTML = homeView();
+        unmountTree = mountTree(app, reducedMotion);
       }
 
       else if (state.view === "matching") {
