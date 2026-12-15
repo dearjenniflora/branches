@@ -52,7 +52,12 @@ header nav,summary,#time,#hint,.entry p{color:var(--sub);font-size:13px}
 details{margin:13px 3px 22px;color:var(--sub)}
 details p{font-size:13px;margin-top:6px}
 .tabs,.filters{padding:0 24px}
-.tabs{border-bottom:1px solid var(--line)}
+.tabs{border-bottom:1px solid var(--line);flex-wrap:wrap}
+#records.support td:nth-child(n+3){white-space:pre-wrap;overflow-wrap:anywhere;vertical-align:top;grid-column:1/-1;line-height:1.65}
+@media(min-width:761px){
+  #records.support td:nth-child(3){width:48%;max-width:46vw}
+  #records.support td:last-child{max-width:22vw}
+}
 .tabs nav{gap:28px}
 .tabs nav button{padding:20px 0 17px;border:none;border-radius:0;border-bottom:3px solid transparent;font-size:16px;color:var(--sub)}
 .tabs button[aria-pressed=true]{border-color:#b5813c;color:var(--ink);font-weight:650}

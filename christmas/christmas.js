@@ -96,7 +96,7 @@ function updateTreeLinks() {
   const link = $("a", footer);
   link.href = existing || createTreeHref;
   link.textContent = existing ? "回到我的圣诞树" : "创建我的圣诞树";
-  footer.hidden = false;
+  link.hidden = false;
   const next = $("#gift-success a");
   if (next) {
     next.href = link.href;
@@ -490,7 +490,7 @@ async function owner(id) {
     if (params.has("t") && error.status === 403) return guest(id);
     throw error;
   }
-  $(".postal-create-footer").hidden = true;
+  $(".postal-create-footer a").hidden = true;
   countVisit();
   if (remember(id, { key, viaAccount: tree.viaAccount, name: tree.name, avatar: tree.avatar }) && location.hash) {
     history.replaceState(null, "", location.pathname + location.search);

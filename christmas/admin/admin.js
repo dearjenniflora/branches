@@ -10,6 +10,10 @@ const number = value => value == null ? "—" : value.toLocaleString("zh-CN");
 const rate = row => row.guests ? (row.senders * 100 / row.guests).toFixed(1) + "%" : "—";
 const format = row => row.photo_only ? (row.has_photo ? "照片" : "照片已删除") : row.has_photo ? "文字和照片" : "文字";
 const columns = {
+  support: [
+    ["来信时间", r => date(r.created_at)], ["类别", r => r.kind === "help" ? "联系局长" : "意见与建议"],
+    ["来信内容", r => r.body], ["回信邮箱", r => r.email || "未填写"]
+  ],
   trees: [
     ["树名", r => r.name], ["编号", r => r.code], ["头像", r => r.avatar_type], ["收到祝福", r => r.received],
     ["种树时间", r => date(r.created_at)], ["最近收信", r => date(r.latest)]
@@ -102,8 +106,12 @@ async function display() {
   const { rows, more } = daily ? { rows: report.daily.slice(offset, offset + size), more: report.daily.length > offset + size } : await records(offset);
   const fields = columns[kind];
   $("#records").classList.toggle("daily", daily);
-  $("#search").hidden = daily;
-  $("#hint").textContent = daily ? "仅列有活动的日期，横向滑动查看更多指标" :
+  const inbox = kind === "support";
+  $("#records").classList.toggle("support", inbox);
+  $("#search").hidden = daily || inbox;
+  $("#export").hidden = inbox;
+  $("#hint").textContent = inbox ? "最新来信排在前面。请使用邮箱手动回信，切勿索取密码或私人管理链接。" :
+    daily ? "仅列有活动的日期，横向滑动查看更多指标" :
     kind === "messages" ? "祝福正文、署名和照片仅树主人可见" : "点击祝福数查看该树在所选时间内的记录";
   for (const tab of tabs) tab.setAttribute("aria-pressed", String(tab.dataset.kind === kind));
   $("thead").replaceChildren();
@@ -266,6 +274,7 @@ async function exportRecords() {
 }
 
 $("#export").onclick = () => run(async () => {
+  if (kind === "support") return;
   const blob = kind === "daily"
     ? await api("admin/stats.csv?days=" + $("#days").value, { key, csv: true })
     : await exportRecords();

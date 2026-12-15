@@ -11,9 +11,9 @@
   <meta property="og:description" content="种下一棵圣诞树，把今年的祝福挂在枝上。">
   <title>圣诞邮局 · 枝间</title>
   <link rel="preconnect" href="https://branches-api.dearjenniflora.com" crossorigin>
-  <link rel="stylesheet" href="./theme.css?v=11">
+  <link rel="stylesheet" href="./theme.css?v=12">
   <link rel="stylesheet" href="./christmas.css?v=28">
-  <link rel="modulepreload" href="./client.js?v=11">
+  <link rel="modulepreload" href="./client.js?v=13">
   <link rel="modulepreload" href="./feedback.js?v=2">
   <link rel="modulepreload" href="./profile.js?v=5">
   <link rel="modulepreload" href="./avatar-format.js">
@@ -32,7 +32,8 @@
     }
   </script>
   <script src="./sky.js?v=5" type="module"></script>
-  <script src="./christmas.js?v=31" type="module"></script>
+  <script src="./christmas.js?v=32" type="module"></script>
+  <script src="./support.js?v=1" type="module"></script>
 </head>
 <body class="postal-page">
   <postal-sky aria-hidden="true"></postal-sky>
@@ -46,7 +47,10 @@
   </header>
   <main id="app" aria-live="polite"><p class="loading">正在打开圣诞邮局…</p></main>
   <noscript><p class="loading">请开启 JavaScript 后重新打开活动页面。</p></noscript>
-  <footer class="postal-create-footer" hidden><a href="../?branch=christmas-flow#branch/christmas-post-office">创建我的圣诞树</a></footer>
+  <footer class="postal-create-footer">
+    <a hidden href="../?branch=christmas-flow#branch/christmas-post-office">创建我的圣诞树</a>
+    <button type="button" class="postal-help" aria-haspopup="dialog">联系邮局</button>
+  </footer>
   <template id="tree-art">
     <div class="postcard" aria-hidden="true">
       <div class="tree">

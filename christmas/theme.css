@@ -521,3 +521,97 @@ body.viewing-particles { overflow: hidden; }
   .particle-stage { transition: opacity .28s ease; }
   .particle-wait p::before { animation: postal-turn 2s linear infinite; }
 }
+
+/* Shared by the branch, visitor and owner pages. */
+.postal-create-footer .postal-help {
+  padding: 0 10px;
+  min-height: 40px;
+  border: 0;
+  background: none;
+  color: var(--postal-gold);
+  font: 400 .82rem/1.5 system-ui, sans-serif;
+  cursor: pointer;
+}
+.postal-help::before { content: "✉"; margin-right: 5px; }
+.postal-help:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 460px) {
+  .postal-create-footer:has(.postal-help) .postal-credit span:first-child { display: none; }
+}
+#postal-help-dialog {
+  width: min(380px, calc(100vw - 30px));
+  max-height: 90vh;
+  max-height: 90dvh;
+  margin: auto;
+  padding: 0;
+  border: 1px solid #dec39087;
+  border-radius: 20px;
+  box-shadow: 0 20px 80px #0007, inset 0 0 0 5px #0e172c, inset 0 0 0 6px #edc78427;
+  color: var(--postal-white);
+  background: var(--postal-snow), radial-gradient(ellipse at top, #283a59, var(--postal-night) 72%);
+  font: 400 15px/1.6 system-ui, sans-serif;
+  text-align: center;
+  overscroll-behavior: contain;
+  overflow-y: auto;
+  color-scheme: dark;
+}
+#postal-help-dialog::backdrop { background: #030916bd; backdrop-filter: blur(5px); }
+#postal-help-dialog [hidden] { display: none !important; }
+.postal-station { padding: 30px 23px 24px; position: relative; }
+.postal-station .station-mark { font: 14px/1.5 var(--postal-serif); color: var(--postal-gold); }
+#postal-help-title {
+  font: 500 clamp(20px, 5vw, 24px)/1.45 var(--postal-serif);
+  color: var(--postal-white);
+  margin: 16px 0 18px;
+  letter-spacing: .04em;
+  outline: none;
+}
+.postal-station button {
+  cursor: pointer;
+  font: inherit;
+  border: 0;
+  background: none;
+  color: var(--postal-gold);
+  min-height: 44px;
+}
+.postal-station > button { position: absolute; top: 7px; width: 44px; font-size: 22px; }
+.postal-station > [data-close] { right: 6px; }
+.postal-station > [data-back] { left: 6px; }
+.postal-station [data-view] button {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  border: 1px solid #dbbd874d;
+  border-radius: 12px;
+  background: #0a15285c;
+  padding: 10px 15px;
+}
+.postal-station [data-view="menu"] button { text-align: left; color: var(--postal-white); }
+.postal-station [data-view="menu"] button::after { content: "›"; color: var(--postal-gold); float: right; }
+.postal-station [data-view] button:hover { border-color: var(--postal-gold); }
+.postal-station [data-view] button[type="submit"] { color: var(--postal-deep); background: var(--postal-gold); }
+.postal-station small, .postal-station p { font: 13px/1.7 system-ui, sans-serif; color: var(--postal-muted); margin: 10px 0; }
+.postal-station small { display: block; margin: 17px 0 0; font-size: 12px; }
+.postal-station details, .postal-station form { text-align: left; }
+.postal-station details { border-top: 1px solid var(--postal-line); }
+.postal-station summary { cursor: pointer; padding: 12px 0; font-size: 14px; }
+.postal-station summary::marker { color: var(--postal-gold); }
+.postal-station details p { margin-top: 0; }
+.postal-station label { display: block; margin-top: 12px; font-size: 14px; }
+.postal-station :is(input, textarea) {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  color: var(--postal-white);
+  border: 1px solid var(--postal-line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font: 16px/1.5 system-ui, sans-serif;
+  background: var(--postal-input);
+  resize: vertical;
+}
+.postal-station [role="alert"] { color: #ffc2a7; }
+.postal-station [role="alert"]:empty { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  #postal-help-dialog[open] { animation: postal-unfold .28s ease-out; }
+  .postal-station [data-view] { animation: postal-fade .22s ease; }
+}

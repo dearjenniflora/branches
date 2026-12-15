@@ -24,7 +24,7 @@
         document.head.append(link);
       };
       warm("preconnect", "https://branches-api.dearjenniflora.com");
-      warm("preload", "./christmas/theme.css?v=11", "style");
+      warm("preload", "./christmas/theme.css?v=12", "style");
       warm("preload", "./christmas/assets/tree-stardust-mobile.webp", "image");
       for (const path of ["profile.js?v=5", "poster-config.js?v=4", "avatar-format.js", "feedback.js?v=2", "sky.js?v=5"]) {
         warm("modulepreload", "./christmas/" + path);
@@ -51,7 +51,7 @@
   </script>
   <link rel="stylesheet" href="branches.css" />
   <link rel="stylesheet" href="tree.css" />
-  <link rel="stylesheet" href="christmas/theme.css?v=11">
+  <link rel="stylesheet" href="christmas/theme.css?v=12">
 </head>
 
 <body>
@@ -1126,6 +1126,7 @@
         <footer class="postal-create-footer"${isChristmasFile ? "" : " hidden"}>
           <a href="${isChristmasFile ? CHRISTMAS_LIVE_URL : "#branch/" + CHRISTMAS_BRANCH}"
             ${isChristmasFile ? "" : 'onclick="focusChristmasCreation(event)"'}>创建我的圣诞树</a>
+          ${isChristmasFile ? "" : '<button type="button" class="postal-help" aria-haspopup="dialog">联系邮局</button>'}
           <a class="postal-credit" href="https://afdian.com/a/dearjenniflora" target="_blank" rel="noopener noreferrer" aria-label="在爱发电查看圣诞邮局作者 dearjenniflora 的主页（新窗口打开）"><span>作者 dearjenniflora</span>爱发电 <span aria-hidden="true">↗</span></a>
         </footer>` : ""}
       `;
@@ -2552,6 +2553,7 @@
       const christmasCheck = app.querySelector("#christmasCheck");
       if (christmasCheck) {
         import("./christmas/sky.js?v=5").catch(() => {});
+        import("./christmas/support.js?v=1");
         openChristmasBranch(christmasCheck, !christmasAlreadyOpen);
       }
     }

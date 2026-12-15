@@ -82,6 +82,22 @@ async function route(request, env) {
     await env.DB.batch(writes);
     return new Response(null, { status: 204 });
   }
+  if (method === "POST" && parts.length === 1 && parts[0] === "support") {
+    await limit(env.SUPPORT_LETTERS, ip);
+    const input = await readBody(request);
+    if (!["help", "idea"].includes(input.kind)) fail(400, "请选择来信类型。");
+    const body = clean(input.body, 600, "来信内容");
+    const email = clean(input.email, 160, "回信邮箱", false);
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail(400, "请检查回信邮箱。");
+    if (/[a-f0-9]{64}/i.test(body + " " + email) || /[?&]owner=/i.test(body)) {
+      fail(400, "请先移除私人管理链接或密钥，再寄出。");
+    }
+    await env.DB.prepare(`
+      INSERT INTO postal_support (request_id, kind, body, email) VALUES (?, ?, ?, ?)
+      ON CONFLICT(request_id) DO NOTHING
+    `).bind(requireId(input.requestId), input.kind, body, email).run();
+    return json({ ok: true });
+  }
   if (method === "POST" && parts.length === 1 && parts[0] === "trees") {
     await limit(env.WRITES, ip);
     const user = bearer(request) ? await sessionUser(env.DB, request) : null;
@@ -93,7 +109,7 @@ async function route(request, env) {
       return json({ configured: Boolean(await adminVerifier(env.DB)) });
     }
     const password = method === "POST" && parts[1] === "password";
-    if (!password && !(method === "GET" && ["stats", "stats.csv", "trees", "messages"].includes(parts[1]))) {
+    if (!password && !(method === "GET" && ["stats", "stats.csv", "trees", "messages", "support"].includes(parts[1]))) {
       fail(404, "找不到这个页面。");
     }
     const current = await checkAdmin(request, env, ip);
@@ -102,7 +118,7 @@ async function route(request, env) {
     if (!["1", "7", "30", "all"].includes(days)) fail(400, "统计范围无效。");
     const start = days === "all" ? "1970-01-01" :
       new Date(Date.now() + 8 * 3600000 - (Number(days) - 1) * 86400000).toISOString().slice(0, 10);
-    if (parts[1] === "trees" || parts[1] === "messages") {
+    if (["trees", "messages", "support"].includes(parts[1])) {
       return getRecords(env.DB, parts[1], start, url.searchParams);
     }
     return getStats(env.DB, parts[1] === "stats.csv", start);
@@ -526,6 +542,13 @@ async function getRecords(db, kind, start, params) {
   const query = (params.get("q") || "").trim();
   const offset = Number(params.get("offset") || 0);
   if (query.length > 64 || !Number.isSafeInteger(offset) || offset < 0) fail(400, "筛选条件无效。");
+  if (kind === "support") {
+    const { results } = await db.prepare(`
+      SELECT created_at, kind, body, email FROM postal_support WHERE created_at >= ?
+      ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?
+    `).bind(new Date(start + "T00:00:00+08:00").toISOString(), PAGE_SIZE + 1, offset).all();
+    return json({ rows: results.slice(0, PAGE_SIZE), more: results.length > PAGE_SIZE });
+  }
   const exactCode = /^#[0-9a-f]{8}$/i.test(query);
   const trees = kind === "trees";
   const source = trees ? "trees t" : "messages m JOIN trees t ON t.id = m.tree_id";
