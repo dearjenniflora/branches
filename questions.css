@@ -1,0 +1,122 @@
+.ask-shortcut {
+  pointer-events:auto; display:inline-flex; align-items:center; gap:7px;
+  margin-top:14px; padding:10px 16px; border-radius:28px; text-decoration:none;
+  background:var(--grove-paper); font-size:14px; color:var(--grove-ink);
+  box-shadow:0 3px 14px #20363414;
+}
+.ask-shortcut:hover {color:var(--grove-accent)}
+.home-inner:has(.need-box:focus-within, .floating-needs:focus-within) .ask-shortcut { display:none }
+.home-inner:not(:has(.need-box:focus-within, .floating-needs:focus-within)) .floating-needs {visibility:hidden}
+@media(max-aspect-ratio:6/5),(max-width:760px) {
+  .ask-shortcut { display:flex; width:fit-content; margin-inline:auto }
+}
+.inbox-link {display:inline-block; margin-top:14px; text-underline-offset:5px}
+.q-page {
+  width:min(calc(100% - 32px), 710px); margin:0 auto;
+  padding:clamp(20px,5vh,58px) 0 80px;
+}
+.q-page:has(.q-create) {width:min(91%,940px)}
+.q-page [hidden] {display:none}
+.q-page [aria-busy] {cursor:progress}
+.q-page a, .q-tools button, .q-remove, #refreshBox {
+  font-size:14px; text-decoration:none; color:var(--ink-soft);
+}
+.q-page a:hover, .q-tools button:hover, #refreshBox:hover, .q-remove:hover {
+  text-decoration:underline; text-underline-offset:5px;
+}
+.q-tools, .q-row, .q-library a {display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+.q-tools, .q-status, .q-library a {justify-content:space-between}
+.q-tools.use-actions, .q-tools { margin:0 0 14px; min-height:34px }
+.q-tools > *, .q-row a, .q-remove, #refreshBox { padding-block:10px }
+.q-page .q-paper {
+  background:var(--surface); color:var(--ink); border-radius:24px;
+  border:1px solid var(--line); box-shadow:0 14px 42px #293e3612;
+}
+.q-page section.q-paper {overflow:hidden}
+.q-paper + .q-paper {margin-top:24px}
+.q-paper small, .q-hint, .q-empty {color:var(--ink-faint);font:normal 14px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+.q-paper small {font-size:13px}
+.q-paper h2 {font:600 25px/1.4 var(--serif);margin:0}
+.q-paper h2 small {margin-left:8px}
+.q-pad, .q-cover {padding:clamp(24px,3.5vw,44px)}
+.q-cover {
+  position:relative; isolation:isolate; display:flex; align-items:center; gap:14px;
+  background:linear-gradient(100deg,#173e3efa 0%,#214343ab 46%,#30352614),
+    url(assets/monet/monet-lily-pond.jpg) center/cover;
+  color:#fffbec; min-height:165px; text-shadow:0 2px 12px #13291e55;
+}
+.q-cover div:first-child {flex:1; min-width:0}
+.q-caption {font:15px var(--serif); letter-spacing:.22em}
+.q-caption:after {content:"";display:inline-block;vertical-align:middle;width:38px;height:1px;background:#f8dd9f;margin-left:12px}
+.q-cover h1 {font:500 clamp(28px,3.2vw,42px)/1.35 var(--serif); margin:12px 0 0}
+.q-cover p {font-size:15px; line-height:1.85; margin:14px 0 0; max-width:26em}
+.q-cover img {width:26%; filter:drop-shadow(0 12px 10px #17292050)}
+.q-create { display:grid; grid-template-columns: 42% minmax(0,1fr) }
+.q-create .q-cover {
+  flex-direction:column; align-items:start; justify-content:space-between;
+  background:linear-gradient(#163630eb,#21414499 39%,#3547350f 82%),
+    url(assets/monet/monet-lily-pond.jpg) 70% center/cover;
+}
+.q-create .q-cover div:first-child {flex:0 1 auto}
+.q-create .q-cover h1 {font-size:clamp(34px,3.6vw,50px); letter-spacing:.05em}
+.q-create .q-cover img {width:100%; align-self:center; max-width:320px}
+.q-create .q-cover p {font-size:16px; max-width:16em}
+.q-hint {margin:12px 0 20px}
+.q-paper label > span {display:block;font-weight:550;font-size:15px;margin-bottom:9px}
+.q-paper label small {margin-left:6px}
+.q-paper .field {font-size:16px; padding:13px 15px; border-radius:10px}
+.q-field {position:relative}
+.q-field textarea.field {display:block; padding-bottom:28px}
+.q-field .q-count {position:absolute; right:18px;bottom:6px; font-size:12px; pointer-events:none}
+.q-create .q-field {margin:20px 0 24px}
+.q-page form > .btn {width:100%;font-size:16px; min-height:48px}
+.q-page form > small {display:block; text-align:center; margin-top:12px}
+.q-library {padding:22px clamp(18px,3vw,36px)}
+.q-library h2 {font-size:21px; margin-bottom:12px}
+.q-library a {border-top:1px solid var(--line); padding:16px 0; font-size:16px}
+.q-library a:last-child {padding-bottom:0}
+.q-library a span {flex:1}
+.q-library a strong {font-size:14px;font-weight:500}
+.q-status {border-top:1px solid var(--line);padding-top:16px;font-size:14px}
+.q-status span {flex:1}
+.q-row .btn {padding-inline:14px}
+.q-row a {margin-left:auto}
+.q-filters {gap:22px}
+.q-filters button {padding-block:10px;border-bottom:2px solid transparent;color:var(--ink-faint)}
+.q-filters [aria-pressed=true] {border-color:var(--accent);font-weight:600;color:var(--ink)}
+#refreshBox,.q-remove {margin-left:auto}
+.q-empty {margin:32px auto 12px;text-align:center}
+.q-page article {border-top:1px solid var(--line); padding:22px 0}
+.q-page article:first-of-type {margin-top:12px}
+.q-page article:last-child {padding-bottom:0}
+.q-page article form, .q-page article .q-row {margin-top:18px}
+.q-text,.q-answer {margin:0;line-height:1.85;white-space:pre-wrap}
+.q-answer {margin-top:12px;padding:14px 18px;border-left:2px solid var(--sage);background:rgba(129,152,128,.1)}
+.q-answer b {display:block;font-size:13px;color:var(--ink-soft)}
+.q-foot {display:block;text-align:center;padding:26px 0}
+.q-page dialog {width:min(92%,430px)}
+.q-page dialog::backdrop {background:#152c35a8}
+.q-page dialog canvas {display:block;width:min(100%,215px);margin:16px auto}
+.q-page dialog .q-row {margin-top:18px}
+@media(max-width:760px) {
+  .q-create {display:block}
+  .q-page {padding-top:12px}
+  .q-create .q-cover,.q-cover {
+    flex-direction:row;align-items:center;min-height:140px;
+    background:linear-gradient(105deg,#173c39f5,#214343ab 62%,#30352624),
+      url(assets/monet/monet-lily-pond.jpg) center/cover;
+  }
+  .q-create .q-cover img,.q-cover img {width:27%;margin-right:-8px}
+  .q-create .q-cover h1 {font-size:clamp(26px,7vw,35px)}
+  .q-cover h1 {margin-top:6px;font-size:26px}
+  .q-create .q-cover p,.q-cover p {font-size:14px;line-height:1.65;margin-top:8px}
+  .q-caption {font-size:13px}
+  .q-paper h2 {font-size:21px}
+  .q-pad, .q-cover {padding:22px 20px}
+  .q-tools.use-actions,.q-tools {margin-bottom:6px}
+  .q-hint {margin:10px 0 16px}
+  .q-row {gap:10px}
+  .q-row .btn {padding-inline:11px}
+  .q-filters {gap:16px;font-size:15px}
+  .q-paper + .q-paper {margin-top:16px}
+}

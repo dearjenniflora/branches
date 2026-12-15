@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 316 245" fill="none">
+  <defs>
+    <linearGradient id="paper" x2=".34" y2="1">
+      <stop stop-color="#fffef1"/><stop offset="1" stop-color="#efddbb"/>
+    </linearGradient>
+    <linearGradient id="seal" x2=".72" y2="1">
+      <stop stop-color="#d67853"/><stop offset=".6" stop-color="#af4e34"/><stop offset="1" stop-color="#813629"/>
+    </linearGradient>
+    <path id="leaf" d="M0 0Q-12 -19 7 -35Q14 -15 0 0" />
+    <g id="flower">
+      <path fill="#fffcdf" d="M0 -2C-15 -15 -8 -25 -2 -22Q4 -21 2 -4Q10 -22 17 -14Q23 -6 4 0Q23 -3 21 8Q18 15 3 3Q14 21 3 22Q-5 22 -2 4Q-7 20 -16 14Q-24 6 -4 1Q-23 3 -21 -7Q-18 -16 0 -2"/>
+      <circle r="5" fill="#eaaf4e"/><circle r="2.5" fill="#c6883c"/>
+    </g>
+  </defs>
+  <g transform="rotate(-10 155 130)">
+    <path d="M167 132Q179 67 265 37M198 99Q246 63 297 85M178 111Q159 46 208 18" stroke="#354f3c" stroke-width="2"/>
+    <g fill="#aeb482">
+      <use href="#leaf" transform="translate(222 58) rotate(-26)"/>
+      <use href="#leaf" transform="translate(239 79) rotate(38)"/>
+      <use href="#leaf" transform="translate(180 55) rotate(-58)"/>
+      <use href="#leaf" transform="translate(195 79) rotate(-19)"/>
+    </g>
+    <g fill="#658364">
+      <use href="#leaf" transform="translate(205 75) rotate(64)"/>
+      <use href="#leaf" transform="translate(260 78) rotate(117)"/>
+      <use href="#leaf" transform="translate(179 74) rotate(-56)"/>
+      <use href="#leaf" transform="translate(181 51) rotate(47)"/>
+    </g>
+    <use href="#flower" transform="translate(267 35) rotate(24) scale(.83)"/>
+    <use href="#flower" transform="translate(206 20) scale(.64)"/>
+    <use href="#flower" transform="translate(291 85) rotate(-25) scale(.47)"/>
+    <rect x="39" y="68" width="207" height="137" rx="5" fill="#ead6b8"/>
+    <path d="M40 69L144 153 245 69M40 204L145 118 245 204" fill="#aa8158" opacity=".4"/>
+    <path d="M40 204L135 126Q142 119 151 126L245 204Z" fill="url(#paper)"/>
+    <path d="M39 72Q39 67 45 67H240Q247 67 246 72L151 144Q142 151 133 144Z" fill="url(#paper)" stroke="#fff8d9"/>
+    <path d="M40 72L134 142Q142 148 150 142L246 72" stroke="#ddc69d"/>
+    <path d="M129 127Q145 113 156 127Q166 143 154 153Q142 163 129 153Q119 139 129 127" fill="#77402c" opacity=".34"/>
+    <path d="M128 125Q135 118 144 120Q157 120 160 132Q164 145 152 152Q139 160 128 150Q119 137 128 125" fill="url(#seal)"/>
+    <circle cx="142" cy="137" r="14.4" stroke="#ffb577" stroke-opacity=".57"/>
+    <path d="M137 146Q134 140 141 135Q146 132 147 127Q151 136 142 139Q137 141 137 146M138 146Q142 141 151 138Q148 146 138 146" fill="#ffda8b"/>
+  </g>
+</svg>
