@@ -1,0 +1,35 @@
+.eve header {display:flex;text-align:left;align-items:center;gap:18px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.eve header .eyebrow {font-size:11px}
+.eve header h1 {font-size:clamp(18px,5vw,24px);line-height:1.5}
+.eve-stamp {width:63px;height:78px;flex:none;background:#f3dfb9 url(assets/eve-night.webp) center 65%/cover;border:4px solid #f3dfb9;outline:2px dotted #f3dfb9;transform:rotate(-7deg);box-shadow:2px 4px 9px #0006}
+.eve .eve-verse {font:18px/1.85 var(--serif);margin:20px 0;letter-spacing:.025em;overflow-wrap:anywhere}
+.eve form{text-align:left}
+.eve label{display:block;margin:12px 0 5px;font-size:14px;font-weight:500}
+.eve label input:not([type=radio],[type=checkbox]),.eve textarea{display:block;margin:6px 0 0;font:16px/1.5 system-ui}
+.eve ::placeholder{font-size:13px;color:#9faabc}
+.eve .eve-agree {display:flex;align-items:start;gap:8px;font:13px/1.7 system-ui;color:var(--muted)}
+.eve input[type=checkbox]{width:16px;height:16px;flex:none;accent-color:var(--gold)}
+.eve-pick,.eve-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.eve-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+.eve-pick label{text-align:center;border-radius:9px;border:1px solid var(--line);padding:8px 0;cursor:pointer}
+.eve-pick label{position:relative}
+.eve-pick input[type=radio]{position:absolute;opacity:0;width:1px;height:1px;left:0;padding:0;border:0}
+.eve-pick label:has(:checked){background:#eac681;color:#0d172c}
+.eve-pick label:focus-within{outline:2px solid white}
+.eve .button{width:100%;margin:8px auto;border-radius:24px}
+.eve .plain{display:inline-flex;align-items:center;margin:5px auto}
+.eve details{margin-top:14px;border-top:1px solid var(--line);padding:14px 0;color:var(--gold);font-size:14px}
+.eve details p{text-align:left;color:var(--text);font:16px/1.9 var(--serif);white-space:pre-line;overflow-wrap:anywhere}
+.eve summary{cursor:pointer}
+.eve-rule{color:var(--gold);margin:12px auto}
+.eve canvas{display:block;width:min(100%,32vh);height:auto;margin:auto;box-shadow:0 5px 19px #0007;border:6px solid #fbebcd}
+.eve [role=status]{font-size:13px;color:var(--gold)}
+.eve.gift-dialog,.gift-dialog:has(.eve){max-height:88dvh;overflow:auto}
+.gift-dialog .eve .eve-verse{font-size:16px;margin:10px auto}
+.gift-dialog:has(.eve) .delivery-mark{height:55px}
+.gift-dialog:has(.eve) a{margin-top:12px;background:transparent;color:var(--gold);font-size:14px;border:0}
+.eve form .muted{font-size:12px}
+.eve .eve-agree{margin-bottom:8px}
+.eve input[readonly]{margin:6px 0}
+.eve .eve-row input{min-width:0}
+.eve header{padding-bottom:14px}

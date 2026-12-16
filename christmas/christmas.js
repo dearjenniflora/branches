@@ -228,6 +228,7 @@ async function guest(id) {
     } else {
       await api("trees/" + id + "/messages", { body: pending });
     }
+    const receipt = pending.requestId;
     pending = undefined;
     $("#message-form").reset();
     syncSignature();
@@ -237,6 +238,11 @@ async function guest(id) {
     if (typeof dialog.showModal === "function") dialog.showModal();
     else dialog.setAttribute("open", "");
     $("a", dialog).focus();
+    const invite = location.hash.match(/^#eve=([a-f0-9]{64})$/);
+    if (invite) {
+      // A failed optional invitation must never turn a successful greeting into an error.
+      import("./eve.js?v=1").then(m => m.afterGreeting(dialog, id, invite[1], receipt)).catch(() => {});
+    }
   });
   $("#again").addEventListener("click", () => {
     $("#sent").hidden = true;
@@ -575,6 +581,13 @@ async function owner(id) {
   `, treeTitle(tree));
   setText("#tree-heading", treeTitle(tree));
   showAvatar($("#tree-avatar"), tree.avatar, tree.name);
+  if (tree.hasEve) {
+    const special = document.createElement("a");
+    special.className = "plain";
+    special.textContent = "✦ 异世界来信 · 查看邮路";
+    special.href = activityLink("eve", id);
+    $(".share-actions").append(special);
+  }
   const others = $("#other-trees");
   for (const [otherId, data] of savedTrees()) {
     if (otherId === id) continue;
@@ -652,7 +665,7 @@ async function owner(id) {
   let showCover, importing, bookAttempts = 0;
   function prepareBook() {
     if (!importing) {
-      const path = "./book.js?v=7" + (bookAttempts++ ? "&retry=" + Date.now() : "");
+      const path = "./book.js?v=8" + (bookAttempts++ ? "&retry=" + Date.now() : "");
       importing = import(path).then(({ mountBook }) => {
         showCover = mountBook(root, tree, load, attachPhoto, () => {
           history.pushState({ treeView: "poster-editor" }, "");
@@ -794,6 +807,10 @@ async function lights(id) {
 }
 
 async function start() {
+  if (params.has("eve") && !params.has("t") && !params.has("owner")) {
+    const { enter } = await import("./eve.js?v=1");
+    return enter(app, params.get("eve"));
+  }
   if (params.has("account")) {
     const { openAccount } = await import("./account.js?v=3");
     const current = params.get("tree");
@@ -807,16 +824,17 @@ async function start() {
     if (!params.has(mode)) continue;
     const id = params.get(mode);
     if (!uuid.test(id)) throw new Error("这个链接好像不完整，请重新打开分享链接。");
-    if (mode === "t" && keyPattern.test(ownTrees()[id]?.key)) return owner(id);
+    if (mode === "t" && !/^#eve=[a-f0-9]{64}$/.test(location.hash) && keyPattern.test(ownTrees()[id]?.key)) return owner(id);
     return view(id);
   }
   location.replace(latestOwnerLink() || createTreeHref);
 }
 
 function refreshTreeLinks() {
+  if (params.has("eve")) return;
   if (params.has("account")) return location.reload();
   if (params.has("admin") || $("#tree-home")) return;
-  if ($("#message-form") && keyPattern.test(ownTrees()[params.get("t")]?.key)) {
+  if ($("#message-form") && !location.hash.startsWith("#eve=") && keyPattern.test(ownTrees()[params.get("t")]?.key)) {
     location.reload();
     return;
   }

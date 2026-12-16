@@ -735,3 +735,15 @@ body { padding-bottom: calc(52px + env(safe-area-inset-bottom, 0px)); }
 .album-caption { color: var(--postal-brass); margin: 6px 0; font-size: .77rem; }
 .album-action p { margin: 8px auto; font-size: .89rem; }
 .album-action .button:disabled { cursor: default; opacity: .8; }
+
+/* Only a sealed delivery has an attachment in the signature row. */
+.book-paper.eve-letter .book-writing p { font-size:clamp(15px,5.9cqw,18px); line-height:1.68; }
+.book-paper.eve-letter .view-photo {
+  flex:none; color:#85282d; background:#fff4dd; margin-right:auto;
+  padding:4px 9px; font:14px/1.45 var(--serif); min-height:34px;
+  border:1px solid #bd8755; border-radius:22px; text-decoration:none;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .eve-letter:not(.arriving) .view-photo { animation:ink-sign .7s 1.4s both; }
+  .eve-letter.arriving .view-photo { opacity:0; }
+}

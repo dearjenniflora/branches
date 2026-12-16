@@ -102,6 +102,19 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, mailbox) {
       if (message.created_at) page.querySelector("time").textContent = dates.format(new Date(message.created_at));
       page.querySelector(".sender").textContent = "—— " + message.author;
       if (message.has_photo) attachPhoto(writing, message, body);
+      if (message.eve_card) {
+        const button = document.createElement("button");
+        button.className = "plain view-photo";
+        page.classList.add("eve-letter");
+        button.textContent = "随信明信片 ✦";
+        button.onclick = async () => {
+          button.disabled = true;
+          try { (await import("./eve.js?v=1")).attachment(message); }
+          catch { button.textContent = "附件加载失败，点此重试"; }
+          finally { button.disabled = false; }
+        };
+        page.querySelector("footer").prepend(button);
+      }
     } else {
       page.classList.add("blank");
       body.textContent = "第一页，留给第一份祝福。";
@@ -371,6 +384,11 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, mailbox) {
     controls();
     function setLetters(page) {
       cards = page.messages.slice();
+      // Keep the server cursor and the ordering of ordinary letters intact.
+      const special = cards.findIndex(m => m.eve_card);
+      if (special === 0 && cards.length > 1) {
+        cards.splice(Math.min(2, cards.length - 1), 0, cards.shift());
+      }
       cursor = page.nextBefore;
       updateCover();
     }

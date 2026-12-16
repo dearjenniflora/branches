@@ -1,5 +1,6 @@
 import { avatarSize, isEmoji, jpegPrefix, maxAvatarLength } from "../christmas/avatar-format.js";
 
+import { eve, dispatch, delivery } from "./eve.mjs";
 import { albumPage } from "./album.mjs";
 
 const PREFIX = "/christmas-api/";
@@ -19,6 +20,7 @@ const fail = (status, message) => { throw new RequestError(status, message); };
 const json = (body, status = 200) => Response.json(body, { status });
 
 export default {
+  async scheduled(event, env) { await dispatch(env); },
   async fetch(request, env) {
     const origin = request.headers.get("Origin");
     let response;
@@ -128,6 +130,10 @@ async function route(request, env) {
   }
   const [, id, action] = parts;
   if (method === "GET") await limit(env.VISITS, ip);
+  if (action === "eve" || action === "confidant") {
+    if (method !== "GET") await limit(env.WRITES, ip);
+    return eve(request, env, id, action === "confidant", {getOwnedTree, bearer, clean, readBody, fail, hash, json, requireId});
+  }
   if (method === "GET" && !action) {
     const tree = await getTree(env.DB, id);
     return json({ name: tree.name, greeting: tree.greeting, ...(tree.avatar ? { avatar: tree.avatar } : {}) });
@@ -165,8 +171,11 @@ async function route(request, env) {
     return json(await albumPage(env, tree.name, id, cursor, fail));
   }
   if (method === "GET" && action === "owner") {
-    const tree = await getOwnedTree(env.DB, id, bearer(request));
-    const page = await getMessages(env.DB, id, url.searchParams.get("before"));
+    const tree = await getOwnedTree(env.DB, id, bearer(request), true);
+    if (tree.eve_sent === 0 && Date.now() >= delivery) await dispatch(env,Date.now(),id);
+    const special = tree.eve_sent != null;
+    const page = await getMessages(env.DB, id, url.searchParams.get("before"), false, special);
+    if (special) page.hasEve = true;
     return json({ name: tree.name, ...(tree.avatar ? { avatar: tree.avatar } : {}),
       viaAccount: Boolean(tree.viaAccount), paid: tree.paid === 1, published: tree.published === 1, ...page });
   }
@@ -444,19 +453,20 @@ async function createTree(db, input, user) {
   return json({ id }, result.meta.changes ? 201 : 200);
 }
 
-async function getTree(db, id) {
+async function getTree(db, id, inbox = false) {
   const tree = await db.prepare(`
     SELECT name, greeting, COALESCE(custom_avatar, avatar) AS avatar, owner_hash, published,
       EXISTS(SELECT 1 FROM payments WHERE tree_id = trees.id) AS paid
+      ${inbox ? ", (SELECT sent FROM eve_orders WHERE tree_id=trees.id) AS eve_sent" : ""}
     FROM trees WHERE id = ?
   `).bind(id).first();
   if (!tree) fail(404, "找不到这棵树，请检查分享链接。");
   return tree;
 }
 
-async function getOwnedTree(db, id, key) {
+async function getOwnedTree(db, id, key, inbox = false) {
   if (!SECRET.test(key)) fail(403, "请打开这棵树的私人管理链接。");
-  const tree = await getTree(db, id);
+  const tree = await getTree(db, id, inbox);
   const digest = await hash(key);
   if (digest !== tree.owner_hash) {
     const linked = await db.prepare(`
@@ -523,17 +533,19 @@ async function saveMessage(db, id, { requestId, visitorId, author, body, share }
   return json({ saved: true });
 }
 
-async function getMessages(db, id, before, publicOnly = false) {
+async function getMessages(db, id, before, publicOnly = false, special = false) {
   const cursor = before === null ? Number.MAX_SAFE_INTEGER : Number(before);
   if (!Number.isSafeInteger(cursor) || cursor < 1) fail(400, "翻页标识无效。");
   const { results } = await db.prepare(`
     SELECT id, author, body, created_at
       ${publicOnly ? "" : ", photo_key IS NOT NULL AS has_photo, photo_only"}
+      ${special ? ", (SELECT card FROM eve_orders WHERE receipt=messages.request_id AND sent=1) AS eve_card" : ""}
     FROM messages
     WHERE tree_id = ? AND id < ? ${publicOnly ? "AND share_ok = 1" : ""}
     ORDER BY id DESC LIMIT ?
   `).bind(id, cursor, PAGE_SIZE + 1).all();
   const messages = results.slice(0, PAGE_SIZE);
+  if (special) for (const message of messages) if (!message.eve_card) delete message.eve_card;
   return { messages, nextBefore: results.length > PAGE_SIZE ? messages.at(-1).id : null };
 }
 
