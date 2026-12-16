@@ -59,7 +59,7 @@
       for (const path of ["profile.js?v=5", "poster-config.js?v=4", "avatar-format.js", "feedback.js?v=2", "sky.js?v=5"]) {
         warm("modulepreload", "./christmas/" + path);
       }
-      import("./christmas/client.js?v=13").then(client => {
+      import("./christmas/client.js?v=14").then(client => {
         if (location.hash !== "#branch/christmas-post-office" || document.querySelector("#christmasCheck")) return;
         const existing = client.latestOwnerLink();
         if (existing) {
@@ -1134,13 +1134,17 @@
     }
 
     function loadChristmasClient() {
-      return import("./christmas/client.js?v=13");
+      return import("./christmas/client.js?v=14");
     }
 
     async function openChristmasBranch(check, countVisit) {
       try {
         const client = await loadChristmasClient();
         if (!check.isConnected || window.returningToChristmasTree) return;
+        if (!client.latestOwnerLink() && client.postalAccount()) {
+          await client.restoreAccountTrees();
+          if (!check.isConnected) return;
+        }
         const existing = client.latestOwnerLink();
         if (existing) {
           location.replace(existing);

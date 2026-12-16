@@ -2,7 +2,8 @@ import { particleView } from "./particles.js?v=1";
 import { photoPicker, privatePhotoViewer } from "./photos.js?v=4";
 import { lightTree, notice } from "./feedback.js?v=2";
 import { activityLink, api, countVisit, keyPattern, ownTrees, randomUuid, remember,
-  latestOwnerLink, postalAccount, savedTrees, takePlantingReceipt, uuid, visitorId } from "./client.js?v=13";
+  isMissingTree, latestOwnerLink, postalAccount, refreshShortcuts, restoreAccountTrees, savedTrees,
+  takePlantingReceipt, uuid, visitorId } from "./client.js?v=14";
 import { createTreeHref, showAvatar, treeTitle } from "./profile.js?v=5";
 import { treeStyles } from "./poster-config.js?v=4";
 
@@ -481,20 +482,50 @@ function ownerMail(id, tree, load) {
     current: () => latest };
 }
 
+function recoverTree(id) {
+  const signedIn = Boolean(postalAccount());
+  const login = activityLink("account", "1");
+  login.searchParams.set("resume", id);
+  if (params.has("book")) login.searchParams.set("book", "1");
+  render(`<section class="wrap surface postal-panel" id="recover-tree">
+    <p class="eyebrow">✦　圣诞邮局　✦</p>
+    <h1>找回我的圣诞树</h1>
+    <p class="muted">${signedIn ? "当前账号没有绑定这棵树。请确认种树时使用的账号。" :
+      "当前浏览器没有这棵树的有效凭证。如果存入过账号，登录原账号就能找回。"}</p>
+    <a class="button" href="${login.href}">${signedIn ? "查看我的账号" : "登录找回圣诞树"}</a>
+    <p class="muted">当时没登录？请用种树时的手机和浏览器打开。微信里种的树，请回微信打开。</p>
+    <p class="muted">也可以直接打开收藏的完整私人管理链接。请勿把它发给别人。</p>
+    <button class="plain" type="button" id="retry">重新检查</button>
+  </section>`, "找回我的圣诞树");
+  $("#retry").onclick = () => location.reload();
+}
+
 async function owner(id) {
   const fragment = params.has("owner") ? location.hash.slice(1) : "";
-  const key = keyPattern.test(fragment) ? fragment : ownTrees()[id]?.key;
-  if (!keyPattern.test(key)) {
-    throw new Error("请使用创建时保存的私人管理链接打开这棵树。");
-  }
+  const stored = ownTrees()[id];
+  const keys = new Set([fragment, stored?.key].filter(value => keyPattern.test(value)));
+  let key, tree;
   const load = before => api("trees/" + id + "/owner" + (before ? "?before=" + before : ""), { key });
-  // A public link remains public. Only a verified local owner key opens the inbox.
-  let tree;
-  try {
-    tree = await load();
-  } catch (error) {
-    if (params.has("t") && error.status === 403) return guest(id);
-    throw error;
+  for (key of keys) {
+    try {
+      tree = await load();
+      break;
+    } catch (error) {
+      if (error.status !== 403) throw error;
+    }
+  }
+  if (!tree && postalAccount()) {
+    const account = await restoreAccountTrees();
+    if (account?.trees.some(item => item.id === id)) {
+      key = account.token;
+      tree = await load();
+    }
+  }
+  if (!tree) {
+    if (params.has("t")) return guest(id);
+    // An old bookmark can refer to a removed tree even on a new device.
+    if (!keys.size) await api("trees/" + id);
+    return recoverTree(id);
   }
   $(".postal-create-footer a").hidden = true;
   countVisit();
@@ -816,7 +847,7 @@ async function start() {
     return enter(app, params.get("eve"));
   }
   if (params.has("account")) {
-    const { openAccount } = await import("./account.js?v=3");
+    const { openAccount } = await import("./account.js?v=4");
     const current = params.get("tree");
     return openAccount(app, uuid.test(current) ? current : null);
   }
@@ -828,13 +859,23 @@ async function start() {
     if (!params.has(mode)) continue;
     const id = params.get(mode);
     if (!uuid.test(id)) throw new Error("这个链接好像不完整，请重新打开分享链接。");
-    if (mode === "t" && !/^#eve=[a-f0-9]{64}$/.test(location.hash) && keyPattern.test(ownTrees()[id]?.key)) return owner(id);
+    if (mode === "t" && !/^#eve=[a-f0-9]{64}$/.test(location.hash)) {
+      const session = postalAccount();
+      if (session && !keyPattern.test(ownTrees()[id]?.key) &&
+          !savedTrees().some(([, tree]) => tree.account && tree.key === session.token)) {
+        // An unavailable account lookup must not prevent a friend from writing.
+        await restoreAccountTrees().catch(() => {});
+      }
+      if (keyPattern.test(ownTrees()[id]?.key)) return owner(id);
+    }
     return view(id);
   }
+  if (!latestOwnerLink() && postalAccount()) await restoreAccountTrees();
   location.replace(latestOwnerLink() || createTreeHref);
 }
 
 function refreshTreeLinks() {
+  if ($("#recover-tree") && keyPattern.test(ownTrees()[params.get("owner")]?.key)) return location.reload();
   if (params.has("eve")) return;
   if (params.has("account")) return location.reload();
   if (params.has("admin") || $("#tree-home")) return;
@@ -853,7 +894,41 @@ window.addEventListener("hashchange", () => {
   if (params.has("owner") && keyPattern.test(location.hash.slice(1))) location.reload();
 });
 
-start().catch(error => {
+start().catch(async error => {
+  if (isMissingTree(error) && (params.has("owner") || params.has("t"))) {
+    const id = params.get("owner") || params.get("t");
+    const mine = params.has("owner") || !!ownTrees()[id];
+    const home = new URL(createTreeHref);
+    home.searchParams.set("branch", "christmas-renew");
+    const reopen = async () => location.replace(await refreshShortcuts(id) || home.href);
+    let problem = "";
+    if (mine) {
+      try { return await reopen(); }
+      catch (reason) { problem = reason.message; }
+    }
+    render(`<section class="wrap surface postal-panel" id="missing-tree">
+      <p class="eyebrow">✦　圣诞邮局　✦</p>
+      <h1>这封邀请已失效</h1>
+      <p class="muted">请向朋友要一张新的邀请海报，也可以回邮局看看自己的圣诞树。</p>
+      <button class="button" id="return-post">${mine || latestOwnerLink() ? "回到圣诞邮局" : "一键创建我的圣诞树"}</button>
+      <p class="muted" role="status"></p>
+      <button class="plain" id="retry">重试原链接</button>
+    </section>`, "圣诞邮局");
+    setText("#missing-tree [role=status]", problem);
+    $("#retry").onclick = () => location.reload();
+    const button = $("#return-post");
+    button.onclick = async () => {
+      button.disabled = true;
+      setText("#missing-tree [role=status]", "正在检查你的圣诞树…");
+      try {
+        await reopen();
+      } catch (reason) {
+        setText("#missing-tree [role=status]", reason.message);
+        button.disabled = false;
+      }
+    };
+    return;
+  }
   render(`<section class="wrap surface error"><h1>暂时打不开这页</h1>
     <p class="muted"></p><button type="button" class="button" id="retry">重试</button>
     <a class="plain" href="./?account=1">注册 / 登录</a>　<a class="plain" href="./">返回圣诞邮局</a></section>`);
