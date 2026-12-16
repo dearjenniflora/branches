@@ -1,16 +1,18 @@
 // The original paintings share one coordinate system, including the red door.
 function seasonScene() {
-  // The number of landmarks stays fixed as the catalogue grows.
-  const ornaments = [
-    [53.6, 66.8, BOX_BRANCH, "letter"],
-    [60.7, 34.4, CHRISTMAS_BRANCH, "lantern"]
+  // Use the stars already painted on the tree. The door opens the full catalogue.
+  const stars = [
+    [44.1, 70.4, "echo-lake"],
+    [53.6, 66.8, BOX_BRANCH],
+    [56.8, 59.6, WISH_TREE_BRANCH],
+    [60.7, 34.4, CHRISTMAS_BRANCH]
   ];
   return `<div class="grove" data-season="${currentSeason()}">
     <div class="grove-art loading">
       <img class="season-image${phoneArt.matches ? " phone-art" : ""}" src="${artURL(currentSeason())}" alt="" fetchpriority="high">
-      ${ornaments.map(([x,y,slug,kind],i) => `<button class="tree-star ${kind}" type="button"
+      ${stars.map(([x,y,slug],i) => `<button class="tree-star" data-branch="${slug}" type="button"
         style="left:${x}%;top:${y}%;--delay:-${i * .71}s"
-        onclick="go('branch','${slug}')">${keepsake(kind)}<span>${getBranch(slug).displayName}<small>${getBranch(slug).summary}</small></span></button>`).join("")}
+        onclick="go('branch','${slug}')"><span>${getBranch(slug).displayName}<small>${getBranch(slug).summary}</small></span></button>`).join("")}
       <button type="button" class="tree-door home-discover" onclick="go('branches')"><span>发现 ↗<small>看看能和朋友一起做的事。</small></span></button>
     </div>
     <canvas class="weather" aria-hidden="true"></canvas>

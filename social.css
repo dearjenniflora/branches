@@ -1,13 +1,7 @@
 body[data-view="loading"]::before {content:none}
 /* A fixed set of landmarks; the artwork stays in the same coordinates all year. */
 .keepsake {width:50px; height:50px; flex:none; filter:drop-shadow(0 4px 6px #60331132)}
-.grove-art .keepsake {position:relative;width:clamp(42px,4.7vw,80px);height:auto;transition:transform .4s var(--ease);filter:drop-shadow(0 0 8px #ffde93)}
-.grove-art .tree-star {display:grid;place-content:center}
-.grove-art .letter .keepsake {transform-origin:50% 5%;animation:sway 6s ease-in-out infinite alternate}
-@keyframes sway {from{rotate:-6deg} to{rotate:7deg}}
-.grove.still .keepsake {animation:none}
-.grove-art button:is(:hover,:focus-visible) .keepsake {transform:scale(1.16)}
-.grove-art button span {font-weight:600;text-align:center;padding:10px 18px}
+.grove-art button span {font-weight:600;text-align:center;padding:10px 18px;width:max-content;max-width:min(256px,94vw);white-space:normal}
 .grove-art small {display:block;font:13px/1.8 sans-serif;opacity:.85}
 .grove-art button.waiting::after {content:"";position:absolute;top:3%;right:4%;width:10px;height:10px;border:2px solid #fff7da;background:#cd5336;border-radius:50%;box-shadow:0 0 18px 8px #ffcf70}
 #homeReturn {position:absolute;top:calc(100% + 12px);left:0;pointer-events:auto}
@@ -87,9 +81,6 @@ body[data-view="loading"]::before {content:none}
   .brand-en {font-size:6px}
   .nav-links {gap:5px}
   .theme-switch button {width:26px}
-}
-@media(prefers-reduced-motion:reduce) {
-  .grove-art .letter .keepsake {animation:none}
 }
 /* Keep the seasonal illustration inside the same frame as its neighbours. */
 .branch-grid .branch-node[data-slug="echo-lake"] .branch-art::before {background:linear-gradient(160deg,#264d57b8,#29708ad9),url(assets/tree/spring-card.webp) center/cover}

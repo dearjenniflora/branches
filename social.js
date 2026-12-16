@@ -135,11 +135,11 @@ async function refreshLibrary() {
     catch (error) { work.push(Promise.reject(error)); }
   }
   if (user) work.push(questionBoxRequest("mine").then(data =>
-    data.boxes.map(box => ({...box, kind: "letter", href: manageHash(box.id)}))));
+    data.boxes.map(box => ({...box, slug: BOX_BRANCH, href: manageHash(box.id)}))));
   for (const box of guests) {
     work.push((async () => {
       const data = await questionBoxRequest("summary", {boxId: box.id, ownerToken: box.ownerToken});
-      return [{ kind: "letter", title: box.title, id: box.id, guest: true, href: manageHash(box.id, box.ownerToken),
+      return [{ slug: BOX_BRANCH, title: box.title, id: box.id, guest: true, href: manageHash(box.id, box.ownerToken),
         pending: data?.pending || 0, latest: data?.latest }];
     })());
   }
@@ -150,7 +150,7 @@ async function refreshLibrary() {
           const entries = read("branches.christmas.mail." + id, {})?.entries;
           const seen = new Map(Array.isArray(entries) ? entries : []);
           const unread = page?.messages.filter(msg => !seen.get(msg.id)) || [];
-          return [{ kind: "lantern", title: (tree.name || "我") + "的圣诞树", guest: !tree.account, id,
+          return [{ slug: CHRISTMAS_BRANCH, title: (tree.name || "我") + "的圣诞树", guest: !tree.account, id,
             href: "./christmas/?owner=" + id + "&book=1",
             pending: unread.length, latest: unread[0]?.created_at, more: !!page?.nextBefore }];
         })());
@@ -164,12 +164,11 @@ async function refreshLibrary() {
   const active = rows.filter(row => row.pending);
   const total = active.reduce((n,row) => n + row.pending, 0);
   for (const pin of app.querySelectorAll(".tree-star")) {
-    const isBox = pin.classList.contains("letter");
-    const slug = isBox ? BOX_BRANCH : CHRISTMAS_BRANCH;
-    const waiting = active.filter(item => pin.classList.contains(item.kind));
+    const slug = pin.dataset.branch;
+    const waiting = active.filter(item => item.slug === slug);
     pin.classList.toggle("waiting", !!waiting.length);
     pin.querySelector("small").textContent = waiting.length
-      ? (isBox ? "查看待回答的问题 ↗" : "翻阅未读祝福 ↗")
+      ? (slug === BOX_BRANCH ? "查看待回答的问题 ↗" : "翻阅未读祝福 ↗")
       : getBranch(slug).summary;
     pin.onclick = () => {
       if (waiting.length === 1) location.href = waiting[0].href;
@@ -177,7 +176,7 @@ async function refreshLibrary() {
       else go("branch", slug);
     };
   }
-  const questions = active.reduce((n,row) => row.kind === "letter" ? n + row.pending : n, 0);
+  const questions = active.reduce((n,row) => row.slug === BOX_BRANCH ? n + row.pending : n, 0);
   const caption = questions === total ? questions + " 个问题等你回答" :
     questions ? total + " 条消息等你查看" : total + " 封祝福等你拆开";
   root.innerHTML = total ? `<a href="#inbox">${caption} ↗</a>` :
