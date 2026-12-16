@@ -1,4 +1,4 @@
-import { api, activityLink, postalAccount, saveAccount, savedTrees } from "./client.js?v=13";
+import { api, activityLink, postalAccount, saveAccount, savedTrees } from "./client.js?v=14";
 import { createTreeHref } from "./profile.js?v=5";
 
 async function passwordProof(username, password) {
@@ -87,6 +87,15 @@ export async function openAccount(app, currentId, onChange) {
 
   function showAccount(user) {
     saveAccount(user);
+    if (!onChange) {
+      const params = new URLSearchParams(location.search);
+      const resume = params.get("resume");
+      if (resume && user.trees.some(item => item.id === resume)) {
+        const link = activityLink("owner", resume);
+        if (params.has("book")) link.searchParams.set("book", "1");
+        return location.replace(link);
+      }
+    }
     onChange?.();
     status.textContent = "";
     box.innerHTML = `<p class="member-name"></p><div class="postal-saved"></div>

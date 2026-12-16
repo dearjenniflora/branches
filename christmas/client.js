@@ -112,8 +112,8 @@ export async function api(path, { body, key, csv, photo } = {}) {
   if (!response.ok || !result) {
     const error = new Error(result?.error || "邮局暂时忙，请稍后再试。");
     error.status = response.status;
-    if ((response.status === 401 || (response.status === 403 && path.split("/")[2]?.startsWith("owner"))) &&
-        key && key === postalAccount()?.token) saveAccount(null);
+    // A single tree's access denial does not invalidate the signed-in account.
+    if (response.status === 401 && key && key === postalAccount()?.token) saveAccount(null);
     throw error;
   }
   return result;
@@ -125,13 +125,55 @@ export function countVisit(event = "page") {
 
 export function savedTrees() {
   return Object.entries(ownTrees())
-    .filter(([id, tree]) => uuid.test(id) && keyPattern.test(tree?.key))
+    .filter(([id, tree]) => uuid.test(id) && keyPattern.test(tree?.key) && !tree.missing)
     .reverse();
+}
+
+export function isMissingTree(error) {
+  return error.status === 404 && error.message === "找不到这棵树，请检查分享链接。";
+}
+
+// A reset may leave several local shortcuts. Keep the keys for a possible
+// restore, but don't automatically reopen a tree the postal API confirmed gone.
+export async function refreshShortcuts(missingId) {
+  if (postalAccount()) await restoreAccountTrees();
+  for (const [id, entry] of savedTrees()) {
+    if (id !== missingId) {
+      try {
+        await api("trees/" + id);
+        return activityLink("owner", id);
+      } catch (error) {
+        if (!isMissingTree(error)) throw error;
+      }
+    }
+    const trees = ownTrees();
+    if (trees[id]?.key !== entry.key) continue;
+    trees[id].missing = true;
+    if (!keep("trees", JSON.stringify(trees))) throw new Error("请允许浏览器保存网站数据后重试。");
+  }
+  return latestOwnerLink();
 }
 
 export function latestOwnerLink() {
   const last = savedTrees()[0];
   return last ? activityLink("owner", last[0]) : null;
+}
+
+// Recover a missing tree list only from a server-verified session. Never use a
+// visitor ID, nickname or public tree link as proof of ownership.
+export async function restoreAccountTrees() {
+  const session = postalAccount();
+  if (!session) return;
+  let account;
+  try {
+    account = await api("account", { key: session.token });
+  } catch (error) {
+    if (error.status === 401) return;
+    throw error;
+  }
+  if (postalAccount()?.token !== session.token) return;
+  saveAccount(account);
+  return account;
 }
 
 export async function createTree(data) {
