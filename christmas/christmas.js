@@ -876,7 +876,7 @@ async function start() {
     return enter(app, params.get("eve"));
   }
   if (params.has("account")) {
-    const { openAccount } = await import("./account.js?v=5");
+    const { openAccount } = await import("./account.js?v=6");
     const current = params.get("tree");
     return openAccount(app, uuid.test(current) ? current : null);
   }

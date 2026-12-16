@@ -12,7 +12,7 @@ function accountLink() {
 async function mountAccount(host) {
   host.textContent = "正在打开账号…";
   try {
-    const { openAccount } = await import("./christmas/account.js?v=5");
+    const { openAccount } = await import("./christmas/account.js?v=6");
     if (host.isConnected) await openAccount(host, null, refreshIdentity);
   } catch (error) {
     host.textContent = error.message;
