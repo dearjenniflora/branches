@@ -375,7 +375,7 @@ async function bindTree(db, id, ownerKey, username) {
 async function accountRequest(request, env, action) {
   const db = env.DB;
   const post = request.method === "POST";
-  let token = bearer(request), username;
+  let token = bearer(request), username, friendNumber;
   if (post && action === "logout") {
     await db.prepare("DELETE FROM postal_sessions WHERE token_hash = ?").bind(await hash(token)).run();
     return json({ signedOut: true });
@@ -389,9 +389,14 @@ async function accountRequest(request, env, action) {
     // Domain-separated PBKDF2 proof from the client. Only its hash is stored.
     const verifier = await hash(input.proof);
     if (action === "register") {
-      const created = await db.prepare("INSERT INTO postal_accounts(username, proof_hash) VALUES (?, ?) ON CONFLICT DO NOTHING")
-        .bind(username, verifier).run();
-      if (!created.meta.changes) fail(409, "这个账号已注册，请登录或换一个账号。");
+      // Each edition has its own append-only account table. Take the ordinal
+      // from this insert, so simultaneous signups never share a count.
+      const created = await db.prepare(`
+        INSERT INTO postal_accounts(username, proof_hash) VALUES (?, ?)
+        ON CONFLICT DO NOTHING RETURNING rowid AS ordinal
+      `).bind(username, verifier).first();
+      if (!created) fail(409, "这个账号已注册，请登录或换一个账号。");
+      friendNumber = created.ordinal;
     } else {
       const row = await db.prepare("SELECT proof_hash FROM postal_accounts WHERE username = ?").bind(username).first();
       if (!await equalSecret(verifier, row?.proof_hash)) fail(401, "账号或密码不正确。");
@@ -413,7 +418,7 @@ async function accountRequest(request, env, action) {
     SELECT t.id, t.name FROM postal_trees p JOIN trees t ON p.tree_id = t.id
     WHERE p.username = ? ORDER BY t.created_at
   `).bind(username).all();
-  return json({ username, token, trees });
+  return json({ username, token, trees, friendNumber });
 }
 
 async function createTree(db, input, user) {

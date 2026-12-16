@@ -655,6 +655,34 @@ async function owner(id) {
     document.title = treeTitle(tree) + " · 枝间";
     showAvatar($("#tree-avatar"), tree.avatar, tree.name);
   }
+  let invited = false;
+  function afterShare() {
+    if ($("#poster-editor").hidden || document.querySelector("dialog[open]")) return;
+    const flag = "postal.join-offered." + id;
+    try { invited ||= localStorage.getItem(flag) === "yes"; } catch {}
+    if (invited || tree.viaAccount || postalAccount() || !ownTrees()[id]?.key) {
+      history.back();
+      return;
+    }
+    const prompt = document.createElement("dialog");
+    prompt.className = "gift-dialog join-prompt";
+    prompt.setAttribute("aria-labelledby", "join-heading");
+    prompt.innerHTML = `
+      <p class="eyebrow">✦　圣诞邮局　✦</p>
+      <h2 id="join-heading">给这棵树留个地址吧</h2>
+      <p>免费注册，把圣诞树和朋友的来信存进账号。换了手机，也能回来拆信。</p>
+      <a class="button" href="./?account=1&tree=${id}&after=share">注册并保存圣诞树</a>
+      <button type="button" class="plain">下次再说</button>`;
+    document.body.append(prompt);
+    prompt.querySelector("button").onclick = () => prompt.close();
+    prompt.onclose = () => {
+      prompt.remove();
+      if (!$("#poster-editor").hidden) history.back();
+    };
+    prompt.showModal();
+    invited = true;
+    try { localStorage.setItem(flag, "yes"); } catch {}
+  }
   const editor = $("#poster-content");
   const reload = $("#poster-reload");
   const meter = posterMeter(editor);
@@ -671,7 +699,7 @@ async function owner(id) {
     fullTree.src = treeStyles.classic.full;
     let timer;
     try {
-      const poster = new URL("./poster.js?v=11", import.meta.url);
+      const poster = new URL("./poster.js?v=12", import.meta.url);
       const qr = new URL("./vendor/qrcodegen.js", import.meta.url);
       if (attempts++) {
         for (const url of [poster, qr]) url.searchParams.set("retry", Date.now());
@@ -681,7 +709,7 @@ async function owner(id) {
         new Promise((_, reject) => { timer = setTimeout(reject, 10000); })
       ]);
       if (!editor.isConnected) return;
-      posterView = mountPoster(editor, invite, tree, $("#poster-edit"), qrcodegen, saveProfile, meter);
+      posterView = mountPoster(editor, invite, tree, $("#poster-edit"), qrcodegen, saveProfile, meter, afterShare);
     } catch {
       meter.stop("海报加载失败，请检查网络后重试。");
       reload.hidden = false;
@@ -730,6 +758,7 @@ async function owner(id) {
     }
   }
   function showView(id) {
+    if (id !== "poster-editor") document.querySelector(".join-prompt")?.close();
     notice("");
     const returningFromExport = !$("#tree-album").hidden;
     particles.show(id === "tree-particles");
@@ -847,7 +876,7 @@ async function start() {
     return enter(app, params.get("eve"));
   }
   if (params.has("account")) {
-    const { openAccount } = await import("./account.js?v=4");
+    const { openAccount } = await import("./account.js?v=5");
     const current = params.get("tree");
     return openAccount(app, uuid.test(current) ? current : null);
   }

@@ -33,8 +33,10 @@ for (const origin of ["http://127.0.0.1:8000", "https://branches.dearjenniflora.
       call("christmas-api/account/" + op, { username, proof: "a".repeat(64) }, token);
     const box = (operation, args, token, status) =>
       call("", { action: "questionBox", operation, ...args }, token, status);
-    const { token } = await account("register", "owner");
-    const other = (await account("register", "friend")).token;
+    const { token, friendNumber } = await account("register", "owner");
+    assert.equal(friendNumber, 1);
+    const { token: other, friendNumber: next } = await account("register", "friend");
+    assert.equal(next, 2);
     const created = await box("create", { title: "来信" }, token, 201);
     assert.equal(created.ownerToken, undefined);
     const id = { boxId: created.id };
@@ -56,7 +58,9 @@ for (const origin of ["http://127.0.0.1:8000", "https://branches.dearjenniflora.
     assert.deepEqual((await box("receipts", { submitterId: "c".repeat(32) })).receipts, []);
     await account("logout", "owner", token);
     await box("adminList", id, token, 401);
-    const again = (await account("login", "owner")).token;
+    const login = await account("login", "owner");
+    assert.equal(login.friendNumber, undefined);
+    const again = login.token;
     assert.equal((await box("mine", {}, again)).boxes[0].pending, 1);
     const [q] = (await box("adminList", id, again)).questions;
     assert.equal(q.content, "最近好吗？");

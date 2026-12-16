@@ -5,8 +5,8 @@ body[data-view="loading"]::before {content:none}
 .grove-art small {display:block;font:13px/1.8 sans-serif;opacity:.85}
 .grove-art button.waiting::after {content:"";position:absolute;top:3%;right:4%;width:10px;height:10px;border:2px solid #fff7da;background:#cd5336;border-radius:50%;box-shadow:0 0 18px 8px #ffcf70}
 .home-links {position:absolute;top:calc(100% + 12px);left:0;display:flex;flex-wrap:wrap;gap:8px;pointer-events:auto}
-.home-links .snowpost-entry {font-size:14px;color:#ffe2a9;background:#192b46;box-shadow:0 3px 12px #142d2825;border-radius:30px;padding:9px 15px;white-space:nowrap;text-decoration:none}
-.home-links .snowpost-entry:hover {text-decoration:underline;text-underline-offset:3px}
+.home-links :is(.snowpost-entry,.postal-paid) {font-size:14px;color:#ffe2a9;background:#192b46;box-shadow:0 3px 12px #142d2825;border-radius:30px;padding:9px 15px;white-space:nowrap;text-decoration:none}
+.home-links :is(.snowpost-entry,.postal-paid):hover {text-decoration:underline;text-underline-offset:3px}
 #homeReturn a {display:inline-block;text-decoration:none;background:var(--grove-paper);border-radius:30px;padding:9px 15px;font-size:14px}
 .home-inner:focus-within .floating-needs:has(.need-chip:focus),.home-inner:has(.need-box:focus-within) .floating-needs {display:flex}
 .floating-needs {display:none}
@@ -73,7 +73,7 @@ body[data-view="loading"]::before {content:none}
   .library-row {gap:10px;padding-inline:0}
   .library-row b {font-size:18px}
   .home-links {width:100%;justify-content:center;gap:5px}
-  .home-links .snowpost-entry, #homeReturn a {padding:9px 10px;font-size:13px}
+  .home-links :is(.snowpost-entry,.postal-paid), #homeReturn a {padding:9px 10px;font-size:13px}
 }
 @media(max-width:365px) {
   .brand img {width:23px}
@@ -101,3 +101,9 @@ body[data-view="loading"]::before {content:none}
 .branch-node[data-slug="impressions"] .branch-art::before {background:#fff8ed}
 .branch-node[data-slug="impressions"] .branch-art img {width:96%;height:94%;object-fit:contain;filter:none;mix-blend-mode:multiply}
 @media(min-width:1200px){.branch-grid:has([data-slug="impressions"]){grid-template-columns:repeat(5,minmax(0,1fr));gap:24px}}
+
+.postal-editions { display:inline-flex; align-items:center; gap:6px; max-width:100% }
+.home-links .postal-paid { color:var(--ink); background:var(--grove-paper); box-shadow:inset 0 0 0 1px var(--line) }
+.identity .welcome-card { text-align:center; padding:18px 8px; margin:12px 0; border-block:1px solid var(--line); font:500 20px/1.7 var(--serif) }
+.identity .welcome-card :is(small,span) { display:block; font-size:13px; color:var(--ink-soft) }
+.identity .welcome-card strong { font:italic 2em Georgia,serif; vertical-align:middle }

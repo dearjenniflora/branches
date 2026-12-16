@@ -51,9 +51,16 @@ export async function openAccount(app, currentId, onChange) {
   const toggle = form.querySelector("#postal-switch");
   const repeat = form.querySelector("#postal-confirm");
   const pass = form.querySelector("#postal-password");
+  const pending = currentId && new URLSearchParams(location.search).get("after") === "share"
+    ? savedTrees().find(([id, tree]) => id === currentId && !tree.account)?.[1] : null;
+  const note = document.createElement("p");
+  note.id = "binding-note";
+  note.textContent = pending ? "注册后将「" + pending.name + "」的圣诞树存入新账号，绑定后无法改绑。" : "";
+  submit.before(note);
   let register = Boolean(currentId);
   function setMode() {
-    submit.textContent = register ? "注册枝间账号" : "登录枝间";
+    note.hidden = !register || !pending;
+    submit.textContent = register ? (pending ? "注册并保存这棵树" : "注册枝间账号") : "登录枝间";
     toggle.textContent = register ? "已有账号？登录" : "还没有账号？注册";
     pass.autocomplete = register ? "new-password" : "current-password";
     repeat.required = register;
@@ -80,7 +87,22 @@ export async function openAccount(app, currentId, onChange) {
       const proof = await passwordProof(username, pass.value);
       const user = await api(register ? "account/register" : "account/login", { body: { username, proof } });
       form.reset();
-      showAccount(user);
+      if (register && pending) {
+        // Keep the new login even if the separate tree binding must be retried.
+        saveAccount(user);
+        status.textContent = "账号已注册，正在保存圣诞树…";
+        try {
+          const linked = await api("account/bind", {
+            key: user.token, body: { id: currentId, ownerKey: pending.key }
+          });
+          if (postalAccount()?.token !== user.token) return location.reload();
+          showAccount({ ...linked, friendNumber: user.friendNumber });
+        } catch (error) {
+          if (postalAccount()?.token !== user.token) return location.reload();
+          showAccount(user);
+          status.textContent = "账号已注册，尚未确认树已存入账号。" + error.message;
+        }
+      } else showAccount(user);
     } catch (error) { status.textContent = error.message; }
     finally { submit.disabled = toggle.disabled = false; }
   };
@@ -140,6 +162,18 @@ export async function openAccount(app, currentId, onChange) {
         } catch (error) { status.textContent = error.message; bind.disabled = false; }
       };
       list.append(hint, bind);
+    }
+    if (Number.isSafeInteger(user.friendNumber) && user.friendNumber > 0) {
+      const saved = currentId && user.trees.some(tree => tree.id === currentId);
+      const welcome = document.createElement("div");
+      welcome.className = "welcome-card";
+      welcome.tabIndex = -1;
+      welcome.innerHTML = `<small>✦　枝间 · BRANCHES　✦</small>
+        <p>谢谢你，成为枝间的<br>第 <strong>${user.friendNumber}</strong> 位朋友</p>
+        <span>${saved ? "树已存好。明年，也回来读读这些信吧。" : "很高兴，在这个冬天遇见你。"}</span>`;
+      box.prepend(welcome);
+      welcome.focus({ preventScroll: true });
+      welcome.scrollIntoView({ block: "nearest" });
     }
     if (user.trees.length) list.insertAdjacentHTML("beforeend", "<span class='muted'>已存入账号的树，换设备登录后也能打开。</span>");
     box.querySelector("#postal-logout").onclick = async event => {

@@ -52,11 +52,11 @@ async function exportPng(canvas) {
   if (canvas.toBlob && !/MicroMessenger/i.test(navigator.userAgent)) {
     const blob = await withTimeout(new Promise(resolve => canvas.toBlob(resolve, "image/png")), 4000)
       .catch(() => null);
-    if (blob?.size) return URL.createObjectURL(blob);
+    if (blob?.size) return { src: URL.createObjectURL(blob), blob };
   }
   const data = canvas.toDataURL("image/png");
   if (!data.startsWith("data:image/png")) throw new Error();
-  return data;
+  return { src: data };
 }
 
 function themeColors() {
@@ -236,7 +236,7 @@ function drawPoster(canvas, { colors, qr, nickname, avatar, avatarImage, tree })
   paintSharing(ctx, colors, qr, nickname);
 }
 
-export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, saveProfile, meter) {
+export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, saveProfile, meter, afterShare) {
   if (!inviteUrl.searchParams.has("t") || Array.from(inviteUrl.searchParams).length !== 1 || inviteUrl.hash) {
     throw new Error("分享海报需要好友留言链接。");
   }
@@ -255,11 +255,47 @@ export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, savePr
       </div>
       <div id="poster-share">
         <p id="poster-tip">微信中<strong>长按上方图片</strong>即可保存</p>
+        <div class="poster-send">
+          <button class="button" type="button" id="poster-native" hidden>分享海报</button>
+          <button class="button" type="button" id="poster-done">我已分享</button>
+        </div>
+        <p class="muted" role="status" id="poster-share-status"></p>
         <a id="poster-save" download="枝间圣诞邮局-分享海报.png">打开浏览器下载高清海报</a>
         <p id="poster-browser-help" class="muted" hidden>如需在浏览器下载，请到「管理圣诞树」复制私人管理链接，在浏览器打开并重新生成海报。请勿转发私人链接。</p>
       </div>
   `;
   const find = selector => section.querySelector(selector);
+  const native = find("#poster-native");
+  const done = find("#poster-done");
+  const feedback = find("#poster-share-status");
+  let file;
+  function offerShare(blob) {
+    file = null;
+    feedback.textContent = "";
+    if (blob && navigator.share && navigator.canShare && window.File) {
+      try {
+        const png = new File([blob], "枝间圣诞邮局.png", { type: "image/png" });
+        if (navigator.canShare({ files: [png] })) file = png;
+      } catch {}
+    }
+    native.hidden = !file;
+    done.classList.toggle("secondary", !!file);
+  }
+  done.onclick = afterShare;
+  native.onclick = async () => {
+    if (!file || native.disabled) return;
+    native.disabled = done.disabled = true;
+    const sent = file;
+    try {
+      // Share only the rendered invitation. Never include the owner URL.
+      await navigator.share({ files: [sent] });
+      if (sent === file && !share.hidden) afterShare();
+    } catch (error) {
+      if (error.name !== "AbortError") feedback.textContent = "请长按或下载海报，分享后点「我已分享」。";
+    } finally {
+      native.disabled = done.disabled = false;
+    }
+  };
   const nicknameInput = find("#poster-nickname");
   const save = find("#poster-save");
   const share = find("#poster-share");
@@ -310,7 +346,7 @@ export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, savePr
         if (!editing) meter.done(2);
         drawPoster(canvas, { colors, qr, nickname, avatar, avatarImage, tree });
         if (editing) return;
-        const src = await exportPng(canvas);
+        const { src, blob } = await exportPng(canvas);
         if (revision !== version) {
           if (src.startsWith("blob:")) URL.revokeObjectURL(src);
           return;
@@ -321,6 +357,7 @@ export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, savePr
         if (revision !== version) return;
         if (!await meter.finish() || revision !== version) return;
         meter.stop();
+        offerShare(blob);
         save.href = src;
         output.hidden = share.hidden = edit.hidden = false;
         countVisit("poster");

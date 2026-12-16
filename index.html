@@ -82,7 +82,7 @@
   <link rel="stylesheet" href="branches.css" />
   <link rel="stylesheet" href="tree.css?v=art2" />
 
-  <link rel="stylesheet" href="social.css?v=impressions1" />
+  <link rel="stylesheet" href="social.css?v=postal-friends1" />
 </head>
 
 <body>
@@ -92,7 +92,7 @@
   <script src="petals.js"></script>
   <script src="seasons.js?v=postal-stars2"></script>
   <script src="impressions/client.js"></script>
-  <script src="social.js?v=impressions1"></script>
+  <script src="social.js?v=postal-friends1"></script>
   <script>
     /* =========================================================
        BRANCHES MVP
@@ -590,7 +590,10 @@
                   onclick="go('branch','${b.slug}')">${b.displayName} ↗</button>`).join("")}
               </div>
               <div class="home-links">
-                <a class="snowpost-entry" href="https://snowpost.dearjenniflora.com/" referrerpolicy="no-referrer">圣诞邮局 · 免费版 ↗</a>
+                <div class="postal-editions" role="group" aria-label="圣诞邮局版本，账号和树分别保存">
+                  <a class="snowpost-entry" href="https://snowpost.dearjenniflora.com/" referrerpolicy="no-referrer">圣诞邮局 · 免费版 ↗</a>
+                  <a class="postal-paid" href="#branch/christmas-post-office" aria-label="圣诞邮局付费版，含可选付费功能">付费版 ↗</a>
+                </div>
                 <div id="homeReturn"></div>
               </div>
             </section>
