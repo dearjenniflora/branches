@@ -109,7 +109,7 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, mailbox) {
         button.textContent = "随信明信片 ✦";
         button.onclick = async () => {
           button.disabled = true;
-          try { (await import("./eve.js?v=1")).attachment(message); }
+          try { (await import("./eve.js?v=2")).attachment(message); }
           catch { button.textContent = "附件加载失败，点此重试"; }
           finally { button.disabled = false; }
         };

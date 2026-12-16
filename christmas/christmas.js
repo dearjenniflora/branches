@@ -241,7 +241,7 @@ async function guest(id) {
     const invite = location.hash.match(/^#eve=([a-f0-9]{64})$/);
     if (invite) {
       // A failed optional invitation must never turn a successful greeting into an error.
-      import("./eve.js?v=1").then(m => m.afterGreeting(dialog, id, invite[1], receipt)).catch(() => {});
+      import("./eve.js?v=2").then(m => m.afterGreeting(dialog, id, invite[1], receipt)).catch(() => {});
     }
   });
   $("#again").addEventListener("click", () => {
@@ -665,7 +665,7 @@ async function owner(id) {
   let showCover, importing, bookAttempts = 0;
   function prepareBook() {
     if (!importing) {
-      const path = "./book.js?v=8" + (bookAttempts++ ? "&retry=" + Date.now() : "");
+      const path = "./book.js?v=9" + (bookAttempts++ ? "&retry=" + Date.now() : "");
       importing = import(path).then(({ mountBook }) => {
         showCover = mountBook(root, tree, load, attachPhoto, () => {
           history.pushState({ treeView: "poster-editor" }, "");
@@ -812,7 +812,7 @@ async function lights(id) {
 
 async function start() {
   if (params.has("eve") && !params.has("t") && !params.has("owner")) {
-    const { enter } = await import("./eve.js?v=1");
+    const { enter } = await import("./eve.js?v=2");
     return enter(app, params.get("eve"));
   }
   if (params.has("account")) {

@@ -2,7 +2,7 @@ import { activityLink, api, createTree, keyPattern, savedTrees, visitorId } from
 
 const styles=document.createElement("link");
 styles.rel="stylesheet";
-styles.href=new URL("./eve.css?v=1",import.meta.url);
+styles.href=new URL("./eve.css?v=2",import.meta.url);
 document.head.append(styles);
 const stamp='<span class="eve-stamp" aria-hidden="true"></span>';
 const $=(el,q)=>el.querySelector(q);
@@ -81,12 +81,24 @@ export async function enter(app,id) {
         `<label><input type="radio" name="kind" value="${v}" ${i===0?"checked":""}>${t}</label>`).join("")}</div>
       <div class="eve-row">${field("谁给你写信？","author",24,"寄件人名字")}${field("信里怎么叫你？","call",16,"私下的称呼")}</div>
       ${field("有一件想让对方记得的小事吗？","story",120,"那年分蛋糕，我把唯一一颗草莓让给了他。",true)}
-      ${s.ai?field("来自哪里、说话习惯和不能说的话","style",120,"作品、关系、语气，还有你希望保留的分寸。",true):""}
-      ${s.ai?'<label class="eve-agree"><input type="checkbox" name="ai">允许将登记资料和共谋纸条交给第三方 AI 写信。未开启或生成失败时使用预写信纸。</label>':""}
+      ${s.ai?`<div class="eve-ai">
+        <label class="eve-agree"><input type="checkbox" name="ai" aria-controls="eve-persona"><strong>开启 AI 个性化写信</strong></label>
+        <p class="muted">勾选后，同意将寄件人、称呼、关系、故事、人设和朋友授权的纸条交给 DeepSeek，创作信件和语音台词。未勾选或生成失败时使用预写信纸。</p>
+        <div id="eve-persona" hidden>${field("希望对方用怎样的口吻？","style",120,"作品名、关系、说话习惯，或绝不会说的话。",true)}</div>
+      </div>`:""}
       ${agree("同意制作非官方虚构来信，开启好友共谋。朋友看不到登记资料。普通祝福和照片不会用于写信。")}
       <p class="muted">${s.ai?"":"本次使用预写信纸，"}随信附插画和设备合成朗读。每码绑定一棵树。北京时间 12 月 24 日 19:45 前可撤回。</p>
       ${submit("开通隐藏邮路")}</form>${back}`);
     $(panel,"strong").textContent=name;
+    if (s.ai) {
+      const toggle=$(panel,"[name=ai]");
+      const sync=()=>{
+        $(panel,"#eve-persona").hidden=!toggle.checked;
+        $(panel,"[name=style]").disabled=!toggle.checked;
+      };
+      toggle.onchange=sync;
+      sync();
+    }
     bind($(panel,"form"),async data=>{
       await call({...data,action:"open",consent:!!data.consent,ai:!!data.ai});
       location.reload();
@@ -94,7 +106,7 @@ export async function enter(app,id) {
     return;
   }
   screen("异世界来信",`<p class="eve-verse">${s.closed?"信已封好，正在赶往你的世界。":s.count?"有人悄悄讲起了你。":"把邀请交给一个懂你的人吧。"}</p>
-    <p class="muted">已收到 ${s.count} / 8 张共谋纸条<br>北京时间 12 月 24 日 20:00 · 送到原祝福册</p>
+    <p class="muted">${s.usesAI===true?"AI 个性化写信已开启<br>":s.usesAI===false?"已选择预写信纸<br>":""}已收到 ${s.count} / 8 张共谋纸条<br>北京时间 12 月 24 日 20:00 · 送到原祝福册</p>
     ${s.invite && s.count<8?`<button class="button" data-copy="friend">复制共谋邀请</button>
       <p class="muted">私发给知情的亲友。写完普通祝福后，才会看见共谋邀请。12 月 24 日 19:45 截邮。</p>`:""}
     <button class="button secondary" data-copy="ordinary">复制普通邀请</button>
@@ -147,7 +159,7 @@ export async function afterGreeting(dialog,id,token,requestId) {
     <button class="button" data-join>悄悄帮个忙</button>
     <form hidden><label>有哪个瞬间，你觉得这位朋友特别值得被爱？
     <textarea required rows="4" maxlength="120" name="memory" placeholder="也可以写一句你想嘱咐寄件人的话。"></textarea></label>
-    ${agree("同意"+(ai?"将纸条交给第三方 AI ":"用这张纸条")+"制作虚构来信。收信人会看到原文，其他朋友看不到。请勿填写隐私。")}
+    ${agree("同意"+(ai?"将这张纸条交给 DeepSeek AI ":"用这张纸条")+"制作虚构来信。收信人会看到原文，其他朋友看不到。请勿填写隐私。")}
     ${submit("悄悄封好")}</form>`;
   dialog.insertBefore(box,$(dialog,"a"));
   const join=$(box,"[data-join]"), form=$(box,"form");
@@ -160,14 +172,14 @@ export async function afterGreeting(dialog,id,token,requestId) {
 }
 
 export function attachment(message) {
-  const {voice,memories,call}=JSON.parse(message.eve_card);
+  const {voice,memories,call,generated}=JSON.parse(message.eve_card);
   const dialog=document.createElement("dialog");
   dialog.className="gift-dialog eve";
   dialog.setAttribute("aria-label","随信明信片");
   dialog.innerHTML=`<canvas width="800" height="1200"></canvas>
     <a download="异世界明信片.png" hidden class="plain">保存明信片</a>
     <button class="button" data-play>▷ 听随信留言</button>
-    <p class="muted">设备合成朗读 · 非本人录音</p><p class="eve-verse" hidden></p>
+    <p class="muted">${generated?"AI 创作 · ":""}设备合成朗读 · 非本人录音</p><p class="eve-verse" hidden></p>
     <button class="plain" data-close>收好明信片</button>`;
   const play=$(dialog,"[data-play]"), line=$(dialog,".eve-verse");
   line.textContent=voice;

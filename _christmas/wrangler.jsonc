@@ -3,6 +3,7 @@
   "main": "worker.mjs",
   "compatibility_date": "2026-11-01",
   "triggers": { "crons": ["45-59 11 24 12 *", "0-10 12 24 12 *"] },
+  "services": [{ "binding": "EVE_WRITER", "service": "branchesai", "entrypoint": "ChristmasWriter" }],
   "workers_dev": false,
   "preview_urls": false,
   "route": {

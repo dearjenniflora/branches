@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {runtime} from "./local.mjs";
 import worker from "../worker.mjs";
 import {delivery, dispatch} from "../eve.mjs";
+import {generate} from "../deepseek.mjs";
 import {writeLetter} from "../compose.mjs";
 
 test.beforeEach(t=>t.mock.timers.enable({apis:["Date"],now:delivery-86400000}));
@@ -94,7 +95,7 @@ test("无模型回退不冒充朋友，保留关系语气和字数限制",async(
 });
 test("开启 AI 后只发送授权登记字段和纸条，普通祝福、凭证不出站",async t=>{
   const {env,request,path,ownerKey:key}=await fixture();
-  Object.assign(env,{EVE_MODEL:"stub",EVE_API_KEY:"mock",EVE_ENDPOINT:"https://example.invalid"});
+  env.EVE_WRITER={compose:material=>generate("mock",material)};
   await request(path+"eve",key,{...profile,ai:true},201);
   const {invite}=await request(path+"eve",key);
   const note={visitorId:uuid(),requestId:uuid(),memory:"她总帮我带早餐",ai:true,consent:true};
@@ -110,6 +111,41 @@ test("开启 AI 后只发送授权登记字段和纸条，普通祝福、凭证�
   await dispatch(env,delivery-1000);
   await dispatch(env,delivery);
   assert.equal(stub.mock.callCount(),1);
-  assert.deepEqual(JSON.parse(payload.messages[1].content),{kind:"dream",author:"星野",call:"小满",story:"一起去看雪",style:"",ai:true,memory:[note.memory]});
-  assert.match((await request(path+"owner",key)).messages[0].body,/热牛奶/);
+  assert.deepEqual(JSON.parse(payload.messages[1].content),{kind:"dream",寄件人即信里的我:"星野",收信人即信里的你:"小满",story:"收信人口述（原话里的我就是小满）「一起去看雪」",style:"",memory:["朋友谈收信人小满「"+note.memory+"」"]});
+  const msg=(await request(path+"owner",key)).messages[0];
+  assert.match(msg.body,/热牛奶/);
+  assert.ok(JSON.parse(msg.eve_card).generated);
+  assert.equal(payload.model,"deepseek-flash");
+  assert.equal(payload.response_format.type,"json_object");
+});
+test("未授权不用模型，朋友必须同意 AI 用途，截邮前不生成",async t=>{
+  const {env,request,path,ownerKey:key}=await fixture();
+  const compose=t.mock.fn(async()=>({body:"你留在公交车最后一排的那盏小灯，我记得。有时候，等人的人也值得被人等。圣诞快乐，今晚还想和你一起听那首歌。",audio:"今天换我来等你。"}));
+  env.EVE_WRITER={compose};
+  assert.equal((await request(path+"eve",key)).ai,true);
+  await request(path+"eve",key,{...profile,style:"不发送的设定"},201);
+  const info=await request(path+"eve",key);
+  assert.equal(info.usesAI,false);
+  assert.deepEqual(await request(path+"confidant",info.invite),{ai:false});
+  await dispatch(env,delivery);
+  assert.equal(compose.mock.callCount(),0);
+  assert.equal(JSON.parse((await request(path+"owner",key)).messages[0].eve_card).generated,false);
+});
+test("不发空信、不重复称呼，异常或不合适的输出重试后回退", async t=>{
+  const personal={...profile,ai:true,kind:"idol",style:"不暧昧"};
+  const body="小满，你留在公交车最后一排的那盏小灯，我记得。等人的人也值得被人等。圣诞快乐，今晚这首歌送给你和所有支持我的人。";
+  const fn=t.mock.fn(async()=>({body,audio:"小满，圣诞快乐。"}));
+  const out=await writeLetter({EVE_WRITER:{compose:fn}},personal,[]);
+  assert.equal(out.generated,true);
+  assert.equal(out.audio,"小满，圣诞快乐。");
+  assert.deepEqual(fn.mock.calls[0].arguments[0].memory,[]);
+  assert.equal(fn.mock.calls[0].arguments[0].code,undefined);
+  const bad=t.mock.fn(async()=>({body:body+"亲爱的老婆",audio:"晚安。"}));
+  const safe=await writeLetter({EVE_WRITER:{compose:bad}},personal,[]);
+  assert.equal(safe.generated,false);
+  assert.equal(bad.mock.callCount(),2);
+  assert.match(safe.body,/掌声/);
+  const down=t.mock.fn(async()=>{throw Error("timeout")});
+  assert.equal((await writeLetter({EVE_WRITER:{compose:down}},personal,[])).generated,false);
+  assert.equal(down.mock.callCount(),2);
 });

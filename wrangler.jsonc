@@ -9,7 +9,7 @@
 // API_KEY 以 Secret 形式存在 Cloudflare 侧，本文件不含它，deploy 也不会动它。
 {
   "name": "branchesai",
-  "main": "worker.js",
+  "main": "_christmas/ai-entry.mjs",
   "compatibility_date": "2026-09-01",
   // 关掉 Preview URLs：预览地址同样是公开可跑的，会额外消耗 API 额度
   "preview_urls": false,

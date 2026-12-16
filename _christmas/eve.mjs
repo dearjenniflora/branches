@@ -12,13 +12,13 @@ async function prepare(env, row) {
   const db = env.DB;
   const lock = await db.prepare(`UPDATE eve_orders SET locked_until=?
     WHERE receipt=? AND draft IS NULL AND locked_until<?`)
-    .bind(Date.now()+30000,row.receipt,Date.now()).run();
+    .bind(Date.now()+60000,row.receipt,Date.now()).run();
   if (!lock.meta.changes) return;
   const p = JSON.parse(row.profile);
   const {results} = await db.prepare("SELECT memory FROM eve_notes WHERE receipt=?").bind(row.receipt).all();
   const memories = results.map(x=>x.memory);
   const letter = await writeLetter(env,p,memories);
-  const card = JSON.stringify({voice:letter.audio,memories,call:p.call});
+  const card = JSON.stringify({voice:letter.audio,memories,call:p.call,generated:letter.generated});
   await db.batch([
     db.prepare(`UPDATE eve_orders SET draft=?, card=?, profile=NULL, invite=NULL
       WHERE receipt=? AND draft IS NULL`).bind(letter.body,card,row.receipt),
@@ -74,6 +74,7 @@ export async function eve(request,env,id,friend,utils) {
   }
   const granted=!!await db.prepare("SELECT 1 FROM eve_codes WHERE tree_id=?").bind(id).first();
   if (!post) return json({granted,closed,demo,ai:modelEnabled(env),delivery,
+    usesAI:row?.profile ? JSON.parse(row.profile).ai : null,
     invite:closed ? null : row?.invite, count:row?.contributions || 0,
     state:row?.sent ? "sent" : row ? "waiting" : "new"});
   if (demo && input.action==="deliver" && row) {
@@ -92,8 +93,9 @@ export async function eve(request,env,id,friend,utils) {
   }
   if (row || input.action!=="open" || input.consent!==true || !["dream","fave","idol"].includes(input.kind))
     fail(409,"请刷新页面并确认登记信息。");
+  if (input.ai===true && !modelEnabled(env)) fail(503,"AI 写信暂时不可用，请稍后重新提交。");
   const p={kind:input.kind,author:clean(input.author,24,"寄件人"),call:clean(input.call,16,"称呼"),
-    story:clean(input.story,120,"小故事",false),style:clean(input.style,120,"语气",false),
+    story:clean(input.story,120,"小故事",false),style:input.ai===true ? clean(input.style,120,"语气",false) : "",
     ai:input.ai===true && modelEnabled(env)};
   const statements=[];
   if (!granted) {

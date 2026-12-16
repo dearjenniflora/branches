@@ -33,3 +33,7 @@
 .eve input[readonly]{margin:6px 0}
 .eve .eve-row input{min-width:0}
 .eve header{padding-bottom:14px}
+.eve .eve-ai {margin:14px 0;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#0d192f77}
+.eve .eve-ai .eve-agree {margin:0;font-size:15px;color:var(--gold)}
+.eve .eve-ai .muted {margin:5px 0 0;line-height:1.7}
+.eve .eve-ai label:last-child {margin-bottom:0}
