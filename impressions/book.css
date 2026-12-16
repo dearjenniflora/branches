@@ -34,10 +34,18 @@ h2{font-size:clamp(24px,2.25vw,32px);letter-spacing:1px}
 .sample:before{content:"";background:repeating-linear-gradient(45deg,#ebba6273 0 6px,#f8d47a73 6px 12px);position:absolute;width:80px;height:19px;left:39%;top:-10px;transform:rotate(4deg)}
 .sample span{font-weight:600}
 .sample small,label small{float:right;color:var(--muted);font-size:12px;font-weight:400}
-.pair section{display:flex;gap:12px;align-items:baseline;margin-top:14px}
-.pair p{white-space:pre-wrap;flex:1;min-width:0}
-.pair b{flex:none;border-radius:5px;background:#deeaf9;font-size:13px;color:var(--blue);padding:1px 7px}
-.pair section+section b{background:#ffe4da;color:var(--red)}
+.pair{--gutter:clamp(12px,3vw,28px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gutter);margin-top:16px;position:relative;clear:both}
+.pair:not(.writing):after{content:"";position:absolute;inset:2px auto 2px 50%;border-left:1px dashed #d6cdbc}
+.sample .pair{--gutter:24px;margin-top:12px}
+.pair section,.writing label{min-width:0}
+.writing{--gutter:14px;margin-bottom:15px}
+.writing label{margin:0}
+.writing textarea{height:158px;padding:10px 11px;line-height:1.65}
+.writing label+label textarea{border-color:#d8aaa2}
+.writing small{line-height:24px;font-variant-numeric:tabular-nums}
+.pair p{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px;line-height:1.78}
+.pair b{display:inline-block;border-radius:5px;background:#deeaf9;font-size:13px;color:var(--blue);padding:1px 7px}
+.pair>:nth-child(2) b{background:#ffe4da;color:var(--red)}
 label{display:block;font-size:14px;font-weight:600}
 label+label,form p{margin-top:14px}
 input,textarea{display:block;border:1px solid #b1becb;font-size:16px;font-weight:400;border-radius:9px;padding:11px 14px;width:100%;background:#ffffff91;resize:vertical;margin-top:6px}
@@ -65,6 +73,9 @@ main:has(.album){margin-top:12px}
 .tabs [aria-pressed=true]{color:var(--blue);border-color:var(--blue);font-weight:600}
 article{padding:26px 0;border-bottom:1px dashed #cec4b3}
 article header{gap:10px}
+article header>div{min-width:0}
+.export-one{flex:none;color:var(--blue);font-size:14px;border-left:1px solid #d9d2c6;padding:0 0 0 14px;margin-left:4px}
+.export-one:hover{text-decoration:underline}
 article strong{overflow-wrap:anywhere}
 .avatar{flex:none;display:grid;place-items:center;border-radius:50%;width:42px;height:42px;color:#315988;background:#d7e8fb;font:700 20px var(--serif)}
 article:nth-child(even) .avatar{background:#ffe0d5;color:var(--red)}
@@ -78,7 +89,20 @@ dialog::backdrop{background:#11264369;backdrop-filter:blur(4px)}
 .close{position:absolute;top:9px;right:15px;font-size:25px}
 dialog p,.error p{margin:14px 0;line-height:1.8}
 dialog img{width:100%;height:auto;margin-top:14px;border:1px solid #d7d5ca}
-dialog .outline{margin:16px 0}
+dialog .outline{margin:12px 0}
+.export-scope{display:block;color:var(--ink);background:white;border:1px solid #b1becb;border-radius:9px;width:100%;margin:6px 0 16px;padding:10px 12px;font:inherit;font-size:16px;font-weight:400}
+.export-settings{margin-top:20px;min-width:0}
+.export-modes{border:0;padding:0;margin:0 0 16px;display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.export-modes legend{font-size:14px;font-weight:600;padding:0;margin-bottom:6px}
+.export-modes button{border:1px solid #c5cdda;border-radius:9px;font-size:14px;padding:10px 1px;background:#fff}
+.export-modes [aria-pressed=true]{border-color:var(--blue);background:#e1ecfa;color:var(--blue);font-weight:600;box-shadow:inset 0 0 0 1px var(--blue)}
+.export-settings input{display:inline;width:auto;margin:0 3px 0 0;accent-color:var(--blue)}
+.export-settings label{cursor:pointer}
+#byFriend{display:block;color:var(--blue);margin:17px auto 0;font-size:14px;text-decoration:underline;text-underline-offset:4px}
+#pictures .actions{margin-top:12px;gap:8px}
+#pictures .actions>*{margin:0}
+#pictures img{display:block}
+#pictures .hint{margin:6px 0}
 #toast:not(:empty){position:fixed;bottom:8vh;left:50%;transform:translateX(-50%);background:#223c5b;color:white;border-radius:12px;padding:12px 20px;width:max-content;max-width:90vw;z-index:3}
 @media(max-width:790px){
   nav{font-size:13px;height:62px;gap:16px;width:90%}
@@ -97,7 +121,10 @@ dialog .outline{margin:16px 0}
   .lead{margin:4px 0 16px;font-size:14px}
   .sample{font-size:13px;padding:14px;margin-bottom:15px}
   .sample:before{width:65px;height:14px;top:-7px}
-  .sample .pair section{margin-top:6px;gap:7px}
+  .sample .pair{--gutter:19px;margin-top:8px}
+  .sample .pair p{line-height:1.6;margin-top:4px}
+  .writing textarea{height:137px;padding:9px}
+  .writing small{font-size:11px}
   .pair b{font-size:12px}
   input,textarea{padding:9px 12px}
   textarea{height:84px}
@@ -124,3 +151,20 @@ dialog .outline{margin:16px 0}
   .spread:has(textarea) .page{padding-top:17px}
 }
 @media(max-width:790px){.spread:has(textarea) .cover h1{justify-self:start}}
+
+@media(max-width:520px){
+  article header{gap:7px}
+  article .pair{--gutter:24px;margin-top:12px}
+  article a,.mutual,.export-one{font-size:13px}
+  article a{padding:5px 6px}
+  .export-one{padding-left:9px;margin-left:2px}
+  .avatar{height:34px;width:34px;font-size:17px}
+  .export-modes button{font-size:13px}
+}
+@media(max-width:360px){
+  .writing{--gutter:9px}
+  .writing small{font-size:10px}
+  .writing b{padding-inline:5px}
+  .avatar{display:none}
+  dialog{padding:23px 16px}
+}

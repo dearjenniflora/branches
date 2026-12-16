@@ -6,9 +6,9 @@ const date = s => new Date(s.replace(" ","T")+"Z").toLocaleDateString("zh-CN",{m
 const cats = '<img class="cats" src="friends.jpg" alt="两只围着围巾的小猫一起写印象簿">';
 const nickname = '<label class="nickname">你的昵称<input required maxlength="16" name="name" autocomplete="nickname" placeholder="朋友们怎么称呼你？"></label>';
 const demo = [
-  ["小鱼","总戴着耳机坐在最后一排，感觉很难搭话。","现在我一戴耳机，你就凑过来问：“分我一只？”"],
-  ["阿禾","以为你是那种出门会把行程精确到分钟的人。","原来会跟我一起坐反方向的车，然后笑着说：“去看看终点站吧！”"],
-  ["栗子","开学那天你帮我搬箱子，我想，这个人好热心。","三年了，每次我说搬家，你还是第一个问我：“周几？”"]
+  ["小A","总戴着耳机坐在最后一排，感觉很难搭话。","现在我一戴耳机，你就凑过来问：“分我一只？”"],
+  ["小B","以为你是那种出门会把行程精确到分钟的人。","原来会跟我一起坐反方向的车，然后笑着说：“去看看终点站吧！”"],
+  ["小C","开学那天你帮我搬箱子，我想，这个人好热心。","三年了，每次我说搬家，你还是第一个问我：“周几？”"]
 ].map(([name,first,now],i)=>({name,first,now,created_at:year+"-12-"+(15-i)+" 04:00:00",replied:i!==1,id:i}));
 let version=0;
 function note(text) {
@@ -57,7 +57,7 @@ function pair(card) {
 function landing(books) {
   spread(cover(),`<h2>收集朋友眼中的我</h2>
     <p class="lead">发给朋友互填，年末一键导出整本印象簿。</p>
-    <a class="sample" href="#sample"><span>来自小鱼的印象</span><small>翻看示例 ↗</small>${pair(demo[0])}</a>
+    <a class="sample" href="#sample"><span>来自 ${demo[0].name} 的印象</span><small>翻看示例 ↗</small>${pair(demo[0])}</a>
     <form>${nickname}<button class="primary">生成我的邀请　→</button></form>
     <p class="hint">${storageHint()}</p>`);
   if (books.length) root.insertAdjacentHTML("beforeend",'<p class="footer">'+books.map(b=>'<a href="#book/'+b.id+'">'+b.year+' 年印象簿 ↗</a>').join("　")+'</p>');
@@ -86,7 +86,7 @@ function invite(book) {
   }
 }
 function field(key,title,tip) {
-  return `<label>${title}<small>0 / 180</small><textarea required maxlength="180" name="${key}" placeholder="${tip}" rows="3"></textarea></label>`;
+  return `<label><b>${title}</b><small>0 / 180</small><textarea required maxlength="180" name="${key}" placeholder="${tip}" rows="5"></textarea></label>`;
 }
 function writeCard({mine,target,sent,received,allowed}) {
   const who=esc(target.name);
@@ -99,8 +99,8 @@ function writeCard({mine,target,sent,received,allowed}) {
   spread(cover("年末印象簿",target.year,received?"这一次，换你写给我。":"刚认识我的那天，你还记得吗？"),
     `<h2>${received?"回填给":"写给"} ${who}</h2>
     <p class="lead">写下的印象只有 ${who} 能看和导出。</p>
-    <form>${field("first","初印象","第一次见 TA，你心里冒出的那句话是…")}
-    ${field("now","现印象","熟了之后才发现，原来 TA…")}
+    <form><div class="pair writing">${field("first","初印象","初见时，觉得 TA…")}
+    ${field("now","现印象","熟悉以后，发现 TA…")}</div>
     ${mine?'<p>署名　<strong>'+esc(mine.name)+'</strong></p>':nickname}
     <button class="primary">${received?"送出回填":"送出印象，邀请 TA 回填"}　→</button></form>
     <p class="hint">${!mine?"送出后将用这个昵称创建你的印象簿。<br>":""}${storageHint(!!mine)}</p>`+
@@ -124,7 +124,7 @@ function album({book,cards},focus,sample=false) {
     <header class="summary"><div><div class="year">${book.year}　/　${sample?"示例印象簿":"年末印象簿"}</div>
     <h1>${esc(book.name)}的印象簿</h1><p>收到 <strong>${cards.length}</strong> 份印象　·　已互填 <strong>${cards.length-pending}</strong> 份</p></div>${cats}</header>
     <div class="actions">${sample?'<a class="primary" href="#">创建我的印象簿 →</a>':'<button class="primary" id="invite">'+(book.open?"邀请朋友":"恢复接收")+'</button>'}
-    <button class="outline" id="export" ${cards.length?"":"disabled"}>导出全部 ↓</button></div>
+    <button class="outline" id="export" ${cards.length?"":"disabled"}>导出印象 ↓</button></div>
     ${sample?'<p class="hint">以下为虚构示例，可以试试导出。</p>':'<p class="hint">'+(book.open?"仅自己可见":"已暂停接收新印象，朋友仍可回填")+'　<button id="refresh">刷新</button>'+(book.open?'　<button id="pause">暂停接收</button>':'')+'</p>'}
     ${cards.length?`<div class="tabs"><button aria-pressed="true">全部 ${cards.length}</button><button aria-pressed="false">待回填 ${pending}</button></div>`:""}
     <div id="list"></div>
@@ -133,12 +133,17 @@ function album({book,cards},focus,sample=false) {
   const list=root.querySelector("#list");
   function paint(filter) {
     root.querySelectorAll(".tabs button").forEach((b,i)=>b.setAttribute("aria-pressed",String(!!i===filter)));
-    list.innerHTML=cards.filter(c=>!filter||!c.replied).map((c,i)=>`
-      <article id="card${c.id}"><header><span class="avatar">${esc(Array.from(c.name)[0])}</span>
+    list.innerHTML=cards.filter(c=>!filter||!c.replied).map(c=>`
+      <article id="card${c.id}"><header><span class="avatar">${esc(sample?c.name.slice(-1):Array.from(c.name)[0])}</span>
       <div><strong>${esc(c.name)}</strong><time>${date(c.created_at)}</time></div>
-      ${c.replied?'<span class="mutual">✓ 已互填</span>':sample?'<span class="mutual">待回填</span>':'<a href="#write/'+c.sender+'">回填给 TA ↗</a>'}</header>
+      ${c.replied?'<span class="mutual">✓ 已互填</span>':sample?'<span class="mutual">待回填</span>':'<a href="#write/'+c.sender+'">回填给 TA ↗</a>'}
+      <button class="export-one" data-card="${c.id}" aria-label="导出${esc(c.name)}写的印象">导出 ↓</button></header>
       ${pair(c)}</article>`).join("")||'<p class="empty">'+(filter?"都回填好了，明年再见！":"还没有收到印象。<br>把邀请发给最早认识你的那个人吧。")+'</p>';
   }
+  list.onclick=event=>{
+    const action=event.target.closest(".export-one");
+    if (action) showExports(book,cards,action.dataset.card);
+  };
   paint(false);
   root.querySelectorAll(".tabs button").forEach((b,i)=>b.onclick=()=>paint(!!i));
   root.querySelector("#export").onclick=async event=>{
@@ -152,7 +157,7 @@ function album({book,cards},focus,sample=false) {
       if (fresh.cards.length!==cards.length) album(fresh);
       showExports(fresh.book,fresh.cards);
     } catch (e) { note(e.message); }
-    finally {button.disabled=false;button.textContent="导出全部 ↓";}
+    finally {button.disabled=false;button.textContent="导出印象 ↓";}
   };
   if (sample) return;
   root.querySelector("#refresh").onclick=render;
@@ -177,7 +182,7 @@ async function render() {
   scrollTo(0,0);
   const [mode,id,focus]=location.hash.slice(1).split("/");
   try {
-    if (mode==="sample") return album({book:{year,name:"小满"},cards:demo},null,true);
+    if (mode==="sample") return album({book:{year,name:"我"},cards:demo},null,true);
     if (mode==="write") {
       const visit=await api.request("visit",{id});
       if (v===version) writeCard(visit);
