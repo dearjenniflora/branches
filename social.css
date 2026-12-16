@@ -16,9 +16,6 @@ body[data-view="loading"]::before {content:none}
 .branch-node[data-slug="echo-lake"] .branch-art::before {background:linear-gradient(160deg,#264d57b8,#29708ad9),url(assets/tree/spring-card.webp) center/cover}
 .branch-node[data-slug="christmas-post-office"] .branch-art::before {background:linear-gradient(#151e4ad9,#102349ab),url(assets/tree/winter-card.webp) center/cover}
 .branch-art img {width:auto;height:92%}
-.branch-node[data-slug="wish-tree"] .branch-art::before {background:linear-gradient(150deg,#23134388,#102039c4),url(assets/tree/autumn-card.webp) 80% 30%/160%}
-.branch-node[data-slug="wish-tree"] .branch-art::after {content:"✧　　 ⁺　　　　 　✦\A　　✧　　　 ⁺\A ⁺　　　　　　　　✧";white-space:pre;position:absolute;inset:10% 0 0;color:#ffedc4;line-height:4;text-align:center;font-size:clamp(14px,1.6vw,24px)}
-.branch-node[data-slug="wish-tree"] .keepsake {width:33%}
 .account-link,.box-invite,.letter-intro a,.library-tools a,.library footer a,.quiet a:not(.btn) {font-size:14px;text-underline-offset:5px;text-decoration:underline;text-decoration-color:var(--line)}
 .box-auth,.library-head,.library-tools,.library-row,.letter-heading,.library footer {display:flex;align-items:center;gap:16px}
 .box-auth {flex-wrap:wrap;margin:18px 0;line-height:1.6;font-size:14px}
@@ -71,7 +68,6 @@ body[data-view="loading"]::before {content:none}
   .nav-link {white-space:nowrap}
   .branch-art {aspect-ratio:2}
   .branch-art .keepsake {max-width:105px}
-  .branch-node[data-slug=wish-tree] .branch-art::after {line-height:3}
   .library-row {gap:10px;padding-inline:0}
   .library-row b {font-size:18px}
   #homeReturn {left:50%;transform:translateX(-50%);white-space:nowrap}

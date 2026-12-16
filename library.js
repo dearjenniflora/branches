@@ -84,7 +84,7 @@ function clearJoined() {
 }
 
 function saveFavourite(slug) {
-  const saved = new Set(read(STORAGE.saved));
+  const saved = new Set(savedBranchSlugs());
   if (saved.has(slug)) saved.delete(slug);
   else saved.add(slug);
   write(STORAGE.saved, [...saved]);
@@ -92,8 +92,8 @@ function saveFavourite(slug) {
 }
 
 function favouriteList() {
-  const saved = new Set(read(STORAGE.saved));
-  const items = socialBranches.filter(b => b.slug !== WISH_TREE_BRANCH);
+  const saved = new Set(savedBranchSlugs());
+  const items = socialBranches.slice();
   return `<p class="desk-hint">收藏常用的邀请方式，方便下次再来。</p>` +
     items.sort((a,b) => Number(saved.has(b.slug))-Number(saved.has(a.slug))).map(b =>
       `<div class="favourite">${listLink("#branch/"+b.slug,b.displayName,b.summary,b.slug===BOX_BRANCH?"letter":"lantern")}

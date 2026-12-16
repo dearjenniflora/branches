@@ -82,7 +82,7 @@
   <link rel="stylesheet" href="branches.css" />
   <link rel="stylesheet" href="tree.css?v=art2" />
 
-  <link rel="stylesheet" href="social.css?v=stars1" />
+  <link rel="stylesheet" href="social.css?v=postal-stars2" />
 </head>
 
 <body>
@@ -90,8 +90,8 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="petals.js"></script>
-  <script src="seasons.js?v=stars1"></script>
-  <script src="social.js?v=stars1"></script>
+  <script src="seasons.js?v=postal-stars2"></script>
+  <script src="social.js?v=postal-stars2"></script>
   <script>
     /* =========================================================
        BRANCHES MVP
@@ -125,6 +125,7 @@
     const branches = [
       {
         slug: "echo-lake",
+        homeStar: [44.1, 70.4],
         displayName: "回音湖",
         summary: "问朋友一个问题，收下匿名回信，私下接着聊。",
         action: "发起一问",
@@ -133,6 +134,7 @@
       },
       {
         slug: CHRISTMAS_BRANCH,
+        homeStar: [60.7, 34.4],
         displayName: "圣诞邮局",
         summary: "种棵圣诞树，收下好友的祝福。",
         action: "一键创建我的圣诞树",
@@ -141,6 +143,7 @@
         color: "rgba(138,166,139,.44)"
       },
       {
+        // Compatibility for saved links to the postal experience.
         slug: WISH_TREE_BRANCH,
         hideInDiscover: true,
         displayName: "心愿圣诞树",
@@ -264,6 +267,7 @@
 
       {
         slug: "friends-anon-question-box",
+        homeStar: [53.6, 66.8],
         displayName: "匿名提问箱",
         summary: "接收匿名提问，按需公开回答。",
         action: "创建提问箱",
@@ -294,7 +298,7 @@
 
     // Old deep links still work. Only shared experiences appear in discovery.
     const BOX_BRANCH = "friends-anon-question-box";
-    const socialBranches = [BOX_BRANCH, "echo-lake", CHRISTMAS_BRANCH, WISH_TREE_BRANCH].map(getBranch);
+    const socialBranches = [BOX_BRANCH, "echo-lake", CHRISTMAS_BRANCH].map(getBranch);
 
     const state = {
       view: "home",
@@ -636,11 +640,7 @@
       if (/匿名提问|提问箱/.test(need)) return go("branch", BOX_BRANCH);
       state.matchUnavailable = false;
       rememberNeed(need);
-      if (/圣诞贺卡|(?:心愿|星愿|粒子|手势|照片|互动|3d).*圣诞树|圣诞树.*(?:粒子|手势|照片|互动|贺卡)|wish[ -]?tree/i.test(need)) {
-        go("branch", WISH_TREE_BRANCH);
-        return;
-      }
-      if (/圣诞(?:邮局|树|留言|祝福)|christmas\s+tree/i.test(need)) {
+      if (/圣诞(?:邮局|树|留言|祝福|贺卡)|(?:christmas|wish)[ -]?tree/i.test(need)) {
         go("branch", CHRISTMAS_BRANCH);
         return;
       }
@@ -989,7 +989,7 @@
         return "";
       }
 
-      const saved = read(STORAGE.saved);
+      const saved = savedBranchSlugs();
       const isSaved = saved.includes(branch.slug);
       if (branch.slug === WISH_TREE_BRANCH) {
         return `<main aria-label="心愿圣诞树">
@@ -1078,7 +1078,7 @@
                       ${isSaved ? "已收藏 ✓" : "收藏"}
                     </button>
 
-                    ${isChristmas && !isChristmasFile ? `<a id="postalAccount" href="./christmas/?account=1">注册 / 登录</a><button type="button" id="postalDemo" hidden>体验粒子树</button>` : ""}
+                    ${isChristmas && !isChristmasFile ? `<a id="postalAccount" href="./christmas/?account=1">注册 / 登录</a><button type="button" id="postalDemo" hidden>体验心愿圣诞树</button>` : ""}
                   </div>
 
                   ${isChristmas && !isChristmasFile ? `<p id="christmasStatus" class="christmas-status" role="status"></p>` : ""}
@@ -1485,8 +1485,15 @@
        SAVE
     ========================================================= */
 
+    function savedBranchSlugs() {
+      // Read legacy tree bookmarks as postal bookmarks without rewriting stored data on load.
+      const saved = read(STORAGE.saved);
+      if (!Array.isArray(saved)) return [];
+      return [...new Set(saved.map(slug => slug === WISH_TREE_BRANCH ? CHRISTMAS_BRANCH : slug))];
+    }
+
     function toggleSave(slug) {
-      let saved = read(STORAGE.saved);
+      let saved = savedBranchSlugs();
       const wasSaved = saved.includes(slug);
 
       if (wasSaved) {
@@ -1763,7 +1770,7 @@
     function mineTabContent() {
 
       if (state.mineTab === "saved") {
-        const saved = read(STORAGE.saved);
+        const saved = savedBranchSlugs();
 
         if (!saved.length) {
           return empty(
@@ -2213,7 +2220,7 @@
         if (state.currentSlug.startsWith("studio-") || state.currentSlug === "audio-to-everywhere")
           required.push("studio.js?v=seasons");
       } else if (state.view === "mine" || state.view === "inbox") {
-        required.push("library.js?v=2", "library.css?v=1");
+        required.push("library.js?v=postal3", "library.css?v=1");
       }
       if (required.some(path => !readyScreens.has(path))) {
         unmountTree?.();

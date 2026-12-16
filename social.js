@@ -71,8 +71,7 @@ function exploreTogether(event) {
   if (/回音湖|反向匿名|我问大家|朋友匿名回答/.test(need)) return go("branch", "echo-lake");
   if (/收件|收到|未读|查看.*(信|问题)|来信/.test(need)) return go("inbox");
   if (/我的邀请|我的作品|我创建|我发起/.test(need)) return go("mine");
-  if (/心愿|粒子|照片|手势|星光|贺卡|wish[ -]?tree/i.test(need)) return go("branch", WISH_TREE_BRANCH);
-  if (/圣诞|邮局|祝福|写信|寄信|christmas/i.test(need)) return go("branch", CHRISTMAS_BRANCH);
+  if (/圣诞|邮局|祝福|写信|寄信|心愿|粒子|照片|手势|星光|贺卡|wish[ -]?tree|christmas/i.test(need)) return go("branch", CHRISTMAS_BRANCH);
   if (/提问|匿名|问答|问我|问问|留言|真心话|夸夸|问题|树洞|悄悄话|朋友.*问/.test(need)) {
     state.boxDraft = need.replace(/^(我想|我要|帮我)?(开|做|建|创建)?(一个|个)?匿名提问箱[。，！：: ]*/, "");
     go("branch", BOX_BRANCH);
