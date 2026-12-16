@@ -33,3 +33,22 @@ CREATE TABLE IF NOT EXISTS question_box_accounts (
 CREATE INDEX IF NOT EXISTS question_boxes_by_account ON question_box_accounts(username);
 CREATE INDEX IF NOT EXISTS questions_by_device ON questions(submitter_hash, created_at DESC)
   WHERE submitter_hash IS NOT NULL;
+CREATE TABLE IF NOT EXISTS impression_books (
+  id TEXT PRIMARY KEY,
+  owner_hash TEXT NOT NULL,
+  year INTEGER NOT NULL,
+  name TEXT NOT NULL,
+  open INTEGER NOT NULL DEFAULT 1,
+  UNIQUE(owner_hash, year)
+);
+CREATE TABLE IF NOT EXISTS impression_cards (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  recipient TEXT NOT NULL REFERENCES impression_books(id),
+  sender TEXT NOT NULL REFERENCES impression_books(id),
+  first TEXT NOT NULL,
+  now TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CHECK (recipient <> sender),
+  UNIQUE (recipient, sender)
+);
+CREATE INDEX IF NOT EXISTS impression_by_book ON impression_cards(recipient, id DESC);

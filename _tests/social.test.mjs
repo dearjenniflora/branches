@@ -1,35 +1,10 @@
 // node --test _tests/social.test.mjs (Node 24). No network or persistent writes.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DatabaseSync } from "node:sqlite";
-import { readFileSync, readdirSync } from "node:fs";
+import { store } from "./store.mjs";
+import { readdirSync } from "node:fs";
 import questions from "../worker.js";
 import accounts from "../_christmas/worker.mjs";
-
-function store(files) {
-  const db = new DatabaseSync(":memory:");
-  for (const file of files) db.exec(readFileSync(file, "utf8"));
-  return {
-    prepare(sql) {
-      const statement = db.prepare(sql);
-      let args = [];
-      return {
-        bind(...values) { args = values; return this; },
-        first() { return statement.get(...args) || null; },
-        all() { return { results: statement.all(...args) }; },
-        run() { return { meta: statement.run(...args) }; }
-      };
-    },
-    batch(statements) {
-      db.exec("BEGIN");
-      try {
-        const results = statements.map(s => s.run());
-        db.exec("COMMIT");
-        return results;
-      } catch (error) { db.exec("ROLLBACK"); throw error; }
-    }
-  };
-}
 
 for (const origin of ["http://127.0.0.1:8000", "https://branches.dearjenniflora.com"]) {
   test("shared account, anonymous questions and private recovery at " + origin, async () => {

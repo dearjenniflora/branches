@@ -28,6 +28,9 @@
       "database_id": "ca915557-f6df-4822-aaff-caf5379474cb"
     }
   ],
+  "ratelimits": [
+    { "name": "IMPRESSION_WRITES", "namespace_id": "26121603", "simple": { "limit": 30, "period": 60 } }
+  ],
   "vars": {
     "API_BASE": "https://api.deepseek.com/chat/completions",
     "MODEL": "deepseek-flash"
