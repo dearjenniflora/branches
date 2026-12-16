@@ -276,7 +276,8 @@ async function treeMessages(tree,before) {
   const seen = new Map(read(store,{})?.entries || []);
   const rows = result.messages.map(msg=>({
     type:"post",key:"p/"+tree.id+"/"+msg.id,id:msg.id,store,seen:seen.get(msg.id),
-    title:msg.author+" 的圣诞祝福",text:msg.body,photo:msg.has_photo,tree,
+    title:msg.author+" 的圣诞祝福",text:msg.eve_card ? "有一封信等你翻开祝福册。" : msg.body,
+    inBook:!!msg.eve_card,photo:msg.has_photo,tree,
     href:"./christmas/?owner="+tree.id+"&book=1",date:localDate(msg.created_at)
   }));
   return {rows,next:result.nextBefore ? ()=>treeMessages(tree,result.nextBefore) : null};
@@ -357,6 +358,7 @@ function showLetters() {
 async function openLetter(i) {
   const row=desk.rows[i];
   if (!row) return;
+  if (row.inBook) return location.assign(row.href);
   const dialog=document.createElement("dialog");
   desk.dialog=dialog;
   dialog.className="opened-letter";

@@ -723,6 +723,10 @@ async function owner(id) {
     return false;
   };
   function navigate(id) {
+    // Let the owner discover an unread special letter among friends on the original pages.
+    if (id === "tree-particles" && mailbox.current().messages.some(m => m.eve_card && mailbox.isUnread(m.id))) {
+      id = "tree-inbox";
+    }
     history.pushState({ treeView: id }, "");
     showView(id);
   }
