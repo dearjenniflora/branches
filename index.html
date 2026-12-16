@@ -42,7 +42,7 @@
 
     // Old shared URLs can skip loading the whole discovery app.
     if (location.hash === "#branch/wish-tree" && location.protocol !== "file:") {
-      location.replace("./wish-tree/?v=postal2");
+      location.replace("./wish-tree/?v=postal3");
     }
     if (location.hash === "#branch/christmas-post-office" && location.protocol !== "file:") {
       // Start the return path before the rest of the site's scripts have loaded.
@@ -92,7 +92,7 @@
   <script src="petals.js"></script>
   <script src="seasons.js?v=postal-stars2"></script>
   <script src="impressions/client.js"></script>
-  <script src="social.js?v=postal-friends2"></script>
+  <script src="social.js?v=postal-friends3"></script>
   <script>
     /* =========================================================
        BRANCHES MVP
@@ -1026,7 +1026,7 @@
       const isSaved = saved.includes(branch.slug);
       if (branch.slug === WISH_TREE_BRANCH) {
         return `<main aria-label="心愿圣诞树">
-          <iframe class="wish-tree-frame" src="./wish-tree/?v=postal2" title="心愿圣诞树"
+          <iframe class="wish-tree-frame" src="./wish-tree/?v=postal3" title="心愿圣诞树"
             allow="camera 'self'; fullscreen 'self'" referrerpolicy="no-referrer"></iframe>
         </main>`;
       }
@@ -1188,7 +1188,7 @@
         if (!check.isConnected) return;
         mountTreeCustomization(app.querySelector("#branchForm"));
         const demo = app.querySelector("#postalDemo");
-        if (demo.hidden) import("./christmas/particles.js?v=1").then(({bindDemo}) => {
+        if (demo.hidden) import("./christmas/particles.js?v=2").then(({bindDemo}) => {
           if (!demo.isConnected || !demo.hidden) return;
           bindDemo(demo);
           demo.hidden = false;
@@ -2257,7 +2257,7 @@
         if (state.currentSlug.startsWith("studio-") || state.currentSlug === "audio-to-everywhere")
           required.push("studio.js?v=seasons");
       } else if (state.view === "mine" || state.view === "inbox") {
-        required.push("library.js?v=impressions1", "library.css?v=1");
+        required.push("library.js?v=impressions2", "library.css?v=1");
       }
       if (required.some(path => !readyScreens.has(path))) {
         unmountTree?.();

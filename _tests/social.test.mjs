@@ -33,10 +33,19 @@ for (const origin of ["http://127.0.0.1:8000", "https://branches.dearjenniflora.
       call("christmas-api/account/" + op, { username, proof: "a".repeat(64) }, token);
     const box = (operation, args, token, status) =>
       call("", { action: "questionBox", operation, ...args }, token, status);
-    const { token, friendNumber } = await account("register", "owner");
+    const { token, friendNumber } = await account("register", "owner@example.org");
     assert.equal(friendNumber, 1);
-    const { token: other, friendNumber: next } = await account("register", "friend");
+    const { token: other, friendNumber: next } = await account("register", "friend@example.org");
     assert.equal(next, 2);
+    const signup = username => ({username, proof:"a".repeat(64)});
+    for (const name of ["owner", "ab..c@test.org", "x@y", "a@b.com@c.org"]) {
+      await call("christmas-api/account/register", signup(name), null, 400);
+    }
+    await call("christmas-api/account/register", signup("OWNER@example.org"), null, 409);
+    const { proof_hash, username } = postal.DB.prepare("SELECT * FROM postal_accounts WHERE rowid=1").first();
+    assert.ok(!username.includes("@"));
+    postal.DB.prepare("INSERT INTO postal_accounts(username,proof_hash) VALUES(?,?)").bind("legacy",proof_hash).run();
+    assert.equal((await account("login", "legacy")).username, "legacy");
     const created = await box("create", { title: "来信" }, token, 201);
     assert.equal(created.ownerToken, undefined);
     const id = { boxId: created.id };
@@ -58,7 +67,7 @@ for (const origin of ["http://127.0.0.1:8000", "https://branches.dearjenniflora.
     assert.deepEqual((await box("receipts", { submitterId: "c".repeat(32) })).receipts, []);
     await account("logout", "owner", token);
     await box("adminList", id, token, 401);
-    const login = await account("login", "owner");
+    const login = await account("login", "OWNER@example.org");
     assert.equal(login.friendNumber, undefined);
     const again = login.token;
     assert.equal((await box("mine", {}, again)).boxes[0].pending, 1);

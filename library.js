@@ -41,7 +41,7 @@ function profileKey(name) {
 
 function profileSummary() {
   const user = currentUser();
-  const name = read(profileKey("name"), "") || user?.username || "访客";
+  const name = read(profileKey("name"), "") || (user?.username?.startsWith("朋友·") ? "枝间的朋友" : user?.username) || "访客";
   return `<div class="profile-summary"><span class="avatar">${escapeHTML(Array.from(name)[0])}</span>
     <div><strong>${escapeHTML(name)}</strong>${accountLink()}</div></div>`;
 }

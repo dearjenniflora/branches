@@ -42,113 +42,18 @@ function showTree(html) {
   document.close();
 }
 
-// Private previews are bound to the local tree selection. Only the newest
-// three letters enter the scene; neither the draft nor shared cards use them.
-function linkPreview(note, preferred, unlock) {
-  const connect = el("connect"), picker = el("mail-choice"), viewer = el("lightbox");
-  const status = el("mail-state"), list = el("mail-trees");
-  const image = el("preview-photo"), caption = el("preview-status");
-  let reading = 0, photoUrl, busy = false;
-  function clearPhoto() {
-    reading++;
-    image.hidden = true;
-    image.removeAttribute("src");
-    if (photoUrl) URL.revokeObjectURL(photoUrl);
-    photoUrl = null;
-    caption.textContent = "";
-  }
-  viewer.addEventListener("close", clearPhoto);
-  async function choose(id) {
-    if (busy) return;
-    let empty = false;
-    busy = connect.disabled = true;
-    connect.textContent = "取信中…";
-    list.replaceChildren();
-    status.textContent = "正在取信…";
-    try {
-      const client = await import("./letters.js?v=2");
-      const trees = client.savedTrees();
-      const source = id ? trees.find(([treeId]) => treeId === id) : trees.length === 1 && trees[0];
-      if (!source) {
-        status.textContent = trees.length ? "选择你的圣诞树，免费挂上最新三封来信。" :
-          "请先在这个浏览器打开自己的圣诞树，或去圣诞邮局邀请朋友写祝福。";
-        for (const [treeId, tree] of trees) {
-          const pick = document.createElement("button");
-          pick.className = "full";
-          pick.textContent = tree.name || "我的圣诞树";
-          pick.onclick = () => choose(treeId);
-          list.append(pick);
-        }
-        if (!id && !picker.open) picker.showModal();
-        return;
-      }
-      const [treeId, {key}] = source;
-      const markRead = client.mailbox(treeId);
-      const {messages, nextBefore} = await client.api("trees/" + treeId + "/owner", {key});
-      if (!messages.length) {
-        empty = true;
-        status.textContent = "这棵树还没有来信。去邮局生成海报，邀请朋友写祝福吧。";
-        if (!id && !picker.open) picker.showModal();
-        return;
-      }
-      if (picker.open) picker.close();
-      const more = messages.length > 3 || !!nextBefore;
-      try { sessionStorage.setItem("branches.wish.postbox", treeId); } catch {}
-      note.readPhoto = async message => {
-        markRead(message);
-        clearPhoto();
-        if (!message.has_photo) return;
-        const ticket = reading;
-        caption.textContent = "正在取照片…";
-        try {
-          const blob = await client.api("trees/" + treeId + "/photo?message=" + message.id, {key, photo:true});
-          if (ticket !== reading || !viewer.open) return;
-          photoUrl = URL.createObjectURL(blob);
-          image.src = photoUrl;
-          image.hidden = false;
-          caption.textContent = "";
-        } catch (e) { if (ticket === reading) caption.textContent = e.message; }
-      };
-      note.setLetters(messages.slice(0, 3), more);
-      connect.textContent = more ? "解锁更多来信" : "翻阅来信";
-      connect.onclick = more ? unlock : () => el("hint").click();
-    } catch (e) {
-      status.textContent = "暂时取不到来信，请稍后重试，或在邮局打开自己的圣诞树。";
-      if (!id && !picker.open) picker.showModal();
-    } finally {
-      busy = connect.disabled = false;
-      if (!note.readPhoto) {
-        connect.textContent = "联动邮局";
-        note.setLetters(null, false);
-        if (id) el("hint").textContent = empty ? "尚未收到祝福 · 轻点示例信封" : "取信失败 · 轻点示例信封";
-      }
-    }
-  }
-  connect.onclick = () => choose();
-  if (preferred) choose(preferred);
-}
-
 async function preview() {
   // The preview response contains only the renderer, never the owner's editor.
   const html = publicTree || (await request("preview")).html;
-  const actions = el("actions").content;
-  let preferred;
-  try { preferred = sessionStorage.getItem("branches.wish.postbox"); } catch {}
-  if (location.hash.startsWith("#mail=")) preferred = location.hash.slice(6);
-  if (query.has("demo")) preferred = null;
-  if (preferred) el("checkout").content.querySelector("#sample-note").setAttribute("data-loading", "");
   const checkout = el("checkout").innerHTML;
   showTree(html.replace('<dialog id="guide">', () => checkout + '<dialog id="guide">'));
-  el("gesture").before(actions);
   const dialog = el("unlock");
   const form = el("redeem");
   const button = form.querySelector("button");
   const statusLine = el("feedback");
-  let intent;
-  async function open(action) {
+  async function open() {
     if (button.disabled) return;
-    intent = action;
-    el("unlock-title").textContent = action === "connect" ? "解锁更多来信" : "挂上我的照片";
+    el("unlock-title").textContent = "解锁更多来信";
     dialog.showModal();
     if (el("buy").hasAttribute("href")) return;
     try {
@@ -159,8 +64,7 @@ async function preview() {
       } else el("label").textContent = openingText();
     } catch { el("label").textContent = "暂时无法查询商品"; }
   }
-  linkPreview(el("sample-note"), preferred, () => open("connect"));
-  el("upload").onclick = () => open("upload");
+  el("more-mail").onclick = () => { el("lightbox").close(); open(); };
   dialog.addEventListener("cancel", event => { if (button.disabled) event.preventDefault(); });
   form.onsubmit = async e => {
     e.preventDefault();
@@ -178,8 +82,6 @@ async function preview() {
     try {
       const access = deviceKey();
       await request("redeem", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, access }) });
-      // Reload to stop preview animation, audio and camera before starting the editor.
-      try { sessionStorage.setItem("branches.wish.intent", intent); } catch {}
       location.reload();
     } catch (error) {
       statusLine.textContent = error.message;

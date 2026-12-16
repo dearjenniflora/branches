@@ -173,8 +173,14 @@ async function route(request, env) {
   if (method === "GET" && action === "owner") {
     const tree = await getOwnedTree(env.DB, id, bearer(request), true);
     if (tree.eve_sent === 0 && Date.now() >= delivery) await dispatch(env,Date.now(),id);
+    // Active particle scenes poll only for the newest message number.
+    const since = url.searchParams.get("since");
+    if (since !== null && !url.searchParams.has("before") && !url.searchParams.has("photos")) {
+      const head = await env.DB.prepare("SELECT id FROM messages WHERE tree_id = ? ORDER BY id DESC LIMIT 1").bind(id).first();
+      if (String(head?.id || 0) === since) return json({ unchanged: true });
+    }
     const special = tree.eve_sent != null;
-    const page = await getMessages(env.DB, id, url.searchParams.get("before"), false, special);
+    const page = await getMessages(env.DB, id, url.searchParams.get("before"), false, special, url.searchParams.get("photos") === "1");
     if (special) page.hasEve = true;
     return json({ name: tree.name, ...(tree.avatar ? { avatar: tree.avatar } : {}),
       viaAccount: Boolean(tree.viaAccount), paid: tree.paid === 1, published: tree.published === 1, ...page });
@@ -382,9 +388,21 @@ async function accountRequest(request, env, action) {
   }
   if (post && (action === "register" || action === "login")) {
     const input = await readBody(request);
-    username = clean(input.username, 24, "账号").toLowerCase();
-    if (!/^[a-z0-9_\u4e00-\u9fff]{3,24}$/.test(username) ||
-        typeof input.proof !== "string" || !SECRET.test(input.proof)) fail(400, "请检查账号和密码。");
+    const login = clean(input.username, 254, "邮箱").toLowerCase();
+    if (typeof input.proof !== "string" || !SECRET.test(input.proof)) fail(400, "请检查邮箱和密码。");
+    if (action === "login" && /^[a-z0-9_\u4e00-\u9fff]{3,24}$/.test(login)) {
+      username = login; // Existing accounts retain their original password salt.
+    } else {
+      const [local, domain, extra] = login.split("@");
+      if (extra !== undefined || !local || local.length > 64 || local.startsWith(".") ||
+          local.endsWith(".") || local.includes("..") || !/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+$/.test(local) ||
+          !domain?.includes(".") || !domain.split(".").every(part => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(part))) {
+        fail(400, "请输入完整的邮箱地址。");
+      }
+      // Unverified login identifier only. Keep addresses out of shared profile names
+      // and account tables. The separator cannot occur in any legacy username.
+      username = "朋友·" + (await hash("branches/mail/v1/" + login)).slice(0, 20);
+    }
     await limit(env.WRITES, "postal:" + await hash(username));
     // Domain-separated PBKDF2 proof from the client. Only its hash is stored.
     const verifier = await hash(input.proof);
@@ -395,7 +413,7 @@ async function accountRequest(request, env, action) {
         INSERT INTO postal_accounts(username, proof_hash) VALUES (?, ?)
         ON CONFLICT DO NOTHING RETURNING rowid AS ordinal
       `).bind(username, verifier).first();
-      if (!created) fail(409, "这个账号已注册，请登录或换一个账号。");
+      if (!created) fail(409, "这个邮箱已注册，请登录或换一个邮箱。");
       friendNumber = created.ordinal;
     } else {
       const row = await db.prepare("SELECT proof_hash FROM postal_accounts WHERE username = ?").bind(username).first();
@@ -538,7 +556,7 @@ async function saveMessage(db, id, { requestId, visitorId, author, body, share }
   return json({ saved: true });
 }
 
-async function getMessages(db, id, before, publicOnly = false, special = false) {
+async function getMessages(db, id, before, publicOnly = false, special = false, photosOnly = false) {
   const cursor = before === null ? Number.MAX_SAFE_INTEGER : Number(before);
   if (!Number.isSafeInteger(cursor) || cursor < 1) fail(400, "翻页标识无效。");
   const { results } = await db.prepare(`
@@ -546,7 +564,7 @@ async function getMessages(db, id, before, publicOnly = false, special = false) 
       ${publicOnly ? "" : ", photo_key IS NOT NULL AS has_photo, photo_only"}
       ${special ? ", (SELECT card FROM eve_orders WHERE receipt=messages.request_id AND sent=1) AS eve_card" : ""}
     FROM messages
-    WHERE tree_id = ? AND id < ? ${publicOnly ? "AND share_ok = 1" : ""}
+    WHERE tree_id = ? AND id < ? ${photosOnly ? "AND photo_key IS NOT NULL" : ""} ${publicOnly ? "AND share_ok = 1" : ""}
     ORDER BY id DESC LIMIT ?
   `).bind(id, cursor, PAGE_SIZE + 1).all();
   const messages = results.slice(0, PAGE_SIZE);

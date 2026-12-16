@@ -1,4 +1,4 @@
-import { particleView } from "./particles.js?v=1";
+import { particleView } from "./particles.js?v=2";
 import { photoPicker, privatePhotoViewer } from "./photos.js?v=4";
 import { lightTree, notice } from "./feedback.js?v=2";
 import { activityLink, api, countVisit, keyPattern, ownTrees, randomUuid, remember,
@@ -453,11 +453,12 @@ function ownerMail(id, tree, load) {
     save();
     renderMail();
   }
-  async function refresh() {
+  async function refresh(activeTree = false) {
     if (request) return request;
-    if (Date.now() - fetched < 15000) return latest;
-    request = load().then(page => {
+    if (Date.now() - fetched < (activeTree ? 7000 : 15000)) return latest;
+    request = load(null, activeTree ? latest.messages[0]?.id || 0 : null).then(page => {
       fetched = Date.now();
+      if (page.unchanged) return latest;
       latest = page;
       observe(page);
       return page;
@@ -505,7 +506,8 @@ async function owner(id) {
   const stored = ownTrees()[id];
   const keys = new Set([fragment, stored?.key].filter(value => keyPattern.test(value)));
   let key, tree;
-  const load = before => api("trees/" + id + "/owner" + (before ? "?before=" + before : ""), { key });
+  const load = (before, since = null) => api("trees/" + id + "/owner" +
+    (before ? "?before=" + before : since !== null ? "?since=" + since : ""), { key });
   for (key of keys) {
     try {
       tree = await load();
@@ -876,7 +878,7 @@ async function start() {
     return enter(app, params.get("eve"));
   }
   if (params.has("account")) {
-    const { openAccount } = await import("./account.js?v=6");
+    const { openAccount } = await import("./account.js?v=7");
     const current = params.get("tree");
     return openAccount(app, uuid.test(current) ? current : null);
   }

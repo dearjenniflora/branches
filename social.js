@@ -4,15 +4,20 @@ function currentUser() {
   return /^[a-f0-9]{64}$/.test(user?.token) ? user : null;
 }
 
+function accountLabel() {
+  const name = currentUser()?.username;
+  return name?.startsWith("朋友·") ? "我的账号" : name || "注册 / 登录";
+}
+
 function accountLink() {
   return `<button type="button" class="account-link" data-account onclick="openIdentity()">
-    ${escapeHTML(currentUser()?.username || "注册 / 登录")} ↗</button>`;
+    ${escapeHTML(accountLabel())} ↗</button>`;
 }
 
 async function mountAccount(host) {
   host.textContent = "正在打开账号…";
   try {
-    const { openAccount } = await import("./christmas/account.js?v=6");
+    const { openAccount } = await import("./christmas/account.js?v=7");
     if (host.isConnected) await openAccount(host, null, refreshIdentity);
   } catch (error) {
     host.textContent = error.message;
@@ -44,7 +49,7 @@ function openIdentity() {
 
 function refreshIdentity() {
   app.querySelectorAll("[data-account]").forEach(button => {
-    button.textContent = (currentUser()?.username || "注册 / 登录") + " ↗";
+    button.textContent = (accountLabel()) + " ↗";
   });
   if (state.view === "question-box-management" &&
       app.dataset.sessionUser !== (currentUser()?.username || "")) render();

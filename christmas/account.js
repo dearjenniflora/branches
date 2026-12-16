@@ -35,16 +35,17 @@ export async function openAccount(app, currentId, onChange) {
   box.innerHTML = `<p class="muted">枝间、提问箱和圣诞邮局共用一个账号。<br>游客也可以匿名提问、给朋友写信。</p>
     <form id="postal-auth">
       <label for="postal-user">账号</label>
-      <input id="postal-user" name="username" required autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" placeholder="3–24 位中文、字母、数字或下划线">
+      <input id="postal-user" name="username" required autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" autocorrect="off">
       <label for="postal-password">密码</label>
       <input id="postal-password" name="password" type="password" required minlength="10" maxlength="128" placeholder="至少 10 位，请单独设置">
-      <p class="muted" id="postal-password-hint">请妥善保存账号和密码，暂不支持找回密码。</p>
+      <p class="muted" id="postal-password-hint">邮箱仅用于登录，无需验证。请记好密码，暂不支持找回。</p>
       <button type="submit" class="button"></button>
       <button type="button" class="plain" id="postal-switch"></button>
     </form>`;
   const form = box.querySelector("form");
   const submit = form.querySelector("[type=submit]");
   const toggle = form.querySelector("#postal-switch");
+  const login = form.elements.username;
   const pass = form.querySelector("#postal-password");
   const pending = currentId && new URLSearchParams(location.search).get("after") === "share"
     ? savedTrees().find(([id, tree]) => id === currentId && !tree.account)?.[1] : null;
@@ -57,6 +58,10 @@ export async function openAccount(app, currentId, onChange) {
     note.hidden = !register || !pending;
     submit.textContent = register ? (pending ? "注册并保存这棵树" : "注册枝间账号") : "登录枝间";
     toggle.textContent = register ? "已有账号？登录" : "还没有账号？注册";
+    form.querySelector('label[for="postal-user"]').textContent = register ? "邮箱" : "邮箱或原账号";
+    login.type = register ? "email" : "text";
+    login.inputMode = register ? "email" : "text";
+    login.placeholder = register ? "请输入你的邮箱" : "请输入邮箱或原账号";
     pass.autocomplete = register ? "new-password" : "current-password";
     form.querySelector("#postal-password-hint").hidden = !register;
   }
@@ -65,9 +70,9 @@ export async function openAccount(app, currentId, onChange) {
   form.onsubmit = async event => {
     event.preventDefault();
     if (submit.disabled) return;
-    const username = form.elements.username.value.trim().toLowerCase();
-    if (!/^[a-z0-9_\u4e00-\u9fff]{3,24}$/.test(username)) {
-      status.textContent = "账号请用 3–24 位中文、字母、数字或下划线。";
+    const username = login.value.trim().toLowerCase();
+    if (!username || (register && !username.includes("@"))) {
+      status.textContent = "请输入完整的邮箱地址。";
       return;
     }
     submit.disabled = toggle.disabled = true;
@@ -111,7 +116,7 @@ export async function openAccount(app, currentId, onChange) {
     status.textContent = "";
     box.innerHTML = `<p class="member-name"></p><div class="postal-saved"></div>
       <button type="button" class="plain" id="postal-logout">退出登录</button>`;
-    box.querySelector(".member-name").textContent = "已登录 · " + user.username;
+    box.querySelector(".member-name").textContent = "已登录 · " + (user.username.startsWith("朋友·") ? "邮箱账号" : user.username);
     const list = box.querySelector(".postal-saved");
     const entries = savedTrees().sort(([a], [b]) => Number(b === currentId) - Number(a === currentId));
     if (onChange) {

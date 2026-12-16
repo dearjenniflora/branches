@@ -8,7 +8,7 @@ export function particleView({ id, mailbox, onBack, onBook }) {
   layer.className = "postal-particles";
   layer.inert = true;
   layer.setAttribute("aria-label", "心愿圣诞树");
-  const url = new URL("../wish-tree/?v=postal2", import.meta.url);
+  const url = new URL("../wish-tree/?v=postal3", import.meta.url);
   if (id) url.hash = "mail=" + id;
   else url.searchParams.set("demo", "1");
   layer.innerHTML = `<div class="particle-wait">
@@ -33,13 +33,17 @@ export function particleView({ id, mailbox, onBack, onBook }) {
     const source = frame;
     frame.postal = {
       id, onBack, onBook,
+      refresh: () => mailbox.refresh(true),
       current() {
         lastPage = mailbox.current();
         return lastPage;
       },
       ready(setActive) {
         if (source !== frame) return;
-        transition = setActive;
+        transition = visible => {
+          setActive(visible);
+          if (visible) source.contentWindow.dispatchEvent(new Event("postal-active"));
+        };
         setActive(active);
         clearTimeout(timer);
         layer.classList.add("is-ready");
