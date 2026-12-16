@@ -94,3 +94,10 @@ body[data-view="loading"]::before {content:none}
 @media (max-width: 620px) {
   .branch-art::before {background-size:165% auto}
 }
+
+.branch-grid [data-slug="one-thing"] .branch-art::before {background:#4133cf}
+.branch-grid [data-slug="one-thing"] .branch-art img {width:95%;height:auto;max-height:92%;object-fit:contain}
+@media(min-width:1100px){.branch-grid:has([data-slug="one-thing"]){grid-template-columns:repeat(4,minmax(0,1fr))}}
+.branch-node[data-slug="impressions"] .branch-art::before {background:#fff8ed}
+.branch-node[data-slug="impressions"] .branch-art img {width:96%;height:94%;object-fit:contain;filter:none;mix-blend-mode:multiply}
+@media(min-width:1200px){.branch-grid:has([data-slug="impressions"]){grid-template-columns:repeat(5,minmax(0,1fr));gap:24px}}

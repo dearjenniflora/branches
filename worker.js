@@ -1,3 +1,4 @@
+import { impressions } from "./_impressions.mjs";
 /* ============================================================
    枝间 BRANCHES · AI Proxy (Cloudflare Worker) · Humanizer-zh 版
 
@@ -97,7 +98,12 @@ export default {
       }
       const body = await request.json();
 
-      if (body.action === "questionBox") {
+      if (body.action === "questionBox" || body.action === "impressions") {
+        if (body.action === "impressions" && env.IMPRESSION_WRITES &&
+            ["send","create","toggle"].includes(body.operation)) {
+          const quota = await env.IMPRESSION_WRITES.limit({key:request.headers.get("CF-Connecting-IP") || "local"});
+          if (!quota.success) return json({error:"操作太频繁，请稍后重试。"},429,corsHeaders);
+        }
         const auth = request.headers.get("Authorization");
         let username = null;
         // Public submissions never identify the visitor, even if signed in.
@@ -110,6 +116,15 @@ export default {
             session.status === 401 ? 401 : 503, corsHeaders);
           username = (await session.json()).username;
           if (!username) return json({ error: "请重新登录" }, 401, corsHeaders);
+        }
+        if (body.action === "impressions") {
+          const key = username ? "account/"+username :
+            typeof body.device === "string" && /^[a-f0-9]{64}$/.test(body.device) ? "device/"+body.device : null;
+          try {
+            return await impressions(env.DB, body, key && await sha256("impressions/"+key), corsHeaders);
+          } catch {
+            return json({error:"印象簿暂时无法打开，请稍后重试。"}, 503, corsHeaders);
+          }
         }
         return await handleQuestionBox(body, env, corsHeaders, username);
       }
