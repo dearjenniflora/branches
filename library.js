@@ -124,10 +124,12 @@ function saveParticipation(event) {
 }
 
 function lakeEntries(manage) {
+  const things=ticketEntries().filter(a=>a.role===(manage?"m":"r")).map(a=>
+    listLink("./one-thing/#"+a.role+"/"+a.id,(a.name||(manage?"我":"朋友"))+"的 2027",manage?"一件小事 · 看纸条，写回信":"一件小事 · 查看回信"));
   const rows = read("branches.lake.list", []);
-  if (!Array.isArray(rows)) return [];
-  return rows.filter(r => r?.manage === manage && /^[a-f0-9]{32}$/.test(r.id) && typeof r.q === "string")
-    .map(r => listLink("./echo-lake/#"+(manage?"m/":"q/")+r.id,r.q,"回音湖 · 仅本机","lantern"));
+  if (!Array.isArray(rows)) return things;
+  return things.concat(rows.filter(r => r?.manage === manage && /^[a-f0-9]{32}$/.test(r.id) && typeof r.q === "string")
+    .map(r => listLink("./echo-lake/#"+(manage?"m/":"q/")+r.id,r.q,"回音湖 · 仅本机","lantern")));
 }
 
 function joinedView() {
@@ -288,6 +290,7 @@ async function loadInbox(page,seq,append=false) {
   if (append) tasks.push(...page.more);
   else {
     if (currentUser()) tasks.push(()=>accountMessages());
+    for (const ticket of ticketEntries()) tasks.push(async()=> (await import("./one-thing/mail.js?v=1")).inbox(ticket));
     for (const box of guestBoxes()) tasks.push(()=>guestMessages(box));
     try {
       for (const tree of await myTrees()) tasks.push(()=>treeMessages(tree));
@@ -340,8 +343,8 @@ function showLetters() {
     const title=dayHeading(row.date);
     if (title!==day) {day=title;html+=`<h2 class="day">${day}</h2>`;}
     const box=row.type==="question";
-    const label=box ? row.title : "圣诞邮局";
-    const preview=hidePreview() ? (box?"收到一个匿名问题":"收到一份圣诞祝福") : row.text;
+    const label=box||row.type==="thing" ? row.title : "圣诞邮局";
+    const preview=hidePreview() ? (row.type==="thing"?"收到一件小事的来信":box?"收到一个匿名问题":"收到一份圣诞祝福") : row.text;
     html+=`<button class="mail-row ${row.seen?"":"unread"}" onclick="openLetter(${i})">
       <span class="mail-stamp">${keepsake(box?"letter":"lantern")}</span>
       <span class="mail-copy"><span class="mail-source">${!row.seen?'<i aria-label="未读"></i>':""}
@@ -358,7 +361,7 @@ function showLetters() {
 async function openLetter(i) {
   const row=desk.rows[i];
   if (!row) return;
-  if (row.inBook) return location.assign(row.href);
+  if (row.inBook || row.type==="thing") return location.assign(row.href);
   const dialog=document.createElement("dialog");
   desk.dialog=dialog;
   dialog.className="opened-letter";

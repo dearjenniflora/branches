@@ -68,6 +68,7 @@ document.addEventListener("visibilitychange", () => {
 function exploreTogether(event) {
   event.preventDefault();
   const need = event.currentTarget.querySelector("textarea").value.trim();
+  if (/一件小事|人生支线|给我加点戏|2027.*小事/.test(need)) return go("branch", "one-thing");
   if (/回音湖|反向匿名|我问大家|朋友匿名回答/.test(need)) return go("branch", "echo-lake");
   if (/收件|收到|未读|查看.*(信|问题)|来信/.test(need)) return go("inbox");
   if (/我的邀请|我的作品|我创建|我发起/.test(need)) return go("mine");
@@ -100,6 +101,7 @@ function keepsake(kind) {
 }
 
 function branchIllustration(slug) {
+  if (slug === "one-thing") return '<img src="./one-thing/flight.svg" alt="">';
   if (slug === "echo-lake") return '<svg class="keepsake" viewBox="0 0 80 80" aria-hidden="true"><ellipse cx="40" cy="59" rx="36" ry="7" fill="none" stroke="#ffecc4"/><path fill="#ffde98" d="m4 35 37 15 35-18-13 24-43 2Z"/><path fill="#fff7e1" d="m22 42 17-25 20 24-18 9Z"/><path fill="#ebad69" d="M39 17 41 50 22 42Z"/><path fill="#fff9dd" d="M4 35 41 50 63 56 20 58Z"/></svg>';
   if (slug === CHRISTMAS_BRANCH) return '<img src="christmas/assets/tree-stardust-stamp.webp" alt="">';
   return keepsake(slug === BOX_BRANCH ? "letter" : "lantern");
@@ -128,6 +130,17 @@ async function refreshLibrary() {
   const user = currentUser();
   const guests = guestBoxes();
   const work = [];
+  if (ticketEntries().length) {
+    work.push(import("./one-thing/mail.js?v=1").then(async m=>{
+      const items=m.archive().slice(0,4);
+      const replies=await Promise.allSettled(items.map(m.inbox));
+      return replies.map((result,i)=>{
+        const {id,role}=items[i];
+        const unread=(result.value?.rows||[]).filter(row=>!row.seen);
+        return {id,slug:"one-thing",pending:unread.length,href:unread.length===1?unread[0].href:"./one-thing/#"+role+"/"+id}
+      })
+    }))
+  }
   let client;
   if (Object.keys(read("branches.christmas.trees", {}) || {}).length) {
     try { client = await loadChristmasClient(); }
@@ -167,7 +180,7 @@ async function refreshLibrary() {
     const waiting = active.filter(item => item.slug === slug);
     pin.classList.toggle("waiting", !!waiting.length);
     pin.querySelector("small").textContent = waiting.length
-      ? (slug === BOX_BRANCH ? "查看待回答的问题 ↗" : "翻阅未读祝福 ↗")
+      ? (slug === "one-thing" ? "查看新纸条和回信 ↗" : slug === BOX_BRANCH ? "查看待回答的问题 ↗" : "翻阅未读祝福 ↗")
       : getBranch(slug).summary;
     pin.onclick = () => {
       if (waiting.length === 1) location.href = waiting[0].href;
@@ -176,8 +189,20 @@ async function refreshLibrary() {
     };
   }
   const questions = active.reduce((n,row) => row.slug === BOX_BRANCH ? n + row.pending : n, 0);
-  const caption = questions === total ? questions + " 个问题等你回答" :
+  const caption = active.some(item=>item.slug==="one-thing") ? total+" 条消息等你查看" : questions === total ? questions + " 个问题等你回答" :
     questions ? total + " 条消息等你查看" : total + " 封祝福等你拆开";
   root.innerHTML = total ? `<a href="#inbox">${caption} ↗</a>` :
     rows.length ? '<a href="#mine">回到我的邀请 ↗</a>' : "";
+}
+
+function ticketEntries() {
+  const entries=[];
+  try {
+    for(const k of Object.keys(localStorage)) {
+      if (!/^branches\.thing\.entry\.[mr][a-f0-9]{32}$/.test(k)) continue;
+      const a=JSON.parse(localStorage.getItem(k));
+      if (a && k==="branches.thing.entry."+a.role+a.id && ["m","r"].includes(a.role) && /^[a-f0-9]{32}$/.test(a.id)) entries.push(a);
+    }
+  } catch {}
+  return entries.sort((a,b)=>b.when-a.when);
 }
