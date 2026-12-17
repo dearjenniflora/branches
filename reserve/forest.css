@@ -1,7 +1,7 @@
 *{box-sizing:border-box}
 :root{--ink:#193d2c;--muted:#586448;--pine:#234c34;--line:#54623842;--paper:#fffbed;--red:#9b462a;--serif:"Songti SC","STSong","Noto Serif CJK SC","SimSun",serif}
 body{color:var(--ink);margin:0;background:#304d33;font:16px/1.7 var(--serif);overflow-wrap:anywhere}
-body:before,.light{content:"";position:fixed;inset:0;background:url(forest.webp) center center/cover;z-index:-2}
+body:before,.light{content:"";position:fixed;inset:0;background:url(forest.webp) center center/cover,radial-gradient(ellipse at center,#fffab7 0%,#e8ecaa 43%,#607943 76%,#24452d);z-index:-2}
 .light{overflow:hidden;z-index:-1;background:linear-gradient(#112e1cb5,transparent 130px);pointer-events:none}
 .light i{position:absolute;background:#fffcd5;box-shadow:0 0 9px 3px #fff6a4;border-radius:50%;opacity:0;animation:float 9s infinite ease-in-out}
 @keyframes float{0%{transform:translate(0,20px)}45%{opacity:.87}100%{transform:translate(30px,-95px)}}
@@ -85,7 +85,7 @@ dialog h2{font-size:24px}
 #toast:not(:empty){position:fixed;bottom:6%;left:50%;transform:translateX(-50%);background:var(--pine);color:white;box-shadow:0 6px 16px #0003;padding:12px 20px;border-radius:10px;width:max-content;max-width:90%;z-index:8}
 [hidden]{display:none!important}
 @media(max-aspect-ratio:1/1){
- body:before{background-image:url(grove.webp);background-size:100% 100%}
+ body:before{background-image:url(grove.webp),radial-gradient(ellipse at 50% 37%,#fffab7 0%,#edf1ae 41%,#789253 68%,#24452d);background-size:100% 100%}
  .landing{padding-bottom:29svh;min-height:max(670px,100svh)}
  .mail{top:66%;left:75%;width:35%;height:23%}
  .botany{width:70px;height:42px}
@@ -133,4 +133,3 @@ dialog h2{font-size:24px}
 @media(max-width:930px){.canopy{grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 10px;padding:18px 12px;background-position:25% 0}.tag{font-size:14px}.tag:nth-child(n+5):after{height:26px}.tag svg{width:44px;height:44px}}
 @media(max-width:600px){.canopy{gap:16px 6px;padding:13px 7px 18px;margin:12px -8px 2px}.tag{font-size:clamp(10px,3vw,14px);letter-spacing:-.03em;padding:12px 0 8px;gap:2px}.tag svg{width:35px;height:35px}.tag:nth-child(n+5):after{height:20px}}
 @media(max-height:680px) and (max-aspect-ratio:1/1){.create{margin-top:7px}.landing{padding-bottom:40svh}}
-
