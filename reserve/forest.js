@@ -47,7 +47,7 @@ function home(){
     ${sprig()}<h1>人类经验保留地</h1><div class="english">HUMAN EXPERIENCE RESERVE</div>
     <p class="verse">或许你习以为常的事情，<br>正是另一个人无从得知的答案。</p>
     <div class="choices"><a class="btn primary" href="#write">${icon("pen")}留下一段经验</a><a class="btn" href="#browse">${icon("ear")}听听别人的人生</a></div>
-    ${createLink}</section>`;
+    <a class="text create" href="#campus"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M2 9L12 3L22 9L12 15Z M6 12V17Q12 22 18 17V12M22 9V17"/></svg>校园保留地　→</a></section>`;
 }
 function share(hash,title){
   const url=new URL(hash,location.href).href;
@@ -178,22 +178,26 @@ async function readLeaf(id,gid,rev){
   if(rev!==revision)return;
   if(r.locked)return gate(r.gate);
   const {item:l,grove:g,mine,replied}=r;
+  const campus=r.campus?(await import("./campus.js")).campusDetail(r,campusContext(rev)):null;
+  if(rev!==revision)return;
+  const returnLink=campus?"#school/"+g.id:groupLink(g.id);
   const sound=`<div class="tape"><div class="reels"><i></i><div class="wave">${Array.from({length:36},(_,n)=>`<b style="height:${Math.round(4+19*Math.abs(Math.cos(n*4)*Math.sin(n/5)))}px"></b>`).join("")}</div><i></i></div><div class="center" id="player">正在装入磁带…</div></div>`;
-  sheet("致"+l.recipient,categories[l.category]+" · "+date(l.created),`<div class="center sub"><a href="${groupLink(g.id)}">${esc(g.title)} ↗</a> · ${scopes[g.scope]}</div>
+  sheet(campus?.title||"致"+l.recipient,campus?.caption||categories[l.category]+" · "+date(l.created),`${campus?.source||`<div class="center sub"><a href="${groupLink(g.id)}">${esc(g.title)} ↗</a> · ${scopes[g.scope]}</div>`}
   ${l.mime?sound:""}<div class="letter">${esc(l.story)}</div><p class="sign">—— ${esc(l.signature)}</p>
   <div class="row"><button class="text" id="share">分享这片叶子</button>
   ${mine||g.owner?'<button class="text warn" id="remove">移除这片叶子</button>':""}
   ${!mine?'<button class="text" id="report">举报</button>':""}</div>
-  <div class="notes center">${mine?'<a class="btn" href="#mine">去我的邮筒看回信</a>':replied?"你的小纸条已寄到。":`<h3>给作者寄一张纸条</h3><form><div class="filters">${prompts.map(p=>`<button type="button" class="chip">${p}</button>`).join("")}</div>
+  ${campus?.html||""}<div class="notes center">${mine?'<a class="btn" href="#mine">去我的邮筒看回信</a>':replied?"你的小纸条已寄到。":`<h3>给作者寄一张纸条</h3><form><div class="filters">${prompts.map(p=>`<button type="button" class="chip">${p}</button>`).join("")}</div>
   <textarea name="note" required maxlength="280" aria-label="给作者的纸条" placeholder="后来，我……"></textarea><small>仅作者可见，每人可以匿名寄出一张。</small>
-  <div class="row"><button class="btn primary">${icon("mail")}寄出纸条</button></div></form>`}</div>${back(g.id)}`);
-  bind($("#share"),()=>share("#l/"+l.id+"/"+g.id,"致"+l.recipient));
+  <div class="row"><button class="btn primary">${icon("mail")}寄出纸条</button></div></form>`}</div>${campus?"":back(g.id)}`);
+  campus?.wire();
+  bind($("#share"),()=>share("#l/"+l.id+"/"+g.id,campus?.title||"致"+l.recipient));
   bind($("#remove"),async()=>{
     if(!confirm("永久移除这段经验、录音和收到的纸条？"))return;
-    await call("remove",args);location.hash=groupLink(g.id);
+    await call("remove",args);location.hash=returnLink;
   });
   report("report",args);
-  for(const el of document.querySelectorAll(".chip"))bind(el,()=>{$("textarea").value=el.textContent;$("textarea").focus()});
+  for(const el of document.querySelectorAll(".notes .chip"))bind(el,()=>{$("textarea").value=el.textContent;$("textarea").focus()});
   if($("form"))submit(async data=>{
     const result=await call("reply",{...args,...data});
     if(result.locked)return gate(result.gate);
@@ -219,8 +223,8 @@ async function mine(tab,rev,start=0,nid=""){
   if(nid){
     const n=notes.find(n=>n.id===nid);
     if(!n)return sheet("找不到这张纸条","POST",'<a href="#mine">回我的邮筒</a>');
-    sheet("有人给你寄来了回信",date(n.created),`<p class="sub">关于「致${esc(n.recipient)}」</p><div class="letter">${esc(n.note)}</div>
-      <div class="row end"><a class="btn" href="#l/${n.leaf}">重温我的经验</a><a href="#mine" class="text">回到邮筒</a><button class="text warn" id="discard">删除纸条</button></div>`);
+    sheet("有人给你寄来了回信",date(n.created),`<p class="sub">关于「${n.scope==="campus"?"":"致"}${esc(n.recipient)}」</p><div class="letter">${esc(n.note)}</div>
+      <div class="row end"><a class="btn" href="#l/${n.leaf}">${n.scope==="campus"?"查看校园原帖":"重温我的经验"}</a><a href="#mine" class="text">回到邮筒</a><button class="text warn" id="discard">删除纸条</button></div>`);
     bind($("#discard"),async()=>{if(confirm("删除这张纸条？")){await call("discard",{id:n.id});location.hash="mine"}});
     if(!n.seen)await call("seen",{id:n.id});
     return;
@@ -229,15 +233,18 @@ async function mine(tab,rev,start=0,nid=""){
   let html,count=0;
   if(tab===0){
     count=notes.length;
-    html=notes.map(n=>`<a class="note ${n.seen?"":"unread"}" href="#note/${n.id}/${start}"><small>${date(n.created)} · 致${esc(n.recipient)}</small><p>${esc(n.note)}</p></a>`).join("")||'<p class="empty">邮筒里还没有回信。<br><a class="text" href="#write">给后来的人留段经验</a></p>';
+    html=notes.map(n=>`<a class="note ${n.seen?"":"unread"}" href="#note/${n.id}/${start}"><small>${date(n.created)} · ${n.scope==="campus"?"":"致"}${esc(n.recipient)}</small><p>${esc(n.note)}</p></a>`).join("")||'<p class="empty">邮筒里还没有回信。<br><a class="text" href="#write">给后来的人留段经验</a></p>';
   }else if(tab===1){
     count=leaves.length;
-    html=leaves.map(l=>`<a class="note" href="#l/${l.id}/${l.grove}">致${esc(l.recipient)}<small>${esc(l.title)} · ${date(l.created)} · ${scopes[l.scope]}</small></a>`).join("")||'<p class="empty"><a class="text" href="#write">写下第一段经验</a></p>';
+    html=leaves.map(l=>`<a class="note" href="#l/${l.id}/${l.grove}">${l.scope==="campus"?"":"致"}${esc(l.recipient)}<small>${esc(l.title)} · ${date(l.created)} · ${l.scope==="campus"?"校园公开":scopes[l.scope]}</small></a>`).join("")||'<p class="empty"><a class="text" href="#write">写下第一段经验</a></p>';
   }else{
     html=groves.map(g=>`<a class="note" href="#g/${g.id}">${esc(g.title)}<small>${scopes[g.scope]} · ${g.collecting?"正在征集":"已暂停"} · 邀请与管理 ↗</small></a>`).join("")+'<div class="center">'+createLink+'</div>';
   }
   sheet("我的邮筒","FOREST POST",menu+html+pages(start,count===100)+'<p class="center sub end">'+identity()+'</p>');
   pageButtons(start,n=>mine(tab,rev,n),100);
+}
+function campusContext(rev){
+  return {sheet,bind,submit,share,icon,identity,toast,alive:()=>rev===revision,dispose:fn=>{cleanup=fn}};
 }
 async function route(){
   const rev=++revision;
@@ -248,7 +255,10 @@ async function route(){
   $("nav").innerHTML=(landing?brand:`<a class="back" href="#">${icon("back")}保留地</a>`)+`<a href="#mine">${icon("mail")}我的邮筒</a>`;
   main.innerHTML='<div class="sheet center">正在翻开手记…</div>';
   try{
-    if(["g","browse","write"].includes(view)){
+    if(["campus","school","post","ask","answer"].includes(view)){
+      const mod=await import("./campus.js");
+      if(rev===revision)await mod.openCampus(campusContext(rev),view,id,arg);
+    }else if(["g","browse","write"].includes(view)){
       const gid=view==="browse"?"forest":id||"forest";
       if(lastForest!==gid){category=-1;q="";offset=0;lastForest=gid}
       await browse(gid,rev,offset,view==="write");

@@ -1,3 +1,4 @@
+import {directory,schoolFeed,campusWrite,readCampus,checkCampus} from "./_campus.mjs";
 // Only hashed identities are kept. Invitation links never carry a writer or manager key.
 const uid = () => crypto.randomUUID().replaceAll('-','');
 const hex = b => Array.from(new Uint8Array(b), n=>n.toString(16).padStart(2,'0')).join('');
@@ -33,7 +34,7 @@ export async function reserve(req,env,cors){
   const run=(...args)=>sql(...args).run();
   const b=await req.json(), {op,id}=b, now=Date.now();
   const ip=req.headers.get("CF-Connecting-IP")||"dev";
-  if((!["browse","mine","read","listen","random"].includes(op)||b.pass) && env.RESERVE_WRITES &&
+  if((!["browse","mine","read","listen","random","schools","school"].includes(op)||b.pass) && env.RESERVE_WRITES &&
      !(await env.RESERVE_WRITES.limit({key:ip})).success) return fail("请稍等一分钟再试。",429);
   let key;
   const auth=req.headers.get("Authorization");
@@ -47,12 +48,14 @@ export async function reserve(req,env,cors){
   if(!key) return fail("请允许使用浏览器存储后再试。",401);
   const me=await hash("reserve/v1/"+key);
   const offset=Number.isSafeInteger(b.offset)&&b.offset>=0?b.offset:0;
+  const ctx={b,id,me,now,offset,sql,all,run,first,db,send,fail,clean,hash,uid};
+  if(op==="schools"||op==="registerSchool")return directory(ctx);
   const fields="l.id,l.grove,l.category,l.recipient,l.signature,l.mime,l.seconds,l.created,g.title,g.scope";
   const join=" FROM reserve_leaves l JOIN reserve_groves g ON g.id=l.grove ";
   if(op==="mine"){
     const groves=await all("SELECT id,title,scope,collecting FROM reserve_groves WHERE owner=? ORDER BY created DESC",me);
     const leaves=await all("SELECT "+fields+join+"WHERE l.writer=? ORDER BY l.created DESC LIMIT 100 OFFSET ?",me,offset);
-    const notes=await all("SELECT n.id,n.note,n.created,n.seen,n.leaf,l.recipient FROM reserve_notes n JOIN reserve_leaves l ON n.leaf=l.id WHERE l.writer=? ORDER BY n.created DESC LIMIT 100 OFFSET ?",me,offset);
+    const notes=await all("SELECT n.id,n.note,n.created,n.seen,n.leaf,l.recipient, g.scope FROM reserve_notes n JOIN reserve_leaves l ON n.leaf=l.id JOIN reserve_groves g ON l.grove=g.id WHERE l.writer=? ORDER BY n.created DESC LIMIT 100 OFFSET ?",me,offset);
     return send({groves,leaves,notes});
   }
   if(op==="seen"||op==="discard"){
@@ -71,7 +74,7 @@ export async function reserve(req,env,cors){
     const groves=await all("SELECT id,title,intro,collecting,(SELECT count(*) FROM reserve_leaves WHERE grove=g.id) AS total FROM reserve_groves g WHERE scope='public' AND id!='forest' ORDER BY created DESC LIMIT 24 OFFSET ?",offset);
     return send({groves});
   }
-  const forLeaf=["read","reply","listen","remove","report"].includes(op);
+  const forLeaf=["read","reply","listen","remove","report","check"].includes(op);
   let leaf;
   if(forLeaf){
     if(!valid(id)) return fail("这片叶子已经不在这里了。",404);
@@ -84,6 +87,11 @@ export async function reserve(req,env,cors){
   if(!g) return fail("找不到这片保留地。",404);
   const owner=g.owner===me, mine=leaf?.writer===me;
   const grove={id:g.id,title:g.title,intro:g.intro,scope:g.scope,collecting:g.collecting,owner};
+  const campus=g.scope==="campus";
+  ctx.grove=grove;
+  if(op==="school") return campus?schoolFeed(ctx):fail("学校入口有误。",404);
+  if(op==="check") return campus&&!mine?checkCampus(ctx):fail("只能给同学的校园经验反馈。",403);
+  if(campus&&["browse","random"].includes(op))return fail("请从校园保留地进入。");
   let ticket;
   if(g.scope==="locked"&&!owner&&!mine){
     ticket=await hash("pass/"+me+"/"+g.secret);
@@ -114,8 +122,12 @@ export async function reserve(req,env,cors){
     const dest=clean(b.recipient,48),story=clean(b.story,2400),signature=clean(b.signature,24)||"匿名";
     const tape=b.audio?decode(b.audio,b.mime):null;
     if(b.audio && (!tape||!Number.isFinite(b.seconds)||b.seconds<=0||b.seconds>181)) return fail("请使用 3 分钟内、1.5 MB 以内的有效录音。");
-    if(!dest||(!story&&!tape)||!Number.isInteger(b.category)||b.category<0||b.category>7) return fail("请写明收信人、主题，留一段文字或录音。");
+    if(!dest||(!story&&!tape&&!(campus&&b.kind==="ask"))||!Number.isInteger(b.category)||b.category<0||b.category>(campus?9:7)) return fail("请填写标题、主题，留一段文字或录音。");
     const lid=uid(),batch=[sql("INSERT INTO reserve_leaves VALUES(?,?,?,?,?,?,?,?,?,?)",lid,gid,me,b.category,dest,signature,story,tape?b.mime:"",tape?Math.ceil(b.seconds):0,now)];
+    if(campus){
+      const error=await campusWrite(ctx,lid,batch);
+      if(error)return fail(error);
+    }
     if(tape) batch.push(sql("INSERT INTO reserve_tapes VALUES(?,?)",lid,tape));
     await db.batch(batch);
     return send({id:lid});
@@ -123,7 +135,7 @@ export async function reserve(req,env,cors){
   if(op==="read"){
     const item=await first("SELECT "+fields+",l.story"+join+" WHERE l.id=?",id);
     const replied=!!await first("SELECT 1 FROM reserve_notes WHERE leaf=? AND sender=?",id,me);
-    return send({item,grove,mine,replied,ticket});
+    return send({item,grove,mine,replied,ticket,campus:campus?await readCampus(ctx):undefined});
   }
   if(op==="listen"){
     const row=await first("SELECT audio,mime FROM reserve_tapes JOIN reserve_leaves ON leaf=id WHERE leaf=?",id);
@@ -139,6 +151,7 @@ export async function reserve(req,env,cors){
   }
   if(op==="remove"){
     if(!mine&&!owner) return fail("只有作者和保留地创建者可以移除。",403);
+    if(campus)await run("DELETE FROM reserve_notes WHERE sender=?","campus/"+id);
     await run("DELETE FROM reserve_leaves WHERE id=?",id);
     return send({ok:true});
   }

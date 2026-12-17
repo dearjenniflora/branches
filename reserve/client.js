@@ -30,7 +30,7 @@ const reserveClient=(()=>{
   async function inbox(offset=0){
     const {notes}=await mine(offset);
     return {rows:notes.map(n=>({type:"reserve",key:"reserve/"+n.id,id:n.id,seen:!!n.seen,
-      title:"人类经验保留地 · 致"+n.recipient,text:n.note,date:new Date(n.created),href:"./reserve/#note/"+n.id+"/"+offset})),
+      title:"人类经验保留地 · "+(n.scope==="campus"?"":"致")+n.recipient,text:n.note,date:new Date(n.created),href:"./reserve/#note/"+n.id+"/"+offset})),
       next:notes.length===100?()=>inbox(offset+100):null};
   }
   return {call,account,mine,inbox,active};
