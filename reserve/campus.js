@@ -13,12 +13,12 @@ const pick=(name,options,selected,initial="",indexed=false)=>`<select name="${na
 const tag=(l,sep=" · ")=>[l.campus,l.place||places[l.area],l.department,l.school_year?l.school_year+" 级":"",l.role].filter(Boolean).map(esc).join(sep);
 const counter=l=>l.kind==="ask"?l.replies+" 条回答":[l.fresh?l.fresh+" 人验证有效":"",l.stale?l.stale+" 人说已过时":"",l.replies?l.replies+" 条补充":""].filter(Boolean).join(" · ");
 const cards=items=>items.map(l=>`<a class="campCard" href="#l/${l.id}">
-  <div class="meta">${l.kind==="ask"?"求经验":l.parent?"补充与回答":"经验"} · ${topics[l.category]}${l.mime?"　▶ 录音":""}<time>${date(l.created)}</time></div>
+  <div class="meta">${l.kind==="ask"?"提问":l.parent?"补充与回答":"经验"} · ${topics[l.category]}${l.mime?"　▶ 录音":""}<time>${date(l.created)}</time></div>
   <h3>${esc(l.recipient)}</h3>${l.excerpt?`<p>${esc(l.excerpt)}</p>`:""}
   <small>${tag(l)} · ${esc(l.signature)}</small>${counter(l)?`<small class="${l.stale?"warn":""}">${counter(l)}</small>`:""}</a>`).join("");
 let search="",prevSchool="",filter={},position=0;
 const defaults=()=>({kind:"",area:-1,category:-1,campus:"",department:"",q:""});
-const homeLink=gid=>`<a href="#school/${gid}" class="text">← 回到校园</a>`;
+const homeLink=gid=>`<a href="#school/${gid}" class="text">← 返回本校经验库</a>`;
 function recent(){
   try{return JSON.parse(localStorage.getItem("branches.campus.last")||"null")}catch{return null}
 }
@@ -29,16 +29,14 @@ const samples=["学校周边有什么好吃的？","哪里适合一个人练歌�
 async function directory(ctx){
   const {sheet,bind,alive,submit}=ctx;
   const last=recent();
-  sheet("校园保留地","CAMPUS RESERVE",`<div class="directory">
-    <p class="center">有些事，学校不会写进入学手册。<br>但你知道。</p>
-    <img src="campus.webp" class="campCover" alt="秋日校园，操场、图书馆与食堂">
-    <form class="schoolSearch"><input name="q" value="${esc(search)}" maxlength="60" type="search" aria-label="学校名称" placeholder="输入校名、城市或常用简称"><button class="btn primary">找学校</button></form>
+  sheet("校园经验库","CAMPUS GUIDE",`<div class="directory">
+    <p class="center intro">有些事，学校不会写进《入学手册》。<br>但你知道。</p>
+    <form class="schoolSearch"><input name="q" value="${esc(search)}" maxlength="60" type="search" aria-label="学校名称" placeholder="校名或简称"><button class="btn primary">找学校</button></form>
     <div id="schoolResults" aria-live="polite"></div>
     <div id="schoolStart">${last&&/^[a-f0-9]{32}$/.test(last.id)?`<div class="lastSchool"><a class="text" href="#school/${last.id}">回到${esc(last.title)} →</a><button class="sub" id="forget">清除足迹</button></div>`:""}
-    <div class="askExamples"><small>在学校里，可以问问大家</small>${samples.map(s=>`<p>${s}</p>`).join("")}</div>
-    <div class="row"><button id="allSchools" class="text">浏览学校名录</button><button id="campusPoster" class="text">保存校园邀请海报 ↗</button></div></div>
-    <p class="sub center end">高校名录来自<a href="${source}" target="_blank" rel="noopener">教育部 · 2026 年 6 月</a><br>名录外的学校可搜索全称后补录。校园内容由同学分享。</p>
-    <div class="center end"><a class="text" href="#new">创建普通主题保留地</a></div></div>`);
+    <div class="askExamples"><small>选好学校，就能提问或分享经验</small>${samples.map(s=>`<p>${s}</p>`).join("")}</div>
+    <div class="row"><button id="allSchools" class="text">浏览学校名录</button><button id="campusPoster" class="text">分享海报 ↗</button></div></div>
+    <p class="sub center end">搜不到学校？输入学校全称后可以补录。<br>高校名录来自<a href="${source}" target="_blank" rel="noopener">教育部 · 2026 年 6 月</a></p></div>`);
   const output=$("#schoolResults"),input=$("[name=q]"),start=$("#schoolStart");
   let seq=0,timer;
   async function lookup(offset=0,all=false){
@@ -54,7 +52,7 @@ async function directory(ctx){
     if(!alive()||seq!==token)return;
     const {schools,more}=data;
     const canAdd=search.length>=4&&!schools.length&&!offset;
-    output.innerHTML=schools.map(s=>`<a class="schoolLine" href="#school/${s.id}"><span>${esc(s.title)}<small>${esc(s.region)}${s.total?" · "+s.total+" 片叶子":""}</small></span><b>↗</b></a>`).join("")+
+    output.innerHTML=schools.map(s=>`<a class="schoolLine" href="#school/${s.id}"><span>${esc(s.title)}<small>${esc(s.region)}${s.total?" · "+s.total+" 条分享和提问":""}</small></span><b>↗</b></a>`).join("")+
       (schools.length?"":'<p class="center end">还没找到，请确认学校全称。</p>')+
       (canAdd?`<div class="row end"><button class="btn" id="addSchool">补录「${esc(search)}」</button></div>`:"")+
       (offset||more?`<div class="row end">${offset?'<button id="older" class="text">上一页</button>':""}${more?'<button id="newer" class="text">下一页</button>':""}</div>`:"");
@@ -74,16 +72,11 @@ async function directory(ctx){
   submit(()=>lookup(0,true));
   bind($("#allSchools"),()=>lookup(0,true));
   bind($("#campusPoster"),async()=>{
-    const {poster}=await import("./poster.js");
-    if(alive())await poster({title:"校园保留地"});
+    const {poster}=await import("./poster.js?v=guide1");
+    if(alive())await poster({title:"校园经验库"});
   });
   bind($("#forget"),()=>{localStorage.removeItem("branches.campus.last");$(".lastSchool").remove()});
   if(search)await lookup();
-}
-function map(counts){
-  const n=i=>counts.find(c=>c.area===i)?.n||0;
-  const marker=(p,i)=>`<button data-area="${i}" aria-pressed="${filter.area===i}" class="mapPin"><span>${p}${n(i)?` <b>${n(i)}</b>`:""}</span></button>`;
-  return `<div class="mapSheet"><div class="campMap">${places.slice(0,6).map(marker).join("")}</div><div class="mapFoot">${marker(places[6],6)}${marker(places[7],7)}<small>地点示意图 · 点选筛选</small></div></div>`;
 }
 async function school(ctx,gid){
   const {sheet,bind,share,alive,toast,icon}=ctx;
@@ -98,34 +91,30 @@ async function school(ctx,gid){
     store(s);
     const total=counts.reduce((sum,c)=>sum+c.n,0);
     const tags=[places[filter.area],topics[filter.category],filter.campus,filter.department,filter.q].filter(Boolean);
-    sheet(s.title,"校园保留地　/　CAMPUS",`<div class="school">
-      <div class="schoolSwitch"><a href="#campus" class="text">换学校</a><small>${esc(s.region)} · ${total} 片叶子</small><button id="schoolShare" class="text">邀请校友 ↗</button></div>
-      <div class="campLayout"><div>
-        ${map(counts)}
-        <div class="row campActions"><a href="#post/${gid}" class="btn primary">${icon("pen")}留一份经验</a><a href="#ask/${gid}" class="btn">求一份经验</a></div>
-        <button class="posterLink" id="poster">毕业之前，给学校留一片叶子 <b>制作邀请海报 ↗</b></button>
-      </div><div class="feed" id="feed">
-        <div class="tabs">${[["","全部"],["story","校园经验"],["ask","求经验"]].map(([k,label])=>`<button data-kind="${k}" class="${filter.kind===k?"active":""}">${label}</button>`).join("")}</div>
-        <form class="schoolSearch"><input name="q" aria-label="搜索校内经验" type="search" maxlength="48" placeholder="练歌、洗手间、校门口的面馆…" value="${esc(filter.q)}"><button class="btn">搜索</button></form>
-        <div class="selects">${pick("category",topics,filter.category,"全部主题",true)}${pick("campus",campuses,filter.campus,"全部校区")}${pick("department",departments,filter.department,"全部学院")}</div>
+    sheet(s.title,"校园经验库",`<div class="school">
+      <div class="schoolSwitch"><a href="#campus" class="text">换学校</a><small>${esc(s.region)} · 共 ${total} 条</small><button id="schoolShare" class="text">邀请同学 ↗</button></div>
+      <div class="row campActions"><a href="#post/${gid}" class="btn primary">${icon("pen")}分享经验</a><a href="#ask/${gid}" class="btn">${icon("plus")}我要提问</a></div>
+      <div class="feed" id="feed">
+        <form class="schoolSearch"><input name="q" aria-label="搜索校内经验" type="search" maxlength="48" placeholder="搜食堂、自习室、练歌地点…" value="${esc(filter.q)}"><button class="btn">搜索</button></form>
+        <div class="tabs">${[["","全部"],["story","经验分享"],["ask","同学提问"]].map(([k,label])=>`<button data-kind="${k}" aria-pressed="${filter.kind===k}" class="${filter.kind===k?"active":""}">${label}</button>`).join("")}</div>
+        <div class="selects">${pick("category",topics,filter.category,"全部主题",true)}${pick("area",places,filter.area,"全部地点",true)}${campuses.length?pick("campus",campuses,filter.campus,"全部校区"):""}${departments.length?pick("department",departments,filter.department,"全部学院"):""}</div>
         ${tags.length?`<div class="resultsTitle"><small>${esc(tags.join(" · "))}</small><button class="text" id="clear">清除 ×</button></div>`:""}
-        ${items.length?cards(items):`<div class="prompts"><h3>${tags.length?"暂时没有匹配的叶子":filter.kind==="ask"?"有什么想问学长学姐的？":"第一片叶子，等你来留"}</h3>
-          <small>点一句，把它挂到求经验区</small>${samples.map((s,i)=>`<a href="#ask/${gid}/${i}">${s} <span>＋</span></a>`).join("")}</div>`}
-        <div class="row end">${offset?'<button class="text" id="prev">上一页</button>':""}${more?'<button class="text" id="next">下一页</button>':""}</div>
-      </div></div>
-      <p class="sub center end">校友自发分享 · 内容会随时间变化　<button id="report" class="text">举报学校信息</button></p></div>`,true);
-    if(focus&&matchMedia("(max-width:800px)").matches)$("#feed").scrollIntoView({block:"start"});
+        ${items.length?cards(items):`<div class="prompts"><h3>${tags.length?"没找到相关内容":filter.kind==="story"?"还没有人分享经验":filter.kind==="ask"?"还没有同学提问":"还没有经验分享或提问"}</h3>
+          ${filter.kind==="story"?`<a href="#post/${gid}">分享一条校园经验 <span>＋</span></a>`:`<small>选个问题，编辑后发给同学</small>${samples.map((s,i)=>`<a href="#ask/${gid}/${i}">${s} <span>＋</span></a>`).join("")}`}</div>`}
+        ${offset||more?`<div class="row end">${offset?'<button class="text" id="prev">上一页</button>':""}${more?'<button class="text" id="next">下一页</button>':""}</div>`:""}
+      </div>
+      <div class="schoolFooter"><button class="text" id="poster">生成本校邀请海报 ↗</button><button id="report" class="text">举报学校信息</button></div></div>`,true);
+    if(focus==="page")$("#feed").scrollIntoView({block:"start"});
     const query=$("[name=q]");
-    const change=updates=>{Object.assign(filter,{q:query.value.trim()},updates);return refresh(0,"feed")};
-    for(const el of document.querySelectorAll("[data-area]"))bind(el,()=>change({area:filter.area===+el.dataset.area?-1:+el.dataset.area}));
+    const change=updates=>{Object.assign(filter,{q:query.value.trim()},updates);return refresh(0)};
     for(const el of document.querySelectorAll("[data-kind]"))bind(el,()=>change({kind:el.dataset.kind}));
-    for(const el of document.querySelectorAll(".selects select"))bind(el,()=>change({[el.name]:el.name==="category"?(el.value===""?-1:+el.value):el.value}),"change");
+    for(const el of document.querySelectorAll(".selects select"))bind(el,()=>change({[el.name]:["area","category"].includes(el.name)?(el.value===""?-1:+el.value):el.value}),"change");
     ctx.submit(()=>change({}));
-    bind($("#prev"),()=>refresh(offset-12,"feed"));bind($("#next"),()=>refresh(offset+12,"feed"));
+    bind($("#prev"),()=>refresh(offset-12,"page"));bind($("#next"),()=>refresh(offset+12,"page"));
     bind($("#clear"),()=>change(defaults()));
-    bind($("#schoolShare"),()=>share("#school/"+gid,s.title+" · 校园保留地"));
+    bind($("#schoolShare"),()=>share("#school/"+gid,s.title+" · 校园经验库"));
     bind($("#poster"),async()=>{
-      const {poster}=await import("./poster.js");
+      const {poster}=await import("./poster.js?v=guide1");
       if(alive())await poster(s,toast);
     });
     bind($("#report"),async()=>{
@@ -140,7 +129,7 @@ async function post(ctx,view,id,arg){
   let s,parent,prev;
   if(view==="answer"){
     const r=await call("read",{id});
-    if(!r.campus)throw Error("请从校园原帖进入。");
+    if(!r.campus)throw Error("请从原帖进入。");
     s=r.grove;parent=r.item;prev=r.campus;
   }else s=(await call("school",{grove:id})).school;
   if(!alive())return;
@@ -148,13 +137,13 @@ async function post(ctx,view,id,arg){
   const example=ask&&["0","1","2"].includes(arg)?+arg:-1;
   const category=parent?.category??(example>=0?[0,1,2][example]:initial.category);
   const area=prev?.area??(initial.area>=0?initial.area:example>=0?[4,0,7][example]:7);
-  const action=ask?"求一份经验":parent?(prev.kind==="ask"?"我来回答":"我来补充"):"留一份经验";
-  sheet(action,"校园保留地",`<form class="campForm">
+  const action=ask?"向同学提问":parent?(prev.kind==="ask"?"我来回答":"我来补充"):"分享经验";
+  sheet(action,"校园经验库",`<form class="campForm">
     <p class="center"><a href="#school/${s.id}" class="text">${esc(s.title)} ↗</a></p>
     ${parent?`<p class="quote">${esc(parent.recipient)}</p>`:""}
-    <label>${ask?"想问学长学姐什么？":"给这片叶子起个标题"}<input required name="recipient" maxlength="48" value="${esc(samples[example])}" placeholder="${ask?samples[1]:"图书馆里看晚霞的好位置"}"></label>
+    <label>${ask?"想问学长学姐什么？":"标题"}<input required name="recipient" maxlength="48" value="${esc(samples[example])}" placeholder="${ask?samples[1]:"图书馆里看晚霞的好位置"}"></label>
     <div class="pair"><label>主题${pick("category",topics,category<0?0:category,"",true)}</label>
-    <label>地图位置${pick("area",places,area,"",true)}</label></div>
+    <label>地点类型${pick("area",places,area,"",true)}</label></div>
     <div class="pair"><label>校区（选填）<input name="campus" maxlength="24" value="${esc(prev?.campus||initial.campus)}" placeholder="如 东校区"></label>
     <label>具体地点（选填）<input name="place" maxlength="36" value="${esc(prev?.place)}" placeholder="如 图书馆西侧"></label></div>
     <label>${ask?"补充说明（选填）":"文字和录音至少留一种"}<textarea name="story" rows="4" maxlength="2400" placeholder="${ask?"你已经试过哪些地方？":"什么时候去的？有什么只有去过才知道的细节？"}"></textarea></label>
@@ -165,7 +154,7 @@ async function post(ctx,view,id,arg){
     <label>署名<input name="signature" maxlength="24" placeholder="留空即匿名"></label>
     <p class="sub">本校页面对所有人公开。请只写公共地点，不要留下学号、联系方式、宿舍门牌或个人行踪。声音和时间印记可能透露身份。</p>
     <p class="sub">${identity()}</p>
-    <div class="row">${homeLink(s.id)}<button class="btn primary">${ask?"挂上问题":"公开发布"}</button></div>
+    <div class="row">${homeLink(s.id)}<button class="btn primary">${ask?"发布问题":parent?"发布回复":"发布经验"}</button></div>
   </form>`);
   const tape=recordBox($(".record"),toast);ctx.dispose(tape.dispose);
   submit(async data=>{
@@ -174,7 +163,7 @@ async function post(ctx,view,id,arg){
     const res=await call("write",{...data,...audio,kind:ask?"ask":"story",area:+data.area,category:+data.category,grove:s.id,parent:parent?.id});
     if(!alive())return;
     filter=defaults();position=0;
-    location.hash="l/"+res.id;toast(ask?"问题已挂好，收到回答会通知你。":"你的叶子已留在校园。");
+    location.hash="l/"+res.id;toast(ask?"提问已发布，有回答时会通知你。":"经验已发布，谢谢分享！");
   });
 }
 export async function openCampus(ctx,view,id,arg){
@@ -211,7 +200,7 @@ export function campusDetail(r,ctx){
       replies.insertAdjacentHTML("beforeend",cards(result.campus.replies));start+=12;more.hidden=!result.campus.more;
     });
   }
-  return {title:l.recipient,caption:(ask?"求经验":topics[l.category])+" · "+date(l.created),html,wire,
+  return {title:l.recipient,caption:(ask?"提问":topics[l.category])+" · "+date(l.created),html,wire,
     source:`<div class="center sub"><a href="#school/${g.id}">${esc(g.title)} ↗</a> · ${ask?topics[l.category]:"校园经验"}<br>${tag(c)}</div>
     ${c.parent?`<a class="quote" href="#l/${c.parent.id}">原帖　${esc(c.parent.recipient)} ↗</a>`:""}`};
 }

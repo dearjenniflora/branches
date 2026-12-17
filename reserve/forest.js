@@ -47,11 +47,12 @@ function home(){
     ${sprig()}<h1>人类经验保留地</h1><div class="english">HUMAN EXPERIENCE RESERVE</div>
     <p class="verse">或许你习以为常的事情，<br>正是另一个人无从得知的答案。</p>
     <div class="choices"><a class="btn primary" href="#write">${icon("pen")}留下一段经验</a><a class="btn" href="#browse">${icon("ear")}听听别人的人生</a></div>
-    <a class="text create" href="#campus"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M2 9L12 3L22 9L12 15Z M6 12V17Q12 22 18 17V12M22 9V17"/></svg>校园保留地　→</a></section>`;
+    <a class="text create" href="#campus"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M2 9L12 3L22 9L12 15Z M6 12V17Q12 22 18 17V12M22 9V17"/></svg>校园经验库　→</a></section>`;
 }
 function share(hash,title){
   const url=new URL(hash,location.href).href;
-  modal.innerHTML=`<h2 id="dialogTitle">${esc(title)}</h2><p class="sub">扫码或复制链接，把这片森林分享给朋友</p><canvas aria-label="分享二维码"></canvas><input aria-label="分享链接" readonly value="${esc(url)}"><div class="row end"><button class="btn primary" id="copy">复制链接</button><button class="btn" id="save">保存二维码</button><button class="text" id="close">关闭</button></div>`;
+  const school=hash.startsWith("#school/")||!!document.querySelector(".campThread");
+  modal.innerHTML=`<h2 id="dialogTitle">${esc(title)}</h2><p class="sub">${school?"扫码或复制链接，分享给同学":"扫码或复制链接，把这片森林分享给朋友"}</p><canvas aria-label="分享二维码"></canvas><input aria-label="分享链接" readonly value="${esc(url)}"><div class="row end"><button class="btn primary" id="copy">复制链接</button><button class="btn" id="save">保存二维码</button><button class="text" id="close">关闭</button></div>`;
   const code=qr.QrCode.encodeText(url,qr.QrCode.Ecc.MEDIUM),c=$("canvas"),ctx=c.getContext("2d");
   c.width=c.height=(code.size+8)*10;ctx.fillStyle="#fff";ctx.fillRect(0,0,c.width,c.height);
   ctx.fillStyle="#193d2c";
@@ -178,14 +179,14 @@ async function readLeaf(id,gid,rev){
   if(rev!==revision)return;
   if(r.locked)return gate(r.gate);
   const {item:l,grove:g,mine,replied}=r;
-  const campus=r.campus?(await import("./campus.js")).campusDetail(r,campusContext(rev)):null;
+  const campus=r.campus?(await import("./campus.js?v=guide1")).campusDetail(r,campusContext(rev)):null;
   if(rev!==revision)return;
   const returnLink=campus?"#school/"+g.id:groupLink(g.id);
   const sound=`<div class="tape"><div class="reels"><i></i><div class="wave">${Array.from({length:36},(_,n)=>`<b style="height:${Math.round(4+19*Math.abs(Math.cos(n*4)*Math.sin(n/5)))}px"></b>`).join("")}</div><i></i></div><div class="center" id="player">正在装入磁带…</div></div>`;
   sheet(campus?.title||"致"+l.recipient,campus?.caption||categories[l.category]+" · "+date(l.created),`${campus?.source||`<div class="center sub"><a href="${groupLink(g.id)}">${esc(g.title)} ↗</a> · ${scopes[g.scope]}</div>`}
   ${l.mime?sound:""}<div class="letter">${esc(l.story)}</div><p class="sign">—— ${esc(l.signature)}</p>
-  <div class="row"><button class="text" id="share">分享这片叶子</button>
-  ${mine||g.owner?'<button class="text warn" id="remove">移除这片叶子</button>':""}
+  <div class="row"><button class="text" id="share">${campus?"分享帖子":"分享这片叶子"}</button>
+  ${mine||g.owner?`<button class="text warn" id="remove">${campus?"删除帖子":"移除这片叶子"}</button>`:""}
   ${!mine?'<button class="text" id="report">举报</button>':""}</div>
   ${campus?.html||""}<div class="notes center">${mine?'<a class="btn" href="#mine">去我的邮筒看回信</a>':replied?"你的小纸条已寄到。":`<h3>给作者寄一张纸条</h3><form><div class="filters">${prompts.map(p=>`<button type="button" class="chip">${p}</button>`).join("")}</div>
   <textarea name="note" required maxlength="280" aria-label="给作者的纸条" placeholder="后来，我……"></textarea><small>仅作者可见，每人可以匿名寄出一张。</small>
@@ -193,7 +194,7 @@ async function readLeaf(id,gid,rev){
   campus?.wire();
   bind($("#share"),()=>share("#l/"+l.id+"/"+g.id,campus?.title||"致"+l.recipient));
   bind($("#remove"),async()=>{
-    if(!confirm("永久移除这段经验、录音和收到的纸条？"))return;
+    if(!confirm(campus?"删除帖子、录音和收到的纸条？":"永久移除这段经验、录音和收到的纸条？"))return;
     await call("remove",args);location.hash=returnLink;
   });
   report("report",args);
@@ -256,7 +257,7 @@ async function route(){
   main.innerHTML='<div class="sheet center">正在翻开手记…</div>';
   try{
     if(["campus","school","post","ask","answer"].includes(view)){
-      const mod=await import("./campus.js");
+      const mod=await import("./campus.js?v=guide1");
       if(rev===revision)await mod.openCampus(campusContext(rev),view,id,arg);
     }else if(["g","browse","write"].includes(view)){
       const gid=view==="browse"?"forest":id||"forest";
