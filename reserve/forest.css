@@ -12,8 +12,13 @@ button:disabled{opacity:.56;cursor:wait}
 :focus-visible{outline:3px solid #d58032;outline-offset:3px}
 svg{height:1.26em;width:1.26em;flex:none;vertical-align:middle}
 nav{height:84px;display:flex;align-items:center;justify-content:space-between;padding:0 4vw;color:#fffde5;position:relative;z-index:2;font-weight:bold;text-shadow:0 1px 6px #142d1e}
-nav .brand{font-size:22px;letter-spacing:3px}
-nav .brand small{font:12px Georgia;letter-spacing:3px;color:inherit}
+nav .back{font-size:22px;letter-spacing:3px}
+nav .brand{gap:10px;background:#f8f6f0;color:#263f4c;padding:6px 13px 6px 10px;border-radius:9px;text-shadow:none;text-align:center}
+.brand img{width:41px;height:46px}
+.brand-cn{display:block;font:600 25px/1.25 var(--serif);letter-spacing:.16em}
+.brand-en{display:block;font:9px/1.5 sans-serif;letter-spacing:.19em}
+@media(max-width:620px){nav .brand{gap:5px;padding:4px 10px 4px 7px}.brand img{width:30px;height:36px}.brand-cn{font-size:19px}.brand-en{font-size:7px}}
+@media(max-width:365px){.brand img{width:23px}.brand-en{font-size:6px}}
 nav>a:last-child{font-size:15px;padding:7px 17px;border:1px solid #fffbe79e;border-radius:40px;background:#193d2c68;backdrop-filter:blur(10px)}
 .dot:after{content:"";width:8px;height:8px;border-radius:50%;background:#ffad65}
 .landing{display:grid;min-height:max(540px,100svh);align-content:center;justify-items:center;text-align:center;padding:75px 12px 13vh;position:relative;margin-top:-84px}
@@ -96,7 +101,7 @@ dialog h2{font-size:24px}
  .create{margin-top:18px}
 }
 @media(max-width:600px){
- nav{padding:0 19px}.brand small{display:none}nav .brand{font-size:19px}nav>a:last-child{font-size:14px}
+ nav{padding:0 19px}nav .back{font-size:19px}nav>a:last-child{font-size:14px}
  .sheet{padding:29px 22px}.sheet header{margin-bottom:16px}
  main:not(:has(.landing)){padding:0 10px 40px}
  .folio{font-size:10px}.btn{font-size:15px;padding:10px 15px}

@@ -7,7 +7,6 @@ const esc=s=>String(s??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replac
 const categories=["大学四年","考研与读研","留学生活","第一次工作","三百六十行","人生第一次","走过的弯路","其他人生体验"];
 const scopes={public:"公开",link:"仅链接可见",locked:"口令访问"};
 const paths={
- home:"M3 20Q6 12 17 7M7 14Q1 12 3 5Q11 6 7 14M10 12Q11 2 21 3Q21 13 10 12M7 16Q16 11 20 17Q14 23 7 16",
  pen:"M4 16L17 3Q19 1 21 4L21 6L8 19L3 21Z M14 6L18 10M4 16L8 19M13 21H22",
  ear:"M3 15V12A9 9 0 0 1 21 12V15M3 13Q3 12 6 12H7V21H6Q3 21 3 18Z M21 13Q21 12 18 12H17V21H18Q21 21 21 18Z",
  mail:"M2 5H22V19H2ZM2 6L12 14L22 6", back:"M20 12H4M11 5L4 12L11 19",
@@ -245,7 +244,8 @@ async function route(){
   cleanup();cleanup=()=>{};modal.close();scrollTo(0,0);
   const [view,id,arg]=location.hash.slice(1).split("/");
   const landing=!view;
-  $("nav").innerHTML=`<a class="brand" href="${landing?"../#branches":"#"}">${icon(landing?"home":"back")}${landing?"枝间":"保留地"}<small>${landing?"BRANCHES":""}</small></a><a href="#mine">${icon("mail")}我的邮筒</a>`;
+  const brand='<a class="brand" href="../#branches" aria-label="返回枝间"><img src="../assets/branches.svg" width="44" height="50" alt=""><span><span class="brand-cn">枝间</span><span class="brand-en">BRANCHES</span></span></a>';
+  $("nav").innerHTML=(landing?brand:`<a class="back" href="#">${icon("back")}保留地</a>`)+`<a href="#mine">${icon("mail")}我的邮筒</a>`;
   main.innerHTML='<div class="sheet center">正在翻开手记…</div>';
   try{
     if(["g","browse","write"].includes(view)){
