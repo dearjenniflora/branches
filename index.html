@@ -82,7 +82,7 @@
   <link rel="stylesheet" href="branches.css" />
   <link rel="stylesheet" href="tree.css?v=art2" />
 
-  <link rel="stylesheet" href="social.css?v=postal-friends1" />
+  <link rel="stylesheet" href="social.css?v=forest1" />
 </head>
 
 <body>
@@ -92,7 +92,8 @@
   <script src="petals.js"></script>
   <script src="seasons.js?v=postal-stars2"></script>
   <script src="impressions/client.js"></script>
-  <script src="social.js?v=postal-friends3"></script>
+  <script src="reserve/client.js"></script>
+  <script src="social.js?v=forest1"></script>
   <script>
     /* =========================================================
        BRANCHES MVP
@@ -124,6 +125,15 @@
     const CHRISTMAS_LIVE_URL = "https://branches.dearjenniflora.com/?branch=christmas-flow#branch/" + CHRISTMAS_BRANCH;
 
     const branches = [
+      {
+        slug: "reserve",
+        homeStar: [35.8, 49.2],
+        displayName: "人类经验保留地",
+        summary: "留一段声音或文字，给以后走到这里的人。",
+        action: "走进保留地",
+        keywords: ["人类经验","保留地","过来人","经验分享","声音邮局"],
+        color: "rgba(68,110,65,.48)"
+      },
       {
         slug: "impressions",
         homeStar: [57, 59.5],
@@ -299,6 +309,7 @@
     ];
 
     const MONET_ART_BY_BRANCH = {
+      "reserve": "monet-antibes.jpg",
       "impressions": "monet-antibes.jpg",
       "one-thing": "monet-antibes.jpg",
       "echo-lake": "monet-water-lilies.jpg",
@@ -319,7 +330,7 @@
 
     // Old deep links still work. Only shared experiences appear in discovery.
     const BOX_BRANCH = "friends-anon-question-box";
-    const socialBranches = ["impressions", BOX_BRANCH, "echo-lake", CHRISTMAS_BRANCH, "one-thing"].map(getBranch);
+    const socialBranches = ["reserve", "impressions", BOX_BRANCH, "echo-lake", CHRISTMAS_BRANCH, "one-thing"].map(getBranch);
 
     const state = {
       view: "home",
@@ -452,6 +463,7 @@
     }
 
     function go(view, slug = null) {
+      if (view === "branch" && slug === "reserve") return location.assign("./reserve/");
       if (view === "branch" && slug === "impressions") return location.assign("./impressions/");
       if (view === "branch" && slug === "one-thing") return location.assign("./one-thing/");
       if (view === "branch" && slug === "echo-lake") {
@@ -664,6 +676,7 @@
         return;
       }
 
+      if (/人类经验|经验保留地|保留地|过来人|经验分享|声音邮局/.test(need)) return go("branch","reserve");
       if (/印象|互填|初见/.test(need)) return go("branch","impressions");
       if (/一件小事|人生支线|给我加点戏|2027.*小事/.test(need)) return go("branch", "one-thing");
       if (/回音湖|反向匿名|我问大家|朋友匿名回答/.test(need)) return go("branch", "echo-lake");
@@ -1011,6 +1024,7 @@
     ========================================================= */
 
     function branchView(branch) {
+      if (branch?.slug === "reserve") { location.replace("./reserve/"); return ""; }
       if (branch?.slug === "impressions") { location.replace("./impressions/"); return ""; }
       if (branch?.slug === "one-thing") { location.replace("./one-thing/"); return ""; }
       if (branch?.slug === "echo-lake") {
@@ -2257,7 +2271,7 @@
         if (state.currentSlug.startsWith("studio-") || state.currentSlug === "audio-to-everywhere")
           required.push("studio.js?v=seasons");
       } else if (state.view === "mine" || state.view === "inbox") {
-        required.push("library.js?v=impressions2", "library.css?v=1");
+        required.push("library.js?v=forest1", "library.css?v=1");
       }
       if (required.some(path => !readyScreens.has(path))) {
         unmountTree?.();

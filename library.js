@@ -194,7 +194,7 @@ async function purchaseView(section) {
 
 async function inviteView() {
   const source = currentUser() ? questionBoxRequest("mine").then(data=>data.boxes) : Promise.resolve([]);
-  const [boxes,trees,books] = await Promise.allSettled([source,myTrees(),impressionClient.books()]);
+  const [boxes,trees,books,forest] = await Promise.allSettled([source,myTrees(),impressionClient.books(),reserveClient.mine()]);
   const list = boxes.value || [];
   const rows = list.map(box=>listLink(manageHash(box.id),box.title,
     "匿名提问箱 · " + (box.is_open ? (box.pending ? box.pending+" 个待回复" : "接收中") : "已暂停")));
@@ -202,6 +202,8 @@ async function inviteView() {
     if (!list.some(b => b.id===box.id)) rows.push(listLink(manageHash(box.id,box.ownerToken),box.title,"匿名提问箱 · 仅本机"));
   }
   for (const b of books.value || []) rows.unshift(listLink("./impressions/#book/"+b.id,b.name+"的年末印象簿",b.year+" · "+(currentUser()?"已同步":"仅本机")));
+  for (const g of forest.value?.groves || []) rows.unshift(listLink("./reserve/#g/"+g.id,g.title,"人类经验保留地 · "+(g.collecting?"征集中":"已暂停")));
+  if (forest.status==="rejected") rows.push(retryPanel());
   rows.push(...lakeEntries(true));
   for (const tree of trees.value || []) rows.push(listLink("./christmas/?owner="+tree.id,tree.name+"的圣诞树",
     "圣诞邮局 · "+(tree.account?"已同步":"仅本机"),"lantern"));
@@ -235,7 +237,7 @@ async function refreshPersonalPage() {
   try {
     if (section==="invites") html = await inviteView();
     else if (section==="saved") html = favouriteList();
-    else if (section==="joined") html = joinedView();
+    else if (section==="joined") html = listLink("./reserve/#mine/1","我的经验","人类经验保留地 · 看投稿与纸条") + joinedView();
     else if (section==="settings") html = localSettings();
     else html = await purchaseView(section);
   } catch { html = retryPanel(); }
@@ -299,6 +301,7 @@ async function loadInbox(page,seq,append=false) {
   if (append) tasks.push(...page.more);
   else {
     if (currentUser()) tasks.push(()=>accountMessages());
+    if (reserveClient.active()) tasks.push(()=>reserveClient.inbox());
     for (const ticket of ticketEntries()) tasks.push(async()=> (await import("./one-thing/mail.js?v=1")).inbox(ticket));
     try {
       for (const book of await impressionClient.books()) tasks.push(()=>impressionMail(book));
@@ -357,8 +360,8 @@ function showLetters() {
     if (title!==day) {day=title;html+=`<h2 class="day">${day}</h2>`;}
     const box=row.type==="question";
     const impression=row.type==="impression";
-    const label=impression ? "年末印象簿" : box||row.type==="thing" ? row.title : "圣诞邮局";
-    const preview=hidePreview() ? (impression?"收到一份印象":row.type==="thing"?"收到一件小事的来信":box?"收到一个匿名问题":"收到一份圣诞祝福") : row.text;
+    const label=row.type==="reserve"?"人类经验保留地":impression ? "年末印象簿" : box||row.type==="thing" ? row.title : "圣诞邮局";
+    const preview=hidePreview() ? (row.type==="reserve"?"收到一张纸条":impression?"收到一份印象":row.type==="thing"?"收到一件小事的来信":box?"收到一个匿名问题":"收到一份圣诞祝福") : row.text;
     html+=`<button class="mail-row ${row.seen?"":"unread"}" onclick="openLetter(${i})">
       <span class="mail-stamp">${keepsake(box?"letter":"lantern")}</span>
       <span class="mail-copy"><span class="mail-source">${!row.seen?'<i aria-label="未读"></i>':""}
@@ -375,7 +378,7 @@ function showLetters() {
 async function openLetter(i) {
   const row=desk.rows[i];
   if (!row) return;
-  if (row.inBook || row.type==="thing") return location.assign(row.href);
+  if (row.inBook || row.type==="reserve" || row.type==="thing") return location.assign(row.href);
   const dialog=document.createElement("dialog");
   desk.dialog=dialog;
   dialog.className="opened-letter";

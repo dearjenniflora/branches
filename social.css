@@ -107,3 +107,7 @@ body[data-view="loading"]::before {content:none}
 .identity .welcome-card { text-align:center; padding:18px 8px; margin:12px 0; border-block:1px solid var(--line); font:500 20px/1.7 var(--serif) }
 .identity .welcome-card :is(small,span) { display:block; font-size:13px; color:var(--ink-soft) }
 .identity .welcome-card strong { font:italic 2em Georgia,serif; vertical-align:middle }
+
+.branch-grid .branch-node[data-slug="reserve"] .branch-art::before {background:url(reserve/forest.webp) 80% center/cover}
+@media(min-width:950px){.branch-grid:has([data-slug="reserve"]){grid-template-columns:repeat(3,minmax(0,1fr));gap:26px}.branch-grid:has([data-slug="reserve"]) .branch-art{aspect-ratio:2.12}}
+@media(min-width:1380px){.branch-grid:has([data-slug="reserve"]){grid-template-columns:repeat(6,minmax(0,1fr));gap:18px}.branch-grid:has([data-slug="reserve"]) .branch-art{aspect-ratio:1.35}.branch-grid:has([data-slug="reserve"]) .branch-name{font-size:21px}}

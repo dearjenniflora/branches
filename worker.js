@@ -1,3 +1,4 @@
+import { reserve } from "./_reserve.mjs";
 import { impressions } from "./_impressions.mjs";
 /* ============================================================
    枝间 BRANCHES · AI Proxy (Cloudflare Worker) · Humanizer-zh 版
@@ -90,6 +91,10 @@ export default {
 
     try {
       const contentLength = Number(request.headers.get("Content-Length") || 0);
+      if (new URL(request.url).pathname === "/reserve") {
+        try { return await reserve(request, env, corsHeaders); }
+        catch { return json({error:"森林暂时无法连接，请稍后再试。"},503,corsHeaders); }
+      }
       if (new URL(request.url).pathname === "/transcribe") {
         return await transcribeAudio(request, env, corsHeaders, contentLength);
       }
