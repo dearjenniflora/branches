@@ -93,7 +93,7 @@
   <script src="seasons.js?v=postal-stars2"></script>
   <script src="impressions/client.js"></script>
   <script src="reserve/client.js?v=campus"></script>
-  <script src="social.js?v=forest1"></script>
+  <script src="social.js?v=grad1"></script>
   <script>
     /* =========================================================
        BRANCHES MVP
@@ -137,10 +137,10 @@
       {
         slug: "impressions",
         homeStar: [57, 59.5],
-        displayName: "年末印象簿",
-        summary: "和朋友互填初印象和现印象，一键导出整本收藏。",
+        displayName: "印象簿 · 毕业册",
+        summary: "年末互写初印象和现印象，毕业时还能做一本毕业册。",
         action: "打开印象簿",
-        keywords: ["印象", "年末", "互填", "初见", "第一印象"],
+        keywords: ["印象", "毕业册", "同学录", "年末", "互填", "初见", "第一印象"],
         color: "rgba(141,175,218,.48)"
       },
       {
@@ -677,6 +677,7 @@
       }
 
       if (/人类经验|经验保留地|保留地|过来人|经验分享|声音邮局/.test(need)) return go("branch","reserve");
+      if (/毕业|同学录/.test(need)) return location.assign("./impressions/#graduation");
       if (/印象|互填|初见/.test(need)) return go("branch","impressions");
       if (/一件小事|人生支线|给我加点戏|2027.*小事/.test(need)) return go("branch", "one-thing");
       if (/回音湖|反向匿名|我问大家|朋友匿名回答/.test(need)) return go("branch", "echo-lake");
@@ -2271,7 +2272,7 @@
         if (state.currentSlug.startsWith("studio-") || state.currentSlug === "audio-to-everywhere")
           required.push("studio.js?v=seasons");
       } else if (state.view === "mine" || state.view === "inbox") {
-        required.push("library.js?v=forest1", "library.css?v=1");
+        required.push("library.js?v=grad1", "library.css?v=1");
       }
       if (required.some(path => !readyScreens.has(path))) {
         unmountTree?.();

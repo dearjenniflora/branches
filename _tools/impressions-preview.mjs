@@ -19,6 +19,9 @@ const postal={
 };
 const env={DB:store([new URL('schema.sql',site)],new URL('books.db',state)),SITE_ORIGIN:allowed,
   ACCOUNTS:{fetch:r=>account.fetch(r,postal)}};
+if (!env.DB.prepare("SELECT 1 FROM pragma_table_info('impression_cards') WHERE name='wish'").first()) {
+  env.DB.prepare("ALTER TABLE impression_cards ADD COLUMN wish TEXT NOT NULL DEFAULT ''").run();
+}
 const types={'.js':'text/javascript','.css':'text/css','.html':'text/html','.jpg':'image/jpeg',
   '.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.woff2':'font/woff2'};
 createServer(async (req,res)=>{

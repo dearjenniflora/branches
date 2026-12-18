@@ -201,7 +201,7 @@ async function inviteView() {
   for (const box of guestBoxes()) {
     if (!list.some(b => b.id===box.id)) rows.push(listLink(manageHash(box.id,box.ownerToken),box.title,"匿名提问箱 · 仅本机"));
   }
-  for (const b of books.value || []) rows.unshift(listLink("./impressions/#book/"+b.id,b.name+"的年末印象簿",b.year+" · "+(currentUser()?"已同步":"仅本机")));
+  for (const b of books.value || []) rows.unshift(listLink("./impressions/#book/"+b.id,b.name+(b.kind==="graduation"?"的毕业册":"的年末印象簿"),b.year+(b.kind==="graduation"?" 届 · ":" · ")+(currentUser()?"已同步":"仅本机")));
   for (const g of forest.value?.groves || []) rows.unshift(listLink("./reserve/#g/"+g.id,g.title,"人类经验保留地 · "+(g.collecting?"征集中":"已暂停")));
   if (forest.status==="rejected") rows.push(retryPanel());
   rows.push(...lakeEntries(true));
@@ -291,8 +291,8 @@ async function treeMessages(tree,before) {
 async function impressionMail(book,before) {
   const result = await impressionClient.request("read",{id:book.id,before});
   return {rows:result.cards.map(c=>({
-    type:"impression",key:"imp/"+c.id,id:c.id,seen:impressionClient.seen(c.id),
-    title:c.name+" 写给你的印象",text:"初印象　"+c.first+"\n\n现印象　"+c.now,
+    type:"impression",graduate:book.kind==="graduation",key:"imp/"+c.id,id:c.id,seen:impressionClient.seen(c.id),
+    title:c.name+" 写给你的印象",text:"初印象　"+c.first+"\n\n现印象　"+c.now+(c.wish?"\n\n毕业赠言　"+c.wish:""),
     date:localDate(c.created_at),pending:!c.replied,href:"./impressions/#book/"+book.id+"/"+c.id
   })),next:result.before ? ()=>impressionMail(book,result.before) : null};
 }
@@ -360,7 +360,7 @@ function showLetters() {
     if (title!==day) {day=title;html+=`<h2 class="day">${day}</h2>`;}
     const box=row.type==="question";
     const impression=row.type==="impression";
-    const label=row.type==="reserve"?"人类经验保留地":impression ? "年末印象簿" : box||row.type==="thing" ? row.title : "圣诞邮局";
+    const label=row.type==="reserve"?"人类经验保留地":impression ? (row.graduate?"毕业册":"年末印象簿") : box||row.type==="thing" ? row.title : "圣诞邮局";
     const preview=hidePreview() ? (row.type==="reserve"?"收到一张纸条":impression?"收到一份印象":row.type==="thing"?"收到一件小事的来信":box?"收到一个匿名问题":"收到一份圣诞祝福") : row.text;
     html+=`<button class="mail-row ${row.seen?"":"unread"}" onclick="openLetter(${i})">
       <span class="mail-stamp">${keepsake(box?"letter":"lantern")}</span>
@@ -388,7 +388,7 @@ async function openLetter(i) {
     <h2>${escapeHTML(row.title)}</h2><small>${formatWhen(row.date)}</small>
     <p>${escapeHTML(row.text)}</p>${row.answer ? `<blockquote>${escapeHTML(row.answer)}</blockquote>`:""}
     <div class="mail-photo"></div>
-    <a class="btn btn-primary" href="${escapeHTML(row.href)}">${row.type==="impression"?(row.pending?"去回填":"翻阅印象簿"):row.pending?"去回复":row.type==="post"?"翻阅祝福册":"查看回答"} →</a>`;
+    <a class="btn btn-primary" href="${escapeHTML(row.href)}">${row.type==="impression"?(row.pending?"去回填":row.graduate?"翻阅毕业册":"翻阅印象簿"):row.pending?"去回复":row.type==="post"?"翻阅祝福册":"查看回答"} →</a>`;
   document.body.append(dialog);
   let photoURL;
   dialog.onclose=()=>{

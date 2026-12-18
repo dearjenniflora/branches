@@ -5,7 +5,7 @@ import api from "../worker.js";
 
 function setup() {
   const env={
-    DB:store([new URL("../migrations/004_impressions.sql",import.meta.url)]),
+    DB:store([new URL("../migrations/004_impressions.sql",import.meta.url),new URL("../migrations/008_graduation.sql",import.meta.url)]),
     ACCOUNTS:{fetch(req){
       const ok=req.headers.get("Authorization")==="Bearer valid";
       return Response.json(ok?{username:"小禾"}:{},{status:ok?200:401});
@@ -39,7 +39,7 @@ test("mutual cards, privacy, ownership, pausing and uniqueness",async()=>{
   const other=(await call(b,"send",{id,...card})).book;
   await call(b,"send",{id,...card},409);
   const visit=await call(c,"visit",{id});
-  assert.deepEqual(Object.keys(visit.target).sort(),["id","name","open","year"]);
+  assert.deepEqual(Object.keys(visit.target).sort(),["id","kind","name","open","year"]);
   assert(!JSON.stringify(visit).includes(card.now));
   await call(c,"read",{id},403);
   await call(b,"toggle",{id,open:false},403);
@@ -80,4 +80,37 @@ test("cursor includes every card once, even when new mail arrives between pages"
     cards.push(...page.cards);
   }
   assert.deepEqual(cards.map(c=>c.name),Array.from({length:103},(_,i)=>String(102-i)));
+});
+
+test("graduation exchanges use the invitation cohort, independently of year-end cards",async()=>{
+  const {call}=setup();
+  const {book:annual}=await call(a,"create",{name:"阿禾"});
+  const year=annual.year;
+  const grad={kind:"graduation",name:"小A",year};
+  await call(a,"create",{...grad,year:year+100},400);
+  const {book:{id}}=await call(a,"create",grad);
+  assert.notEqual(id,annual.id);
+  assert.equal((await call(a,"create",grad)).book.id,id);
+  const other=(await call(a,"create",{...grad,year:year-1})).book;
+  assert.notEqual(id,other.id);
+  const wish="下次还坐同桌！";
+  await call(b,"send",{...card,id,wish:"啊".repeat(181)},400);
+  const {book:bGrad}=await call(b,"send",{...card,id,wish,year:year-1,kind:"annual"});
+  assert.equal(bGrad.kind,"graduation");
+  assert.equal(bGrad.year,year);
+  const {book:bAnnual}=await call(b,"send",{...card,id:annual.id,kind:"graduation",wish});
+  assert.equal(bAnnual.kind,"annual");
+  assert.equal((await call(a,"read",{id:annual.id})).cards[0].wish,"");
+  assert.equal((await call(a,"read",{id:other.id})).cards.length,0);
+  assert.equal((await call(a,"read",{id})).cards[0].wish,wish);
+  assert.equal((await call(a,"books")).books.length,3);
+  const visit=await call(c,"visit",{id});
+  assert.equal(visit.target.kind,"graduation");
+  assert(!JSON.stringify(visit).includes(wish));
+  await call(c,"read",{id},403);
+  await call(c,"toggle",{id,open:false},403);
+  await call(a,"send",{...card,id:bGrad.id});
+  assert.equal((await call(a,"read",{id})).cards[0].replied,1);
+  assert.equal((await call(a,"read",{id:annual.id})).cards[0].replied,0);
+  assert.equal((await call(b,"read",{id:bGrad.id})).cards[0].wish,"");
 });

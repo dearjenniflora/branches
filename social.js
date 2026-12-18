@@ -74,6 +74,7 @@ function exploreTogether(event) {
   event.preventDefault();
   const need = event.currentTarget.querySelector("textarea").value.trim();
   if (/人类经验|经验保留地|保留地|过来人|经验分享|声音邮局/.test(need)) return go("branch","reserve");
+  if (/毕业|同学录/.test(need)) return location.assign("./impressions/#graduation");
   if (/印象|互填|初见/.test(need)) return go("branch","impressions");
   if (/一件小事|人生支线|给我加点戏|2027.*小事/.test(need)) return go("branch", "one-thing");
   if (/回音湖|反向匿名|我问大家|朋友匿名回答/.test(need)) return go("branch", "echo-lake");

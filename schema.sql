@@ -47,6 +47,7 @@ CREATE TABLE IF NOT EXISTS impression_cards (
   sender TEXT NOT NULL REFERENCES impression_books(id),
   first TEXT NOT NULL,
   now TEXT NOT NULL,
+  wish TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CHECK (recipient <> sender),
   UNIQUE (recipient, sender)

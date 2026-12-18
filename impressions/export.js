@@ -1,10 +1,11 @@
 // Export only the received cards, never the sender's invitation ID or a credential.
-const impressionLabels={first:"初印象",now:"现印象"};
+const impressionLabels={first:"初印象",now:"现印象",wish:"毕业赠言"};
 function selectedKeys(mode) {
   return mode==="both"?["first","now"]:[mode];
 }
-function csvFile(cards,hide,mode) {
+function csvFile(cards,hide,mode,graduation) {
   const keys=selectedKeys(mode);
+  if(graduation && mode==="both") keys.push("wish");
   function cell(x) {
     const value=String(x);
     return '"'+(/^[\s\u200B]*[=+@\-＝＋＠－]/u.test(value)?"'":"")+value.replaceAll('"','""')+'"';
@@ -30,7 +31,7 @@ function layoutCards(cards,mode) {
   const ctx=document.createElement("canvas").getContext("2d");
   ctx.font=exportFont;
   const segmenter=Intl.Segmenter && new Intl.Segmenter("zh",{granularity:"grapheme"});
-  function wrap(text) {
+  function wrap(text,limitWidth=width) {
     const lines=[];
     for (const paragraph of text.replace(/\n{3,}/g,"\n\n").split("\n")) {
       const chars=segmenter?Array.from(segmenter.segment(paragraph),t=>t.segment):Array.from(paragraph);
@@ -39,7 +40,7 @@ function layoutCards(cards,mode) {
       const opening=/^[“‘（《【(]/u;
       for (let start=0;start<chars.length;) {
         let end=start+1;
-        while (end<chars.length && ctx.measureText(chars.slice(start,end+1).join("")).width<=width) end++;
+        while (end<chars.length && ctx.measureText(chars.slice(start,end+1).join("")).width<=limitWidth) end++;
         // Move a whole punctuation cluster with its preceding word, including e.g. ？”
         if (end<chars.length) {
           const limit=end;
@@ -55,13 +56,15 @@ function layoutCards(cards,mode) {
   const pages=[];
   for (const [i,c] of cards.entries()) {
     const columns=keys.map(key=>({key,lines:wrap(c[key])}));
-    const height=233+Math.max(...columns.map(col=>col.lines.length))*56;
+    const wish=mode==="both" && c.wish?wrap(c.wish,875):[];
+    const top=233+Math.max(...columns.map(col=>col.lines.length))*56;
+    const height=top+(wish.length?96+wish.length*56:0);
     let page=pages.at(-1);
     if (!page || page.height+height>5400) {
       page={height:425,entries:[]};
       pages.push(page);
     }
-    page.entries.push({i,name:c.name,columns,height,width});
+    page.entries.push({i,name:c.name,columns,height,width,wish,top});
     page.height+=height;
   }
   return pages;
@@ -70,14 +73,15 @@ async function paintPage(book,pages,n,hide) {
   const page=pages[n],canvas=document.createElement("canvas");
   canvas.width=1080;canvas.height=page.height;
   const ctx=canvas.getContext("2d");
-  const blue="#315b91",ink="#263f61",red="#b44c40";
+  const grad=isGrad(book);
+  const blue=grad?"#276754":"#315b91",ink=grad?"#22483f":"#263f61",red=grad?"#a34827":"#b44c40";
   function type(text,x,y,font,color=ink,width=940) {
     ctx.fillStyle=color;ctx.font=font;ctx.fillText(text,x,y,width);
   }
   function box(x,y,w,h,r,color) {
     ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();
   }
-  box(0,0,1080,page.height,0,"#d4e5f8");
+  box(0,0,1080,page.height,0,grad?"#d8ecdc":"#d4e5f8");
   box(25,25,1030,page.height-50,30,"#fffbf2");
   const img=document.querySelector(".summary img");
   try {
@@ -88,8 +92,8 @@ async function paintPage(book,pages,n,hide) {
     ctx.drawImage(img,638,63,365,243);
     ctx.restore();
   } catch { /* Keep the text export available without the illustration. */ }
-  type("✦  "+book.year+"    /    枝 间",82,113,"bold 31px serif",red);
-  type("年末印象簿",78,200,'bold 76px "Songti SC",serif');
+  type("✦  "+book.year+(grad?" 届":"")+"    /    枝 间",82,113,"bold 31px serif",red);
+  type(bookName(book),78,200,'bold 76px "Songti SC",serif');
   type(book.name+"收到的印象",82,269,'36px "PingFang SC",sans-serif',blue,524);
   let y=330;
   for (const entry of page.entries) {
@@ -101,17 +105,23 @@ async function paintPage(book,pages,n,hide) {
       ctx.save();
       ctx.setLineDash([9,9]);
       ctx.strokeStyle="#d5cdbe";ctx.lineWidth=2;
-      ctx.beginPath();ctx.moveTo(540,y+110);ctx.lineTo(540,y+entry.height-48);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(540,y+110);ctx.lineTo(540,y+entry.top-48);ctx.stroke();
       ctx.restore();
     }
     for (const [index,{key,lines}] of entry.columns.entries()) {
       const x=index===0?82:568;
       const first=key==="first";
-      box(x,y+107,127,55,10,first?"#dbe9fa":"#ffe2d9");
+      box(x,y+107,127,55,10,grad?(first?"#dfefdc":"#ffe7c2"):(first?"#dbe9fa":"#ffe2d9"));
       type(impressionLabels[key],x+17,y+146,"bold 31px sans-serif",first?blue:red);
       for (const [row,line] of lines.entries()) {
         type(line,x,y+218+row*56,exportFont,ink,entry.width);
       }
+    }
+    if (entry.wish.length) {
+      const top=y+entry.top-14;
+      box(80,top,922,entry.wish.length*56+73,14,"#fbf2d9");
+      type("毕业赠言",105,top+48,"bold 31px sans-serif","#865b1c");
+      entry.wish.forEach((line,i)=>type(line,105,top+103+i*56,exportFont,ink,875));
     }
     y+=entry.height;
   }
@@ -123,7 +133,8 @@ async function paintPage(book,pages,n,hide) {
   },"image/png"));
 }
 function showExports(book,cards,initial="all") {
-  pop("导出印象",`<div class="export-settings">
+  const grad=isGrad(book);
+  pop(grad?"导出毕业册":"导出印象",`<div class="export-settings">
     <label>选择朋友
       <select class="export-scope" id="scope">
         <option value="all">全部朋友（${cards.length} 位）</option>
@@ -131,10 +142,11 @@ function showExports(book,cards,initial="all") {
       </select>
     </label>
     <fieldset class="export-modes"><legend>选择内容</legend>
-      <button data-mode="both">两栏对照</button>
+      <button data-mode="both">${grad?"完整毕业册":"两栏对照"}</button>
       <button data-mode="first">仅初印象</button>
       <button data-mode="now">仅现印象</button>
     </fieldset>
+    ${grad?'<p class="hint">完整毕业册包含两栏印象和同学写下的毕业赠言。</p>':""}
     <label><input type="checkbox"> 隐藏朋友昵称</label>
     <button class="primary" id="png"></button>
     <button class="primary" id="zip" hidden>打包下载全部长图</button>
@@ -151,7 +163,7 @@ function showExports(book,cards,initial="all") {
   function title() {
     const who=scope.value==="all"?"全部朋友":check.checked?"一位朋友":
       selected[0].name.replace(/[\\/:*?"<>|]/g,"_");
-    return [book.year+"年末印象簿",who,impressionLabels[mode]||"两栏对照"].join("-");
+    return [book.year+(grad?"届":"")+bookName(book),who,impressionLabels[mode]||(grad?"含赠言":"两栏对照")].join("-");
   }
   function reset() {
     if (url) URL.revokeObjectURL(url);
@@ -172,7 +184,7 @@ function showExports(book,cards,initial="all") {
   scope.onchange=update;
   for (const btn of modes) btn.onclick=()=>{mode=btn.dataset.mode;update();};
   check.onchange=reset;
-  get("#csv").onclick=()=>downloadFile(csvFile(selected,check.checked,mode),title()+".csv");
+  get("#csv").onclick=()=>downloadFile(csvFile(selected,check.checked,mode,grad),title()+".csv");
   async function saveZip(button,perFriend) {
     reset();
     const settings=get(".export-settings");
