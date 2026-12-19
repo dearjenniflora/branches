@@ -162,3 +162,33 @@ td button{padding:0;border:0;background:none;color:#315f8b;text-decoration:under
   #records.visitors #search{flex-wrap:wrap}
   #visitor-filter{font-size:13px;padding:8px}
 }
+
+#funnel{border:1px solid var(--line);border-radius:16px;padding:20px 24px;margin:0 0 22px;background:white}
+#funnel h2{font:600 22px var(--postal-serif,"Songti SC",serif);margin:0}
+#funnel-history{margin:6px 0 18px;color:#315f8b;font-size:14px}
+#funnel .row{flex-wrap:wrap}
+#funnel-path{font-weight:600}
+#funnel-note{background:#fbf5e9;color:#774612;padding:10px 13px;margin:14px 0;border-radius:8px}
+#funnel .step{display:grid;grid-template-columns:minmax(0,2.5fr) repeat(4,minmax(0,1fr));gap:12px;text-align:right;align-items:center;border-top:1px solid #edf0f2;padding:10px 0}
+#funnel .step>:first-child{text-align:left}
+#funnel .labels{color:var(--sub);font-size:13px;border:0;padding:3px 0 7px}
+#funnel progress{appearance:none;width:100%;background:#edf1f5;display:block;margin-top:5px;border:none;border-radius:9px;height:6px;overflow:hidden;accent-color:#315f8b}
+#funnel progress::-webkit-progress-bar{background:#edf1f5}
+#funnel progress::-webkit-progress-value{background:#315f8b;border-radius:9px}
+#funnel progress::-moz-progress-bar{background:#315f8b;border-radius:9px}
+#funnel .peak>:nth-last-child(-n+2){color:#a14123;font-weight:650}
+#funnel-actions{display:flex;flex-wrap:wrap;gap:6px 20px;padding:11px 0;border-top:1px solid var(--line);color:var(--sub);font-size:13px}
+#funnel-actions:empty{display:none}
+#funnel-actions b{color:var(--ink)}
+#funnel-warning{color:var(--sub);font-size:13px}
+#funnel details{margin:10px 0 0}
+@media(max-width:620px){
+ #funnel{padding:16px 12px;font-size:13px}
+ #funnel h2{font-size:20px}
+ #funnel-csv{font-size:12px;padding:7px 9px}
+ #funnel .step{grid-template-columns:minmax(0,1fr) 10% 17% 16% 16%;gap:4px;font-size:12px}
+ #funnel .labels{font-size:11px}
+ #funnel-history{font-size:13px}
+ #funnel .row{gap:8px}
+ #funnel-content .row{align-items:flex-start;flex-direction:column}
+}

@@ -1,4 +1,4 @@
-import { countVisit } from "./client.js?v=11";
+import { countVisit, progress } from "./client.js?v=16";
 import { posterSize, posterText, treeStyles } from "./poster-config.js?v=5";
 
 import { avatarStyle, mountAvatarPicker } from "./profile.js?v=5";
@@ -236,7 +236,7 @@ function drawPoster(canvas, { colors, qr, nickname, avatar, avatarImage, tree })
   paintSharing(ctx, colors, qr, nickname);
 }
 
-export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, saveProfile, meter, afterShare) {
+export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, saveProfile, meter, afterShare, onReady) {
   if (!inviteUrl.searchParams.has("t") || Array.from(inviteUrl.searchParams).length !== 1 || inviteUrl.hash) {
     throw new Error("分享海报需要好友留言链接。");
   }
@@ -281,14 +281,16 @@ export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, savePr
     native.hidden = !file;
     done.classList.toggle("secondary", !!file);
   }
-  done.onclick = afterShare;
+  done.onclick = () => { progress("poster",4,"manual"); afterShare(); };
   native.onclick = async () => {
     if (!file || native.disabled) return;
     native.disabled = done.disabled = true;
     const sent = file;
     try {
       // Share only the rendered invitation. Never include the owner URL.
+      progress("poster",3,"native");
       await navigator.share({ files: [sent] });
+      progress("poster",4,"shared");
       if (sent === file && !share.hidden) afterShare();
     } catch (error) {
       if (error.name !== "AbortError") feedback.textContent = "请长按或下载海报，分享后点「我已分享」。";
@@ -298,6 +300,7 @@ export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, savePr
   };
   const nicknameInput = find("#poster-nickname");
   const save = find("#poster-save");
+  save.addEventListener("click",()=>progress("poster",3,"download"));
   const share = find("#poster-share");
   const help = find("#poster-browser-help");
   const retry = find("#poster-retry");
@@ -361,9 +364,12 @@ export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, savePr
         save.href = src;
         output.hidden = share.hidden = edit.hidden = false;
         countVisit("poster");
+        progress("poster",3);
+        onReady?.();
       } catch {
         if (revision !== version) return;
         canvas.hidden = true;
+        progress("poster",2,"error");
         meter.stop("海报未能生成，请检查网络后重试。");
         retry.hidden = false;
       }

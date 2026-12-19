@@ -1,3 +1,4 @@
+import { loadFunnel, resetFunnel } from "./funnel.js?v=1";
 import { visitorColumns, visitorExport, visitorCell, clearVisitor } from "./visitors.js?v=1";
 import { api, keyPattern } from "../client.js?v=14";
 
@@ -160,6 +161,7 @@ async function display() {
 
 function logout() {
   clearVisitor();
+  resetFunnel();
   $("#visitor-filter").value = "all";
   key = report = undefined;
   $("#editor").close();
@@ -205,7 +207,7 @@ async function refresh() {
   $("#login").reset();
   $("#login").hidden = true;
   $("#logout").hidden = $("#dashboard").hidden = $("#change").hidden = false;
-  await display();
+  await Promise.all([display(),loadFunnel(key,$("#days").value)]);
   $("#records").hidden = false;
 }
 

@@ -1,3 +1,4 @@
+import { progress } from "./client.js?v=16";
 // Keep the renderer mounted while the owner moves between the tree and letters.
 // Only a same-origin renderer can reach these callbacks. No credentials in URLs.
 export function particleView({ id, mailbox, onBack, onBook }) {
@@ -45,6 +46,7 @@ export function particleView({ id, mailbox, onBack, onBook }) {
           if (visible) source.contentWindow.dispatchEvent(new Event("postal-active"));
         };
         setActive(active);
+        if (active && id) progress("read",3);
         clearTimeout(timer);
         layer.classList.add("is-ready");
         fallback.hidden = true;
@@ -67,6 +69,7 @@ export function particleView({ id, mailbox, onBack, onBook }) {
   function show(open) {
     if (active === open) return;
     active = open;
+    if (open && id) progress("read",2);
     clearTimeout(timer);
     if (open) {
       // Refresh only if the inbox actually changed since the last visit.
@@ -85,6 +88,7 @@ export function particleView({ id, mailbox, onBack, onBook }) {
       sky.dispatchEvent(new Event("postal-motion"));
     }
     transition?.(open);
+    if (open && id && transition) progress("read",3);
     if (open) (transition ? frame : back).focus({ preventScroll: true });
     if (!open && document.fullscreenElement === frame) document.exitFullscreen().catch(() => {});
   }

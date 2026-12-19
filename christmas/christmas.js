@@ -1,9 +1,9 @@
-import { particleView } from "./particles.js?v=2";
+import { particleView } from "./particles.js?v=4";
 import { photoPicker, privatePhotoViewer } from "./photos.js?v=4";
 import { lightTree, notice } from "./feedback.js?v=2";
-import { activityLink, api, countVisit, keyPattern, ownTrees, randomUuid, remember,
+import { activityLink, api, countVisit, progress, passProgress, resumeProgress, keyPattern, ownTrees, randomUuid, remember,
   isMissingTree, latestOwnerLink, postalAccount, refreshShortcuts, restoreAccountTrees, savedTrees,
-  takePlantingReceipt, uuid, visitorId } from "./client.js?v=15";
+  takePlantingReceipt, uuid, visitorId } from "./client.js?v=16";
 import { createTreeHref, showAvatar, treeTitle } from "./profile.js?v=5";
 import { treeStyles } from "./poster-config.js?v=4";
 
@@ -106,7 +106,11 @@ function updateTreeLinks() {
 }
 
 async function guest(id) {
-  const tree = await api("trees/" + id);
+  const path = params.get("from") === "qr" ? "qr" : "link";
+  progress(path,1);
+  let tree;
+  try { tree = await api("trees/" + id); }
+  catch (error) { progress(path,1,"loadError"); throw error; }
   render(`
     <section class="wrap gift-page">
       <header class="gift-heading">
@@ -188,6 +192,7 @@ async function guest(id) {
   syncSignature();
   const selectedPhoto = photoPicker($("#message-form"), updateCount);
   function updateCount() {
+    if (message.value.trim() || selectedPhoto()) progress(path,3,selectedPhoto() ? "photo" : undefined);
     const size = message.value.length;
     setText("#message-count", size ? size + " / " + message.maxLength : "");
     $("#message-count").classList.toggle("near-limit", message.maxLength - size < 30);
@@ -207,28 +212,49 @@ async function guest(id) {
     spark?.();
   });
 
-  countVisit(params.get("from") === "qr" ? "qr" : "guest");
+  progress(path,2);
+  $("#message-form").addEventListener("invalid",()=>progress(path,0,"invalid"),true);
+  $("a",dialog).addEventListener("click",()=>{
+    if (!latestOwnerLink()) {
+      progress(path,5,"create");
+      passProgress(path,"create");
+    }
+  });
+  countVisit(path === "qr" ? "qr" : "guest");
   let pending;
   onSubmit("#message-form", async data => {
     const signed = data.get("signature") === "signed";
     const author = signed ? String(data.get("author") || "").trim() : "";
-    if (signed && !author) throw new Error("请填写署名，或选择匿名送出。");
+    if (signed && !author) {
+      progress(path,0,"invalid");
+      throw new Error("请填写署名，或选择匿名送出。");
+    }
     const body = data.get("message").trim();
     const photo = selectedPhoto();
-    if (!body && !photo) throw new Error("请写下一句祝福，或添加一张照片。");
+    if (!body && !photo) {
+      progress(path,0,"invalid");
+      throw new Error("请写下一句祝福，或添加一张照片。");
+    }
+    progress(path,4,photo ? "photo" : undefined);
     if (!pending || pending.body !== body || pending.author !== author || pending.photo !== photo) {
       pending = { requestId: randomUuid(), visitorId, author, body, shareOk: false, photo };
     }
-    if (photo) {
-      const upload = new FormData();
-      for (const field of ["requestId", "visitorId", "author", "body", "shareOk"]) {
-        upload.append(field, pending[field]);
+    try {
+      if (photo) {
+        const upload = new FormData();
+        for (const field of ["requestId", "visitorId", "author", "body", "shareOk"]) {
+          upload.append(field, pending[field]);
+        }
+        upload.append("photo", photo, "christmas.jpg");
+        await api("trees/" + id + "/photo-message", { body: upload });
+      } else {
+        await api("trees/" + id + "/messages", { body: pending });
       }
-      upload.append("photo", photo, "christmas.jpg");
-      await api("trees/" + id + "/photo-message", { body: upload });
-    } else {
-      await api("trees/" + id + "/messages", { body: pending });
+    } catch (error) {
+      progress(path,4,"error");
+      throw error;
     }
+    progress(path,5);
     const receipt = pending.requestId;
     pending = undefined;
     $("#message-form").reset();
@@ -637,6 +663,9 @@ async function owner(id) {
     onBack: () => history.back(),
     onBook: () => navigate("tree-inbox")
   });
+  for (const flow of ["poster","copy","read"]) progress(flow,1);
+  const createdHere = resumeProgress("plant",id,5);
+  const prepareInvite = stage => { if (createdHere) progress("plant",stage); };
   if (takePlantingReceipt(id)) {
     spark?.();
     notice("你的圣诞树已种好");
@@ -644,9 +673,13 @@ async function owner(id) {
   const invite = activityLink("t", id);
   $("#invite-link").onclick = async () => {
     try {
+      progress("copy",2);
+      prepareInvite(6);
       await navigator.clipboard.writeText(invite.href);
+      progress("copy",3);
+      prepareInvite(7);
       notice("邀请链接已复制，发给朋友就能写祝福");
-    } catch { window.prompt("复制邀请链接", invite.href); }
+    } catch { progress("copy",2,"fallback"); window.prompt("复制邀请链接", invite.href); }
   };
   async function saveProfile(profile) {
     await api("trees/" + id + "/profile", { key, body: profile });
@@ -682,6 +715,12 @@ async function owner(id) {
       if (!$("#poster-editor").hidden) history.back();
     };
     prompt.showModal();
+    progress("join",1);
+    prompt.querySelector("button").addEventListener("click",()=>progress("join",1,"skip"));
+    prompt.querySelector("a").addEventListener("click",()=>{
+      progress("join",2);
+      passProgress("join",id);
+    });
     invited = true;
     try { localStorage.setItem(flag, "yes"); } catch {}
   }
@@ -692,6 +731,8 @@ async function owner(id) {
   let loading = false;
   let attempts = 0;
   async function openPoster() {
+    progress("poster",2);
+    prepareInvite(6);
     if (posterView || loading) return;
     loading = true;
     meter.start();
@@ -701,7 +742,7 @@ async function owner(id) {
     fullTree.src = treeStyles.classic.full;
     let timer;
     try {
-      const poster = new URL("./poster.js?v=12", import.meta.url);
+      const poster = new URL("./poster.js?v=13", import.meta.url);
       const qr = new URL("./vendor/qrcodegen.js", import.meta.url);
       if (attempts++) {
         for (const url of [poster, qr]) url.searchParams.set("retry", Date.now());
@@ -711,8 +752,9 @@ async function owner(id) {
         new Promise((_, reject) => { timer = setTimeout(reject, 10000); })
       ]);
       if (!editor.isConnected) return;
-      posterView = mountPoster(editor, invite, tree, $("#poster-edit"), qrcodegen, saveProfile, meter, afterShare);
+      posterView = mountPoster(editor, invite, tree, $("#poster-edit"), qrcodegen, saveProfile, meter, afterShare, () => prepareInvite(7));
     } catch {
+      progress("poster",2,"error");
       meter.stop("海报加载失败，请检查网络后重试。");
       reload.hidden = false;
     } finally {
@@ -753,7 +795,7 @@ async function owner(id) {
   }
   async function openAlbum() {
     try {
-      const { showAlbum } = await import("./album.js?v=2");
+      const { showAlbum } = await import("./album.js?v=3");
       await showAlbum($("#tree-album"), id, key, tree.name, mailbox, load);
     } catch {
       notice("祝福册预览暂时打不开，请稍后再试。");
@@ -763,6 +805,11 @@ async function owner(id) {
     if (id !== "poster-editor") document.querySelector(".join-prompt")?.close();
     notice("");
     const returningFromExport = !$("#tree-album").hidden;
+    if (id === "tree-inbox") progress("read",1,"book");
+    if (id === "tree-album") {
+      progress("read",1,"album");
+      progress("album",1);
+    }
     particles.show(id === "tree-particles");
     if (id === "tree-particles") return;
     for (const panel of app.querySelectorAll("[data-view]")) panel.hidden = panel.id !== id;
@@ -878,7 +925,7 @@ async function start() {
     return enter(app, params.get("eve"));
   }
   if (params.has("account")) {
-    const { openAccount } = await import("./account.js?v=7");
+    const { openAccount } = await import("./account.js?v=8");
     const current = params.get("tree");
     return openAccount(app, uuid.test(current) ? current : null);
   }

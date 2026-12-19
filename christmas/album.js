@@ -1,4 +1,4 @@
-import { api, ownTrees } from "./client.js?v=12";
+import { api, ownTrees, progress } from "./client.js?v=16";
 
 import { paperStyle, heading, letter, signature } from "./album-paper.js";
 
@@ -102,6 +102,7 @@ export async function showAlbum(panel, id, key, name, mailbox, load) {
     [info, first] = await Promise.all([api(endpoint + "-status", { key }), mailbox.refresh()]);
   } catch (error) {
     if (!host.isConnected) return;
+    progress("album",1,"loadError");
     status.textContent = error.message;
     action.innerHTML = '<button class="plain">重试</button>';
     action.firstChild.onclick = retry;
@@ -110,6 +111,7 @@ export async function showAlbum(panel, id, key, name, mailbox, load) {
   if (!host.isConnected || panel.hidden) return;
   status.textContent = "";
   panel.releasePreview = preview(host, id, key, name, first, load);
+  progress("album",2);
   if (!first.messages.length) {
     panel.querySelector(".album-caption").textContent = "收到祝福后，就能在这里预览和导出了。";
     action.innerHTML = '<button class="button">生成我的分享海报</button>';
@@ -117,6 +119,7 @@ export async function showAlbum(panel, id, key, name, mailbox, load) {
     return;
   }
   if (!info.unlocked) {
+    progress("album",3,"locked");
     action.innerHTML = `<p>这棵树一次解锁，不限次数导出</p>`;
     if (info.checkout && /^https:\/\/afdian\.com\//.test(info.checkout)) {
       const buy = document.createElement("a");
@@ -125,17 +128,19 @@ export async function showAlbum(panel, id, key, name, mailbox, load) {
       buy.rel = "noopener noreferrer";
       buy.target = "_blank";
       buy.textContent = "解锁祝福册导出 ↗";
+      buy.onclick = () => progress("album",3,"checkout");
       action.append(buy);
       const refresh = document.createElement("button");
       refresh.className = "plain";
       refresh.textContent = "已购买，刷新权限";
-      refresh.onclick = retry;
+      refresh.onclick = () => { progress("album",3,"refresh"); retry(); };
       action.append(refresh);
     } else {
       action.insertAdjacentHTML("beforeend", '<button class="button" disabled>解锁导出 · 即将开放</button>');
     }
     return;
   }
+  progress("album",4);
   action.innerHTML = `<button class="button">一键导出全部祝福</button>
     <p class="muted">已解锁 · 可反复导出最新来信<br>文件含私人内容，请妥善保管。</p>
     <a class="plain" download hidden>再次保存这份祝福册</a>`;
@@ -153,6 +158,7 @@ export async function showAlbum(panel, id, key, name, mailbox, load) {
   };
   window.addEventListener("pagehide", release);
   button.onclick = async () => {
+    progress("album",5);
     release();
     button.disabled = true;
     panel.dataset.busy = "1";
@@ -173,8 +179,10 @@ export async function showAlbum(panel, id, key, name, mailbox, load) {
       save.href = url;
       save.hidden = false;
       save.click();
+      progress("album",6);
+      progress("read",1,"exported");
       status.textContent = `共 ${count} 封。下载后用浏览器打开 HTML 文件即可阅读。若微信未开始下载，请从右上角选择在浏览器打开并登录。`;
-    } catch (error) { status.textContent = error.message; }
+    } catch (error) { progress("album",5,"error"); status.textContent = error.message; }
     finally { button.disabled = false; delete panel.dataset.busy; }
   };
 }

@@ -7,8 +7,8 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://branches-api.dearjenniflora.com http://127.0.0.1:8787; object-src 'none'; form-action 'none'; base-uri 'none'">
   <title>圣诞邮局原版 · 运营后台</title>
-  <link rel="stylesheet" href="./admin.css?v=5">
-  <script type="module" src="./admin.js?v=5"></script>
+  <link rel="stylesheet" href="./admin.css?v=6">
+  <script type="module" src="./admin.js?v=6"></script>
 </head>
 <body>
   <header>
@@ -99,6 +99,29 @@
         <p>海报按成功生成次数统计。二维码链接访客包含打开转发链接的访客。送出率为打开祝福表单且当天送出过祝福的人数占表单访客的比例。</p>
         <p>每日数据导出包含已核验的站内付款，付费转化率按付费人数除以参与人数计算。爱发电订单请在爱发电查看。</p>
       </details>
+      <section id="funnel" hidden aria-labelledby="funnel-heading">
+        <div class="row">
+          <h2 id="funnel-heading">转化漏斗</h2>
+          <button id="funnel-csv">导出全部路径 ↓</button>
+        </div>
+        <p id="funnel-history" role="status"></p>
+        <div id="funnel-content" hidden>
+          <div class="row">
+            <select id="funnel-path" aria-label="选择转化路径"></select>
+            <b id="funnel-rate"></b>
+          </div>
+          <p id="funnel-note" aria-live="polite"></p>
+          <div id="funnel-chart"></div>
+          <div id="funnel-actions"></div>
+          <p id="funnel-warning"></p>
+          <details>
+            <summary>如何看这些数字</summary>
+            <p id="funnel-since"></p>
+            <p>每条路径按浏览器去重，在所选期间取走得最远的一次。路径间可重叠，不能相加。流失人数是上一步人数减去本步人数，流失率以上一步人数为分母。稍后继续操作，数字可能变化。</p>
+            <p>图表下的动作单独计数，失败后重试成功也会保留失败标记。未运行网页脚本、网络中断或统计请求被拦截可能漏记。</p>
+          </details>
+        </div>
+      </section>
       <section id="records">
         <div class="row tabs">
           <nav aria-label="查看记录">

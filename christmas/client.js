@@ -201,7 +201,15 @@ export async function createTree(data) {
   const user = postalAccount();
   try {
     await api("trees", { body: payload, key: user?.token });
+    if (journeys.has("plant")) {
+      progress("plant",4);
+      passProgress("plant",payload.id);
+      for (const flow of ["qr","link"]) {
+        if (resumeProgress(flow,"create",5)) progress(flow,5,"planted");
+      }
+    }
   } catch (error) {
+    progress("plant",0,"error");
     if (error.status !== 409) throw error;
     // A different tab or device may have planted the tree first. Only use
     // existing local keys or an authenticated account to recover access.
@@ -230,6 +238,70 @@ export function takePlantingReceipt(id) {
   try {
     if (sessionStorage.getItem(storage + "planted") !== id) return false;
     sessionStorage.removeItem(storage + "planted");
+    return true;
+  } catch { return false; }
+}
+
+// Keep progress separate from page views. Record only the furthest stage
+// reached on this page and an allowlisted set of optional actions.
+const journeys = new Map();
+const queued = new Set();
+let flushTimer;
+function flushProgress() {
+  clearTimeout(flushTimer);
+  if (!queued.size) return;
+  const entries = Array.from(queued, flow => {
+    const {day,stage,actions} = journeys.get(flow);
+    return {flow,day,stage,actions:[...actions]};
+  });
+  queued.clear();
+  api("visits", {body:{visitorId,event:"progress",entries}}).catch(()=>{});
+}
+export function progress(flow, stage, action) {
+  let record = journeys.get(flow);
+  if (!record) {
+    if (!stage) return;
+    record = {stage:0,day:new Date(Date.now()+28800000).toISOString().slice(0,10),actions:new Set()};
+    journeys.set(flow,record);
+  }
+  if (stage <= record.stage && (!action || record.actions.has(action))) return;
+  record.stage = Math.max(stage, record.stage);
+  if (action) record.actions.add(action);
+  if (!queued.size) flushTimer = setTimeout(flushProgress,150);
+  queued.add(flow);
+}
+if (typeof window !== "undefined") {
+  window.addEventListener("pagehide",flushProgress);
+  document.addEventListener("visibilitychange",()=>{ if (document.hidden) flushProgress(); });
+}
+
+export function watchPlant(form) {
+  if (!form || form.dataset.measured) return;
+  form.dataset.measured = "1";
+  progress("plant",1);
+  form.addEventListener("input",()=>{ if (form.elements.name.value.trim()) progress("plant",2); });
+  form.addEventListener("submit",()=>{ if (form.elements.name.value.trim()) progress("plant",3); });
+  form.querySelector("#postalDemo")?.addEventListener("click",()=>progress("plant",0,"demo"));
+  document.querySelector('a[href="/custom/"]')?.addEventListener("click",()=>progress("plant",0,"custom"));
+}
+
+// Only resume an actual transition on this tab. Never send the tree reference.
+export function passProgress(flow, tree) {
+  const record = journeys.get(flow);
+  if (!record) return;
+  try {
+    if (tree === "create") sessionStorage.removeItem(storage+"path."+(flow==="qr"?"link":"qr"));
+    sessionStorage.setItem(storage+"path."+flow, JSON.stringify({tree,day:record.day,until:Date.now()+1800000}));
+  } catch {}
+}
+export function resumeProgress(flow,tree,stage) {
+  try {
+    const key=storage+"path."+flow;
+    const previous=JSON.parse(sessionStorage.getItem(key));
+    if (!previous || previous.tree!==tree || previous.until<Date.now()) return false;
+    sessionStorage.removeItem(key);
+    journeys.set(flow,{day:previous.day,stage:0,actions:new Set()});
+    progress(flow,stage);
     return true;
   } catch { return false; }
 }

@@ -1,3 +1,4 @@
+import { recordProgress, funnelReport } from "./funnel.mjs";
 import { dailyVisit, visitorReport } from "./visitors.mjs";
 import { avatarSize, isEmoji, jpegPrefix, maxAvatarLength } from "../christmas/avatar-format.js";
 
@@ -63,8 +64,13 @@ async function route(request, env) {
     return accountRequest(request, env, parts[1]);
   }
   if (method === "POST" && parts.length === 1 && parts[0] === "visits") {
-    await limit(env.VISITS, ip);
-    const { visitorId, event = "page", page } = await readBody(request, 512);
+    const { visitorId, event = "page", page, entries } = await readBody(request, 2048);
+    // Extra analytics events must not consume the limit for viewing a tree.
+    await limit(env.VISITS, event === "progress" ? "funnel:" + ip : ip);
+    if (event === "progress") {
+      await recordProgress(env.DB, await hash("postal/flow/v1/" + requireId(visitorId)), entries, fail);
+      return new Response(null, {status:204});
+    }
     if (!["page", "guest", "qr", "poster"].includes(event)) fail(400, "访问类型无效。");
     const writes = [];
     // Cached pages send {}. Preserve their page views without inventing a visitor.
@@ -105,7 +111,7 @@ async function route(request, env) {
       return json({ configured: Boolean(await adminVerifier(env.DB)) });
     }
     const password = method === "POST" && parts[1] === "password";
-    if (!password && !(method === "GET" && ["stats", "stats.csv", "visitors", "trees", "messages", "support"].includes(parts[1]))) {
+    if (!password && !(method === "GET" && ["stats", "stats.csv", "funnel", "visitors", "trees", "messages", "support"].includes(parts[1]))) {
       fail(404, "找不到这个页面。");
     }
     const current = await checkAdmin(request, env, ip);
@@ -114,6 +120,7 @@ async function route(request, env) {
     if (!["1", "7", "30", "all"].includes(days)) fail(400, "统计范围无效。");
     const start = days === "all" ? "1970-01-01" :
       new Date(Date.now() + 8 * 3600000 - (Number(days) - 1) * 86400000).toISOString().slice(0, 10);
+    if (parts[1] === "funnel") return json(await funnelReport(env.DB,start));
     if (parts[1] === "visitors") return json(await visitorReport(env.DB, start, url.searchParams, PAGE_SIZE, fail));
     if (["trees", "messages", "support"].includes(parts[1])) {
       return getRecords(env.DB, parts[1], start, url.searchParams);

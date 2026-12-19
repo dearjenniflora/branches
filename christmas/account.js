@@ -1,4 +1,4 @@
-import { api, activityLink, postalAccount, saveAccount, savedTrees } from "./client.js?v=14";
+import { progress, resumeProgress, api, activityLink, postalAccount, saveAccount, savedTrees } from "./client.js?v=16";
 import { createTreeHref } from "./profile.js?v=5";
 
 async function passwordProof(username, password) {
@@ -49,6 +49,7 @@ export async function openAccount(app, currentId, onChange) {
   const pass = form.querySelector("#postal-password");
   const pending = currentId && new URLSearchParams(location.search).get("after") === "share"
     ? savedTrees().find(([id, tree]) => id === currentId && !tree.account)?.[1] : null;
+  const joining = pending && resumeProgress("join",currentId,3);
   const note = document.createElement("p");
   note.id = "binding-note";
   note.textContent = pending ? "注册后将「" + pending.name + "」的圣诞树存入新账号，绑定后无法改绑。" : "";
@@ -78,10 +79,12 @@ export async function openAccount(app, currentId, onChange) {
     submit.disabled = toggle.disabled = true;
     status.textContent = register ? "正在注册…" : "正在登录…";
     try {
+      if (joining && register) progress("join",4);
       const proof = await passwordProof(username, pass.value);
       const user = await api(register ? "account/register" : "account/login", { body: { username, proof } });
       form.reset();
       if (register && pending) {
+        if (joining) progress("join",5);
         // Keep the new login even if the separate tree binding must be retried.
         saveAccount(user);
         status.textContent = "账号已注册，正在保存圣诞树…";
@@ -90,14 +93,19 @@ export async function openAccount(app, currentId, onChange) {
             key: user.token, body: { id: currentId, ownerKey: pending.key }
           });
           if (postalAccount()?.token !== user.token) return location.reload();
+          if (joining) progress("join",6);
           showAccount({ ...linked, friendNumber: user.friendNumber });
         } catch (error) {
           if (postalAccount()?.token !== user.token) return location.reload();
+          if (joining) progress("join",5,"bindError");
           showAccount(user);
           status.textContent = "账号已注册，尚未确认树已存入账号。" + error.message;
         }
       } else showAccount(user);
-    } catch (error) { status.textContent = error.message; }
+    } catch (error) {
+      if (joining && register) progress("join",4,"error");
+      status.textContent = error.message;
+    }
     finally { submit.disabled = toggle.disabled = false; }
   };
 
