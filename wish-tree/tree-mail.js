@@ -18,6 +18,29 @@ export function mountMail({ examples, toast, senderName, present, paint, spread 
   let latest, rows = [], next, history = [], photos = false, busy = false, firstId;
   let generation = 0, reading = 0, photoURL, showingExamples = false;
   const blobs = new Map();
+  const poster = document.createElement("button");
+  poster.type = "button";
+  poster.hidden = true;
+  poster.textContent = "生成祝福海报";
+  poster.style.cssText = "width:auto;flex:none;height:36px;font:600 14px/1.2 serif;color:#fff1ce;background:#214839;border:0;padding:0 14px";
+  const count = viewer.querySelector(".row span");
+  const center = document.createElement("div");
+  center.style.cssText = "display:grid;justify-items:center;gap:2px;font-size:12px";
+  count.replaceWith(center);
+  center.append(poster,count);
+  let currentLetter;
+  poster.onclick = async () => {
+    const entry = currentLetter;
+    if (!entry || showingExamples || !id || poster.disabled) return;
+    poster.disabled = true;
+    poster.textContent = "正在准备…";
+    try {
+      const {openBlessingPoster} = await import("../christmas/blessing-poster.js?v=1");
+      if (viewer.open && entry === currentLetter) openBlessingPoster(entry, id, () => attachment(entry));
+    } catch {
+      if (viewer.open) el("photoState").textContent = "海报加载失败，请重试。";
+    } finally { poster.textContent = "生成祝福海报"; poster.disabled = false; }
+  };
   function hint(open = spread()) {
     el("hint").textContent = photos ? "点照片读信　·　再点显示照片切回信封" :
       showingExamples ? "轻点示例信封　·　左右拖动环绕" :
@@ -161,6 +184,8 @@ export function mountMail({ examples, toast, senderName, present, paint, spread 
     const token = reading;
     i = (i + rows.length) % rows.length;
     const row = rows[i];
+    currentLetter = row;
+    poster.hidden = showingExamples || !id;
     if (mark) mark(row);
     el("letter").hidden = false;
     el("words").textContent = row.photo_only && row.has_photo ? "" : row.body;

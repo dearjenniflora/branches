@@ -1,4 +1,4 @@
-import { particleView } from "./particles.js?v=4";
+import { particleView } from "./particles.js?v=5";
 import { photoPicker, privatePhotoViewer } from "./photos.js?v=4";
 import { lightTree, notice } from "./feedback.js?v=2";
 import { activityLink, api, countVisit, progress, passProgress, resumeProgress, keyPattern, ownTrees, randomUuid, remember,
@@ -768,12 +768,16 @@ async function owner(id) {
   let showCover, importing, bookAttempts = 0;
   function prepareBook() {
     if (!importing) {
-      const path = "./book.js?v=9" + (bookAttempts++ ? "&retry=" + Date.now() : "");
+      const path = "./book.js?v=10" + (bookAttempts++ ? "&retry=" + Date.now() : "");
       importing = import(path).then(({ mountBook }) => {
         showCover = mountBook(root, tree, load, attachPhoto, () => {
           history.pushState({ treeView: "poster-editor" }, "");
           showView("poster-editor");
-        }, mailbox);
+        }, mailbox, async (message, button) => {
+          const {openBlessingPoster} = await import("./blessing-poster.js?v=1");
+          if (!button.isConnected || button.closest("[hidden]")) return;
+          openBlessingPoster(message, id, () => api("trees/" + id + "/photo?message=" + message.id, { key, photo:true }));
+        });
       }).catch(error => {
         importing = null;
         throw error;

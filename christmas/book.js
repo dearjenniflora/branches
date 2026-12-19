@@ -2,7 +2,7 @@ const dates = new Intl.DateTimeFormat("zh-CN", {
   timeZone: "Asia/Shanghai", year: "numeric", month: "long", day: "numeric"
 });
 
-export function mountBook(root, tree, load, attachPhoto, toPoster, mailbox) {
+export function mountBook(root, tree, load, attachPhoto, toPoster, mailbox, makePoster) {
   root.innerHTML = `
     <div class="binding">
       <div class="leaves"></div>
@@ -96,6 +96,19 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, mailbox) {
     if (message) {
       page.setAttribute("aria-label", "第 " + (position + 1) + " 页");
       page.dataset.letter = message.id;
+      const poster = document.createElement("button");
+      poster.type = "button";
+      poster.textContent = "✧  生成祝福海报  ✧";
+      poster.style.cssText = "margin:auto;border:1px solid #ab855b99;color:#83392d;background:#fff7e56b;padding:4px 12px;min-height:34px;border-radius:20px;font:500 14px/1.4 serif";
+      poster.onclick = async () => {
+        if (busy || poster.disabled) return;
+        poster.disabled = true;
+        poster.textContent = "正在准备…";
+        try { await makePoster(message, poster); }
+        catch { note.textContent = "海报加载失败，请重试。"; }
+        finally { poster.disabled = false; poster.textContent = "✧  生成祝福海报  ✧"; }
+      };
+      page.querySelector("header span").replaceWith(poster);
       page.classList.toggle("unread", mailbox.isUnread(message.id));
       body.textContent = message.body;
       page.classList.toggle("short", message.body.length <= 12);
