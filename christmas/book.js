@@ -2,7 +2,7 @@ const dates = new Intl.DateTimeFormat("zh-CN", {
   timeZone: "Asia/Shanghai", year: "numeric", month: "long", day: "numeric"
 });
 
-export function mountBook(root, tree, load, attachPhoto, toPoster, mailbox, makePoster) {
+export function mountBook(root, tree, load, attachPhoto, toPoster, mailbox, makePoster, replyTo) {
   root.innerHTML = `
     <div class="binding">
       <div class="leaves"></div>
@@ -108,7 +108,20 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, mailbox, make
         catch { note.textContent = "海报加载失败，请重试。"; }
         finally { poster.disabled = false; poster.textContent = "✧  生成祝福海报  ✧"; }
       };
-      page.querySelector("header span").replaceWith(poster);
+      const actions = page.querySelector("header span");
+      actions.removeAttribute("aria-hidden");
+      actions.style.cssText = "display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap";
+      actions.replaceChildren(poster);
+      if (message.can_reply) {
+        const reply = document.createElement("button");
+        reply.type = "button";
+        reply.textContent = message.replied ? "已回信" : "写回信";
+        reply.style.cssText = "background:#245240;border:0;border-radius:22px;color:#fff2d8;font:500 14px serif;min-height:34px;padding:4px 11px";
+        poster.style.margin = "0";
+        poster.style.paddingInline = "7px";
+        reply.onclick = () => { if (!busy) replyTo(message,reply); };
+        actions.prepend(reply);
+      }
       page.classList.toggle("unread", mailbox.isUnread(message.id));
       body.textContent = message.body;
       page.classList.toggle("short", message.body.length <= 12);

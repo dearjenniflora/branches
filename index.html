@@ -42,7 +42,7 @@
 
     // Old shared URLs can skip loading the whole discovery app.
     if (location.hash === "#branch/wish-tree" && location.protocol !== "file:") {
-      location.replace("./wish-tree/?v=postal6");
+      location.replace("./wish-tree/?v=postal7");
     }
     if (location.hash === "#branch/christmas-post-office" && location.protocol !== "file:") {
       // Start the return path before the rest of the site's scripts have loaded.
@@ -1041,7 +1041,7 @@
       const isSaved = saved.includes(branch.slug);
       if (branch.slug === WISH_TREE_BRANCH) {
         return `<main aria-label="心愿圣诞树">
-          <iframe class="wish-tree-frame" src="./wish-tree/?v=postal6" title="心愿圣诞树"
+          <iframe class="wish-tree-frame" src="./wish-tree/?v=postal7" title="心愿圣诞树"
             allow="camera 'self'; fullscreen 'self'" referrerpolicy="no-referrer"></iframe>
         </main>`;
       }
@@ -1203,8 +1203,11 @@
         if (!check.isConnected) return;
         mountTreeCustomization(app.querySelector("#branchForm"));
         client.watchPlant?.(app.querySelector("#branchForm"));
+        import("./christmas/replies.js?v=1").then(m => {
+          if (check.isConnected) m.mountReplies(document.querySelector(".nav-inner"));
+        }).catch(() => {});
         const demo = app.querySelector("#postalDemo");
-        if (demo.hidden) import("./christmas/particles.js?v=6").then(({bindDemo}) => {
+        if (demo.hidden) import("./christmas/particles.js?v=7").then(({bindDemo}) => {
           if (!demo.isConnected || !demo.hidden) return;
           bindDemo(demo);
           demo.hidden = false;

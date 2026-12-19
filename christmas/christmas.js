@@ -1,4 +1,5 @@
-import { particleView } from "./particles.js?v=6";
+import { mountReplies, sendGreeting, writeReply } from "./replies.js?v=1";
+import { particleView } from "./particles.js?v=7";
 import { photoPicker, privatePhotoViewer } from "./photos.js?v=4";
 import { lightTree, notice } from "./feedback.js?v=2";
 import { activityLink, api, countVisit, progress, passProgress, resumeProgress, keyPattern, ownTrees, randomUuid, remember,
@@ -166,6 +167,7 @@ async function guest(id) {
         <path class="delivery-stars" fill="#fff0bc" d="M26 28q1 10 10 11-9 1-10 11-1-10-10-11 9-1 10-11M163 7q1 9 9 10-8 1-9 10-1-9-9-10 8-1 9-10M58 4l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/>
       </svg>
       <h2 id="gift-success-title">祝福已送达</h2>
+      <p id="return-note" class="muted"></p>
       <a class="button"></a>
       <button type="button" class="plain" id="gift-close">留在这棵树</button>
     </dialog>
@@ -239,6 +241,7 @@ async function guest(id) {
     if (!pending || pending.body !== body || pending.author !== author || pending.photo !== photo) {
       pending = { requestId: randomUuid(), visitorId, author, body, shareOk: false, photo };
     }
+    let deliveryNote;
     try {
       if (photo) {
         const upload = new FormData();
@@ -246,15 +249,17 @@ async function guest(id) {
           upload.append(field, pending[field]);
         }
         upload.append("photo", photo, "christmas.jpg");
-        await api("trees/" + id + "/photo-message", { body: upload });
+        deliveryNote = await sendGreeting("trees/" + id + "/photo-message", upload);
       } else {
-        await api("trees/" + id + "/messages", { body: pending });
+        deliveryNote = await sendGreeting("trees/" + id + "/messages", pending);
       }
     } catch (error) {
       progress(path,4,"error");
       throw error;
     }
     progress(path,5);
+    setText("#return-note", deliveryNote);
+    mountReplies($(".bar"));
     const receipt = pending.requestId;
     pending = undefined;
     $("#message-form").reset();
@@ -768,7 +773,7 @@ async function owner(id) {
   let showCover, importing, bookAttempts = 0;
   function prepareBook() {
     if (!importing) {
-      const path = "./book.js?v=10" + (bookAttempts++ ? "&retry=" + Date.now() : "");
+      const path = "./book.js?v=11" + (bookAttempts++ ? "&retry=" + Date.now() : "");
       importing = import(path).then(({ mountBook }) => {
         showCover = mountBook(root, tree, load, attachPhoto, () => {
           history.pushState({ treeView: "poster-editor" }, "");
@@ -777,7 +782,7 @@ async function owner(id) {
           const {openBlessingPoster} = await import("./blessing-poster.js?v=2");
           if (!button.isConnected || button.closest("[hidden]")) return;
           openBlessingPoster(message, id, () => api("trees/" + id + "/photo?message=" + message.id, { key, photo:true }));
-        });
+        }, (message, button) => writeReply(id,key,message,button));
       }).catch(error => {
         importing = null;
         throw error;
@@ -929,9 +934,9 @@ async function start() {
     return enter(app, params.get("eve"));
   }
   if (params.has("account")) {
-    const { openAccount } = await import("./account.js?v=8");
+    const { openAccount } = await import("./account.js?v=9");
     const current = params.get("tree");
-    return openAccount(app, uuid.test(current) ? current : null);
+    return openAccount(app, uuid.test(current) ? current : null, null, () => mountReplies($(".bar")));
   }
   if (params.has("admin")) {
     return location.replace("./admin/");
@@ -976,6 +981,7 @@ window.addEventListener("hashchange", () => {
   if (params.has("owner") && keyPattern.test(location.hash.slice(1))) location.reload();
 });
 
+if (!params.has("account")) mountReplies($(".bar"));
 start().catch(async error => {
   if (isMissingTree(error) && (params.has("owner") || params.has("t"))) {
     const id = params.get("owner") || params.get("t");

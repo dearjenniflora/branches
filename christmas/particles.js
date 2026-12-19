@@ -9,7 +9,7 @@ export function particleView({ id, mailbox, onBack, onBook }) {
   layer.className = "postal-particles";
   layer.inert = true;
   layer.setAttribute("aria-label", "心愿圣诞树");
-  const url = new URL("../wish-tree/?v=postal6", import.meta.url);
+  const url = new URL("../wish-tree/?v=postal7", import.meta.url);
   if (id) url.hash = "mail=" + id;
   else url.searchParams.set("demo", "1");
   layer.innerHTML = `<div class="particle-wait">

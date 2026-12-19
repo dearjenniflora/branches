@@ -59,6 +59,30 @@ async function route(request, env) {
   const { method } = request;
   const ip = request.headers.get("CF-Connecting-IP") || "local";
 
+  if (parts.length === 1 && parts[0] === "replies" && ["GET","POST"].includes(method)) {
+    await limit(method === "GET" ? env.VISITS : env.WRITES, ip);
+    const recipient = await returnAddress(env.DB, request, url);
+    if (!recipient) fail(403, "请从寄信时的浏览器或账号查看回信。");
+    if (method === "POST") {
+      const { id } = await readBody(request);
+      if (!Number.isSafeInteger(id) || id < 1) fail(400, "回信编号无效。");
+      await env.DB.prepare("UPDATE postal_replies SET opened=1 WHERE id=? AND recipient=?").bind(id,recipient).run();
+      return json({ok:true});
+    }
+    if (url.searchParams.has("summary")) {
+      return json(await env.DB.prepare("SELECT COUNT(*) AS unread FROM postal_replies WHERE recipient=? AND opened=0")
+        .bind(recipient).first());
+    }
+    const before = Number(url.searchParams.get("before") ?? Number.MAX_SAFE_INTEGER);
+    if (!Number.isSafeInteger(before) || before < 1) fail(400, "翻页标识无效。");
+    const {results} = await env.DB.prepare(`
+      SELECT r.id, r.body, r.sent_at, r.opened, t.name, m.created_at AS original_date,
+        CASE WHEN m.photo_only THEN '寄出了一张照片' ELSE substr(m.body,1,60) END AS original
+      FROM postal_replies r JOIN messages m ON r.message_id=m.id JOIN trees t ON t.id=m.tree_id
+      WHERE r.recipient=? AND r.id<? ORDER BY r.id DESC LIMIT 21
+    `).bind(recipient,before).all();
+    return json({letters:results.slice(0,20), nextBefore:results.length>20 ? results[19].id : null});
+  }
   if (parts[0] === "account" && parts.length <= 2) {
     await limit(method === "GET" ? env.VISITS : env.WRITES, ip);
     return accountRequest(request, env, parts[1]);
@@ -140,14 +164,37 @@ async function route(request, env) {
     const tree = await getTree(env.DB, id);
     return json({ name: tree.name, greeting: tree.greeting, ...(tree.avatar ? { avatar: tree.avatar } : {}) });
   }
+  if (action === "reply" && (method === "GET" || method === "POST")) {
+    const db = env.DB;
+    if (method === "POST") await limit(env.WRITES, ip);
+    await getOwnedTree(db, id, bearer(request));
+    const number = Number(url.searchParams.get("message"));
+    if (!Number.isSafeInteger(number) || number < 1) fail(400, "留言编号无效。");
+    let body;
+    if (method === "POST") {
+      body = clean((await readBody(request)).body, 360, "回信");
+      // Never accept a destination from the tree owner. Concurrent sends cannot overwrite a letter.
+      await db.prepare(`
+        INSERT INTO postal_replies(message_id,recipient,body)
+        SELECT id,return_hash,? FROM messages WHERE tree_id=? AND id=? AND return_hash IS NOT NULL
+        ON CONFLICT(message_id) DO NOTHING
+      `).bind(body,id,number).run();
+    }
+    const saved = await db.prepare(`
+      SELECT r.body,r.sent_at FROM messages m LEFT JOIN postal_replies r ON r.message_id=m.id
+      WHERE m.tree_id=? AND m.id=? AND m.return_hash IS NOT NULL
+    `).bind(id,number).first();
+    if (!saved) fail(404, "这封祝福没有留下取信凭证。");
+    return json({reply:saved.body ? saved : null, alreadySent:!!body && saved.body !== body});
+  }
   if (method === "POST" && action === "messages") {
     await limit(env.WRITES, ip);
-    return saveMessage(env.DB, id, messageFields(await readBody(request)));
+    return saveMessage(env.DB, id, messageFields(await readBody(request)), null, await returnAddress(env.DB, request, url));
   }
   if (method === "POST" && action === "photo-message") {
     await limit(env.WRITES, ip);
     await limit(env.PHOTO_UPLOADS, ip);
-    return addPhotoMessage(env, id, request);
+    return addPhotoMessage(env, id, request, await returnAddress(env.DB, request, url));
   }
   if (method === "GET" && action === "photo") {
     await getOwnedTree(env.DB, id, bearer(request));
@@ -512,7 +559,19 @@ function messageFields(input, photo = false) {
   return { requestId, visitorId, author, body, share: Number(Boolean(body) && input.shareOk === true) };
 }
 
-async function addPhotoMessage(env, id, request) {
+// A browser mailbox has its own secret, unrelated to analytics or the public tree id.
+async function returnAddress(db, request, url) {
+  const mode = url.searchParams.get("return");
+  if (mode === "account") return hash("reply/account/" + await sessionUser(db,request));
+  if (mode === "guest") {
+    const key = bearer(request);
+    if (!SECRET.test(key)) fail(403,"取信凭证无效。");
+    return hash("reply/guest/" + key);
+  }
+  return null; // Older clients can still send a greeting.
+}
+
+async function addPhotoMessage(env, id, request, address) {
   const maxBytes = 300000;
   const length = Number(request.headers.get("Content-Length"));
   if (!length || length > maxBytes + 8192) fail(413, "照片太大，请重新选择。");
@@ -532,7 +591,7 @@ async function addPhotoMessage(env, id, request) {
   const photoKey = id + "/" + crypto.randomUUID() + ".jpg";
   await env.PHOTOS.put(photoKey, bytes, { httpMetadata: { contentType: "image/jpeg" } });
   try {
-    const response = await saveMessage(env.DB, id, fields, photoKey);
+    const response = await saveMessage(env.DB, id, fields, photoKey, address);
     if (response.status !== 201) await env.PHOTOS.delete(photoKey);
     return response;
   } catch (error) {
@@ -544,12 +603,12 @@ async function addPhotoMessage(env, id, request) {
   }
 }
 
-async function saveMessage(db, id, { requestId, visitorId, author, body, share }, photoKey = null) {
+async function saveMessage(db, id, { requestId, visitorId, author, body, share }, photoKey, address) {
   const result = await db.prepare(`
-    INSERT INTO messages (request_id, tree_id, visitor_id, author, body, share_ok, photo_key, photo_only)
-    SELECT ?, id, ?, ?, ?, ?, ?, ? FROM trees WHERE id = ?
+    INSERT INTO messages (request_id, tree_id, visitor_id, author, body, share_ok, photo_key, photo_only, return_hash)
+    SELECT ?, id, ?, ?, ?, ?, ?, ?, ? FROM trees WHERE id = ?
     ON CONFLICT(request_id) DO NOTHING
-  `).bind(requestId, visitorId, author, body || "送来了一张照片", share, photoKey, Number(!body), id).run();
+  `).bind(requestId, visitorId, author, body || "送来了一张照片", share, photoKey, Number(!body), address, id).run();
   if (result.meta.changes) return json({ saved: true }, 201);
   const retry = await db.prepare(`
     SELECT 1 FROM messages WHERE request_id = ? AND tree_id = ? AND visitor_id = ?
@@ -563,7 +622,9 @@ async function getMessages(db, id, before, publicOnly = false, special = false, 
   if (!Number.isSafeInteger(cursor) || cursor < 1) fail(400, "翻页标识无效。");
   const { results } = await db.prepare(`
     SELECT id, author, body, created_at
-      ${publicOnly ? "" : ", photo_key IS NOT NULL AS has_photo, photo_only"}
+      ${publicOnly ? "" : `, photo_key IS NOT NULL AS has_photo, photo_only,
+        return_hash IS NOT NULL AS can_reply,
+        EXISTS(SELECT 1 FROM postal_replies WHERE message_id=messages.id) AS replied`}
       ${special ? ", (SELECT card FROM eve_orders WHERE receipt=messages.request_id AND sent=1) AS eve_card" : ""}
     FROM messages
     WHERE tree_id = ? AND id < ? ${photosOnly ? "AND photo_key IS NOT NULL" : ""} ${publicOnly ? "AND share_ok = 1" : ""}

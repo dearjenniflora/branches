@@ -12,7 +12,7 @@ async function passwordProof(username, password) {
   return Array.from(new Uint8Array(proof), n => n.toString(16).padStart(2, "0")).join("");
 }
 
-export async function openAccount(app, currentId, onChange) {
+export async function openAccount(app, currentId, onChange, onSignedIn) {
   if (!onChange) document.title = "我的账号 · 枝间";
   app.innerHTML = `<section class="wrap surface postal-panel">
     <p class="eyebrow">✦　BRANCHES　✦</p><h1>枝间账号</h1>
@@ -111,6 +111,7 @@ export async function openAccount(app, currentId, onChange) {
 
   function showAccount(user) {
     saveAccount(user);
+    onSignedIn?.();
     if (!onChange) {
       const params = new URLSearchParams(location.search);
       const resume = params.get("resume");

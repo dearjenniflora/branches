@@ -22,13 +22,30 @@ export function mountMail({ examples, toast, senderName, present, paint, spread 
   poster.type = "button";
   poster.hidden = true;
   poster.textContent = "生成祝福海报";
-  poster.style.cssText = "width:auto;flex:none;height:36px;font:600 14px/1.2 serif;color:#fff1ce;background:#214839;border:0;padding:0 14px";
   const count = viewer.querySelector(".row span");
   const center = document.createElement("div");
   center.style.cssText = "display:grid;justify-items:center;gap:2px;font-size:12px";
   count.replaceWith(center);
-  center.append(poster,count);
+  const reply = document.createElement("button");
+  reply.type = "button";
+  reply.hidden = true;
+  reply.style.cssText = "width:auto;height:36px;padding:0 10px;font:600 14px serif;color:#fff1ce;background:#214839;border:0";
+  poster.style.cssText = "width:auto;height:36px;font:500 13px serif;color:#83392d;background:#fff5df;border:1px solid #ab855b99;padding:0 8px";
+  const actions = document.createElement("div");
+  actions.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px";
+  actions.append(reply,poster);
+  center.append(actions,count);
   let currentLetter;
+  reply.onclick = async () => {
+    const entry = currentLetter;
+    if (!entry?.can_reply || showingExamples || !id || reply.disabled) return;
+    reply.disabled = true;
+    try {
+      const {writeReply} = await import("../christmas/replies.js?v=1");
+      if (viewer.open && currentLetter === entry) writeReply(id,tree.key,entry,reply);
+    } catch { el("photoState").textContent = "暂时无法打开信纸，请重试。"; }
+    finally { reply.disabled = false; }
+  };
   poster.onclick = async () => {
     const entry = currentLetter;
     if (!entry || showingExamples || !id || poster.disabled) return;
@@ -186,6 +203,8 @@ export function mountMail({ examples, toast, senderName, present, paint, spread 
     const row = rows[i];
     currentLetter = row;
     poster.hidden = showingExamples || !id;
+    reply.hidden = showingExamples || !id || !row.can_reply;
+    reply.textContent = row.replied ? "已回信" : "写回信";
     if (mark) mark(row);
     el("letter").hidden = false;
     el("words").textContent = row.photo_only && row.has_photo ? "" : row.body;
