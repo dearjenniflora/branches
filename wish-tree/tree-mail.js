@@ -35,7 +35,7 @@ export function mountMail({ examples, toast, senderName, present, paint, spread 
     poster.disabled = true;
     poster.textContent = "正在准备…";
     try {
-      const {openBlessingPoster} = await import("../christmas/blessing-poster.js?v=1");
+      const {openBlessingPoster} = await import("../christmas/blessing-poster.js?v=2");
       if (viewer.open && entry === currentLetter) openBlessingPoster(entry, id, () => attachment(entry));
     } catch {
       if (viewer.open) el("photoState").textContent = "海报加载失败，请重试。";

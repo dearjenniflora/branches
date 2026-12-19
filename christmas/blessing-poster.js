@@ -1,5 +1,5 @@
 // Render one received letter locally. Neither the private URL nor the session key
-// enters the canvas. The only optional link is built from the public tree ID.
+// enters the canvas. The invitation link is built from the public tree ID.
 const serif = '"Songti SC", STSong, "Noto Serif CJK SC", SimSun, serif';
 const asset = path => new URL(path, import.meta.url).href;
 const gold = "#f8d493", pine = "#244c40";
@@ -53,9 +53,9 @@ function wrap(ctx, text, width) {
 function draw(ctx, row, author, photo, qr, [wreath, script]) {
   const middle = 375;
   const text = row.photo_only ? "" : row.body.trim().replace(/\r\n?/g,"\n").replace(/\n{3,}/g,"\n\n");
-  const photoHeight = !photo ? 0 : !text ? 366 : text.length > 105 ? 188 : 216;
+  const photoHeight = !photo ? 0 : !text ? 325 : text.length > 105 ? 188 : 216;
   const photoBlock = photo ? photoHeight + (text ? 42 : 20) : 0;
-  const space = 394 - (author ? 49 : 0) - photoBlock;
+  const space = 345 - photoBlock;
   let lines = [], size = 42, leading;
   if (text) {
     for (; size >= 24; size -= 2) {
@@ -142,10 +142,16 @@ function draw(ctx, row, author, photo, qr, [wreath, script]) {
     label(line,y+leading/2,size+"px "+serif,"#392b25",centered?middle:112,544);
     y+=leading;
   }
-  if(author) {
-    ctx.textAlign="right";
-    label("—— "+author,Math.min(y+40,bottom-57),"26px "+serif,pine,631,494);
+  const baseline = Math.min(y+40,bottom-57);
+  const received = new Date(row.created_at);
+  const dated = Number.isFinite(+received);
+  if (dated) {
+    ctx.textAlign="left";
+    const date = new Intl.DateTimeFormat("zh-CN",{timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit"}).format(received);
+    label(date.replaceAll("/"," · "),baseline,"19px Georgia,serif","#885f3c",116,160);
   }
+  ctx.textAlign="right";
+  label("—— "+author,baseline,"26px "+serif,pine,631,dated ? 338 : 494);
   ctx.textAlign="center";
   // A pressed wax seal folds over the bottom edge of the stationery.
   const wax=ctx.createRadialGradient(362,bottom-19,2,375,bottom,39);
@@ -158,21 +164,14 @@ function draw(ctx, row, author, photo, qr, [wreath, script]) {
   ctx.closePath();ctx.fill();
   ctx.strokeStyle="#efa473";ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(middle,bottom,29,0,2*Math.PI);ctx.stroke();
   star(middle,bottom,16,"#ffdf96");
-  if(qr){
-    const unit=Math.floor(150/(qr.size+8)), side=unit*(qr.size+8);
-    const x=189-Math.floor(side/2), top=H-102-Math.floor(side/2);
-    ctx.fillStyle="#fff";ctx.fillRect(x,top,side,side);ctx.fillStyle="#071428";
-    for(let j=0;j<qr.size;j++)for(let i=0;i<qr.size;i++){
-      if(qr.getModule(i,j))ctx.fillRect(x+(4+i)*unit,top+(4+j)*unit,unit,unit);
-    }
-    label("长按扫码，给我挂个祝福",H-101,"27px "+serif,"#fff0d4",446);
-    label("枝间  ·  圣诞邮局",H-59,"20px "+serif,gold,446);
-  }else{
-    label("枝 间  ·  圣 诞 邮 局",H-96,"26px "+serif,"#ffe6b1");
-    const date=new Date(row.created_at);
-    const when=Number.isFinite(+date)?new Intl.DateTimeFormat("zh-CN",{timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit"}).format(date).replaceAll("/"," · "):"CHRISTMAS POST";
-    label(when,H-56,"18px Georgia,serif",gold);
+  const unit=Math.floor(150/(qr.size+8)), side=unit*(qr.size+8);
+  const x=189-Math.floor(side/2), top=H-102-Math.floor(side/2);
+  ctx.fillStyle="#fff";ctx.fillRect(x,top,side,side);ctx.fillStyle="#071428";
+  for(let j=0;j<qr.size;j++)for(let i=0;i<qr.size;i++){
+    if(qr.getModule(i,j))ctx.fillRect(x+(4+i)*unit,top+(4+j)*unit,unit,unit);
   }
+  label("长按扫码，给我挂个祝福",H-101,"27px "+serif,"#fff0d4",446);
+  label("枝间  ·  圣诞邮局",H-59,"20px "+serif,gold,446);
 }
 
 async function makeCode(id) {
@@ -197,18 +196,16 @@ function installStyle() {
     #blessing-sheet h2{font:500 18px/36px ${serif};letter-spacing:3px;color:#ffe1a4;margin:0 0 10px}
     #blessing-sheet button{font:inherit;color:inherit;cursor:pointer;background:transparent;border:none;min-height:36px;padding:0 8px}
     #blessing-sheet [data-close]{position:absolute;right:10px;top:10px;font:26px/1 Georgia,serif;width:44px;height:44px}
-    #blessing-sheet img{display:block;margin:0 auto;max-width:100%;width:auto;max-height:55vh;max-height:55dvh;
+    #blessing-sheet img{display:block;margin:0 auto;max-width:100%;width:auto;max-height:61vh;max-height:61dvh;
       box-shadow:0 4px 18px #0005;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
-    #blessing-sheet .sheet-options,#blessing-sheet .sheet-save{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 15px;margin:8px 0 0}
-    #blessing-sheet label{display:inline-flex;align-items:center;gap:5px;font-size:14px;margin:0;min-height:36px;color:#f9e7c6;cursor:pointer}
-    #blessing-sheet input{appearance:auto;margin:0;width:17px;height:17px;min-height:0;padding:0;accent-color:#c49a59}
+    #blessing-sheet .sheet-save{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 15px;margin:8px 0 0}
     #blessing-sheet p{font:13px/1.6 system-ui,sans-serif;color:#e4d6bd;margin:4px 0}
     #blessing-sheet [role=status]:empty{display:none}
     #blessing-sheet a,#blessing-sheet [data-share]{border-radius:24px;display:inline-flex;align-items:center;justify-content:center;
       font:600 14px/1.4 system-ui,sans-serif;min-height:40px;padding:0 18px;text-decoration:none;background:#f6d494;color:#392b25}
     #blessing-sheet [data-share]{color:#ffe5b4;border:1px solid #d5b57288;background:none}
     #blessing-sheet [data-retry]{text-decoration:underline}
-    @media(max-height:630px){#blessing-sheet img{max-height:46vh}}
+    @media(max-height:630px){#blessing-sheet img{max-height:52vh}}
   `;
   document.head.append(style);
 }
@@ -217,9 +214,8 @@ function installStyle() {
 export function openBlessingPoster(row, treeId, loadPhoto) {
   if (document.getElementById("blessing-sheet")) return;
   installStyle();
-  const author = row.author?.trim();
-  const signed = !!author && !["匿名","匿名的朋友"].includes(author);
-  const onlyPhoto = Boolean(row.has_photo && row.photo_only);
+  const sender = row.author?.trim();
+  const author = !sender || sender === "匿名的朋友" ? "匿名" : sender;
   const dialog = document.createElement("dialog");
   dialog.id="blessing-sheet";
   dialog.setAttribute("aria-labelledby","blessing-sheet-title");
@@ -227,23 +223,14 @@ export function openBlessingPoster(row, treeId, loadPhoto) {
     <button type="button" data-close aria-label="关闭海报">×</button>
     <img alt="可保存的祝福海报" hidden>
     <p role="status"></p>
-    <div class="sheet-options">
-      <label><input type="checkbox" name="author">显示署名</label>
-      <label><input type="checkbox" name="photo">随信照片</label>
-      <label><input type="checkbox" name="invite">邀请二维码</label>
-    </div>
     <p data-guide hidden><strong>长按上方图片</strong>保存到相册，再发朋友圈</p>
-    <p data-notice>分享前，请确认朋友愿意公开这封信。</p>
+    <p data-notice>分享前，请确认朋友愿意公开信中内容。</p>
     <div class="sheet-save" hidden><a download="枝间·圣诞祝福.png">下载高清海报</a>
     <button type="button" data-share hidden>分享图片</button></div>
     <button type="button" data-retry hidden>重新生成</button>`;
   const get = selector => dialog.querySelector(selector);
   const picture = get("img"), download = get("a"), status = get("[role=status]");
-  const sign = get("[name=author]"), photo = get("[name=photo]"), invite = get("[name=invite]");
   const share = get("[data-share]"), retry = get("[data-retry]");
-  sign.parentElement.hidden = !signed;
-  photo.parentElement.hidden = !row.has_photo || onlyPhoto;
-  photo.checked = onlyPhoto;
   let version = 0, attachment, file;
   function clear() {
     picture.hidden = get(".sheet-save").hidden = get("[data-guide]").hidden = share.hidden = true;
@@ -276,18 +263,17 @@ export function openBlessingPoster(row, treeId, loadPhoto) {
   }
   async function render() {
     const token = ++version;
-    const withPhoto = photo.checked, withCode = invite.checked;
     clear();
     retry.hidden = true;
-    status.textContent = withPhoto ? "正在装裱照片…" : "正在排印祝福…";
+    status.textContent = row.has_photo ? "正在装裱照片…" : "正在排印祝福…";
     const canvas = document.createElement("canvas");
     try {
       const [art, img, qr] = await Promise.all([
-        stationery(), withPhoto ? (attachment ||= fetchPhoto().catch(e => { attachment=null; throw e; })) : null,
-        withCode ? waitFor(makeCode(treeId),8000) : null
+        stationery(), row.has_photo ? (attachment ||= fetchPhoto().catch(e => { attachment=null; throw e; })) : null,
+        waitFor(makeCode(treeId),8000)
       ]);
       if (token !== version || !dialog.open) return;
-      draw(canvas.getContext("2d"), row, signed && sign.checked ? author : "", img, qr, art);
+      draw(canvas.getContext("2d"), row, author, img, qr, art);
       // A real PNG in the DOM also supports WeChat's long-press menu.
       const url = canvas.toDataURL("image/png");
       if (!url.startsWith("data:image/png")) throw Error();
@@ -314,6 +300,6 @@ export function openBlessingPoster(row, treeId, loadPhoto) {
     try { await navigator.share({files:[file]}); }
     catch (e) { if (e.name !== "AbortError") status.textContent="可以长按图片保存后分享。"; }
   };
-  retry.onclick = dialog.onchange = render;
+  retry.onclick = render;
   render();
 }

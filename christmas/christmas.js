@@ -1,4 +1,4 @@
-import { particleView } from "./particles.js?v=5";
+import { particleView } from "./particles.js?v=6";
 import { photoPicker, privatePhotoViewer } from "./photos.js?v=4";
 import { lightTree, notice } from "./feedback.js?v=2";
 import { activityLink, api, countVisit, progress, passProgress, resumeProgress, keyPattern, ownTrees, randomUuid, remember,
@@ -774,7 +774,7 @@ async function owner(id) {
           history.pushState({ treeView: "poster-editor" }, "");
           showView("poster-editor");
         }, mailbox, async (message, button) => {
-          const {openBlessingPoster} = await import("./blessing-poster.js?v=1");
+          const {openBlessingPoster} = await import("./blessing-poster.js?v=2");
           if (!button.isConnected || button.closest("[hidden]")) return;
           openBlessingPoster(message, id, () => api("trees/" + id + "/photo?message=" + message.id, { key, photo:true }));
         });
