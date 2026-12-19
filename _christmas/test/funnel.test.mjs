@@ -41,5 +41,7 @@ test("漏斗分路径跨日去重、保留失败标记、仅向管理员返回�
   assert.ok(!JSON.stringify(data).includes("browser"));
   assert.ok(Date.parse(data.started)>0);
   await call("visits",{visitorId,event:"qr"},null,204);
-  assert.equal((await report()).history.visitors,1);
+  await call("visits",{visitorId,event:"qr"},null,204);
+  env.DB.prepare("INSERT INTO activity_daily(day,visitor_id,guest,qr,posters) VALUES (?,?,1,1,0)").bind(yesterday,other).run();
+  assert.deepEqual({...((await report()).history)},{visitors:2,opens:3,complete:0});
 });

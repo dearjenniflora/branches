@@ -55,8 +55,9 @@ export async function funnelReport(db,start) {
     return {id,title,steps,actions};
   });
   const {started}=await db.prepare("SELECT started FROM postal_funnel_start WHERE id=1").first();
+  // Before QR counters existed, a daily QR flag still proves at least one load.
   const history=await db.prepare(`SELECT COUNT(DISTINCT CASE WHEN qr=1 THEN visitor_id END) AS visitors,
-    COALESCE(SUM(qr_views),0) AS opens, MIN(CASE WHEN qr=1 THEN complete_day END) AS complete
+    COALESCE(SUM(MAX(qr_views,qr)),0) AS opens, MIN(CASE WHEN qr=1 THEN complete_day END) AS complete
     FROM activity_daily WHERE day>=?`).bind(start).first();
   return {paths,started,history};
 }
