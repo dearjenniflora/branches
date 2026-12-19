@@ -22,7 +22,7 @@ export function runtime() {
         bind(...a){args=a; return this;},
         first(){return stmt.get(...args);},
         all(){return {results:stmt.all(...args)};},
-        run(){return {meta:stmt.run(...args)};}
+        run(){return stmt.columns().length ? this.all() : {meta:stmt.run(...args)};}
       };
     },
     batch(stmts) {

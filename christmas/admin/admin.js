@@ -1,4 +1,5 @@
-import { api, keyPattern } from "../client.js?v=11";
+import { visitorColumns, visitorExport, visitorCell, clearVisitor } from "./visitors.js?v=1";
+import { api, keyPattern } from "../client.js?v=14";
 
 const $ = selector => document.querySelector(selector);
 const tabs = [...document.querySelectorAll("[data-kind]")];
@@ -10,6 +11,7 @@ const number = value => value == null ? "—" : value.toLocaleString("zh-CN");
 const rate = row => row.guests ? (row.senders * 100 / row.guests).toFixed(1) + "%" : "—";
 const format = row => row.photo_only ? (row.has_photo ? "照片" : "照片已删除") : row.has_photo ? "文字和照片" : "文字";
 const columns = {
+  visitors: visitorColumns,
   support: [
     ["来信时间", r => date(r.created_at)], ["类别", r => r.kind === "help" ? "联系局长" : "意见与建议"],
     ["来信内容", r => r.body], ["回信邮箱", r => r.email || "未填写"]
@@ -23,14 +25,14 @@ const columns = {
     ["字数", r => r.characters], ["送出时间", r => date(r.created_at)], ["回执号", r => r.receipt]
   ],
   daily: [
-    ["日期", r => r.day], ["访客人数", r => r.visitors], ["访问次数", r => r.visits],
+    ["日期", r => r.day], ["浏览器访客", r => r.visitors], ["访问次数", r => r.visits],
     ["参与人数", r => r.users], ["新增树", r => r.trees], ["祝福", r => r.messages],
     ["海报生成", r => r.posters], ["二维码链接访客", r => r.qr], ["表单访客", r => r.guests],
     ["送出人数", r => r.senders], ["送出率", rate], ["站内付费人数", r => r.paid_users],
     ["站内收入", r => "¥" + (r.revenue_fen / 100).toFixed(2)], ["付费转化率", r => (100 * r.conversion).toFixed(2) + "%"]
   ]
 };
-let key, report, kind = "trees", query = "", offset = 0;
+let key, report, kind = "visitors", query = "", offset = 0;
 const size = 30;
 
 // Site-specific salt for the single postal administrator, independent of wish-tree.
@@ -87,7 +89,7 @@ function metrics(target, entries) {
 }
 
 function summary({ total: t, firstDay }) {
-  metrics("#main-metrics", [["访客人数", t.visitors], ["访问次数", t.visits], ["新增圣诞树", t.trees], ["收到祝福", t.messages]]);
+  metrics("#main-metrics", [["浏览器访客", t.visitors], ["访问次数", t.visits], ["新增圣诞树", t.trees], ["收到祝福", t.messages]]);
   metrics("#extra", [["参与人数", t.users], ["海报生成", t.posters], ["二维码链接访客", t.qr], ["祝福送出率", rate(t)]]);
   $("#time").textContent = clock.format(new Date()) + " 更新";
   $("#since").textContent = firstDay ? " · 访客统计始于 " + firstDay : "";
@@ -98,6 +100,10 @@ function summary({ total: t, firstDay }) {
 
 async function records(at) {
   const params = new URLSearchParams({ days: $("#days").value, q: query, offset: at });
+  if (kind === "visitors") {
+    params.set("filter", $("#visitor-filter").value);
+    params.set("q", query.replace(/^V-([a-f0-9]{12})$/i,"$1"));
+  }
   return api("admin/" + kind + "?" + params, { key });
 }
 
@@ -105,12 +111,17 @@ async function display() {
   const daily = kind === "daily";
   const { rows, more } = daily ? { rows: report.daily.slice(offset, offset + size), more: report.daily.length > offset + size } : await records(offset);
   const fields = columns[kind];
+  const visitors = kind === "visitors";
+  $("#records").classList.toggle("visitors", visitors);
+  $("#visitor-filter").hidden = !visitors;
+  $("#term").placeholder = visitors ? "种树昵称或编号" : "树名或编号";
+  $("#term").setAttribute("aria-label", $("#term").placeholder);
   $("#records").classList.toggle("daily", daily);
   const inbox = kind === "support";
   $("#records").classList.toggle("support", inbox);
   $("#search").hidden = daily || inbox;
   $("#export").hidden = inbox;
-  $("#hint").textContent = inbox ? "最新来信排在前面。请使用邮箱手动回信，切勿索取密码或私人管理链接。" :
+  $("#hint").textContent = visitors ? "点昵称看每日明细。昵称取自该浏览器种过的树。早期记录仅到日期。" : inbox ? "最新来信排在前面。请使用邮箱手动回信，切勿索取密码或私人管理链接。" :
     daily ? "仅列有活动的日期，横向滑动查看更多指标" :
     kind === "messages" ? "祝福正文、署名和照片仅树主人可见" : "点击祝福数查看该树在所选时间内的记录";
   for (const tab of tabs) tab.setAttribute("aria-pressed", String(tab.dataset.kind === kind));
@@ -128,7 +139,9 @@ async function display() {
     for (const [label, read] of fields) {
       const cell = row.insertCell();
       cell.dataset.label = label;
-      if (label === "收到祝福" && item.received) {
+      if (visitors && label === "种树昵称") {
+        visitorCell(cell, item, () => key);
+      } else if (label === "收到祝福" && item.received) {
         const link = document.createElement("button");
         link.textContent = item.received;
         link.setAttribute("aria-label", item.name + " 累计收到 " + item.received + " 份祝福");
@@ -146,6 +159,8 @@ async function display() {
 }
 
 function logout() {
+  clearVisitor();
+  $("#visitor-filter").value = "all";
   key = report = undefined;
   $("#editor").close();
   $("#password-form").reset();
@@ -156,7 +171,7 @@ function logout() {
   $("#main-metrics").replaceChildren();
   $("#extra").replaceChildren();
   $("#term").value = query = "";
-  kind = "trees";
+  kind = "visitors";
 }
 
 async function run(action, success = "") {
@@ -242,6 +257,8 @@ $("#password-form").onsubmit = event => {
   }, "密码已更新，其他页面需要重新登录。");
 };
 prepareLogin();
+$("#visitor-close").onclick = clearVisitor;
+$("#visitor-filter").onchange = () => select("visitors", $("#term").value.trim());
 $("#logout").onclick = () => location.reload();
 window.addEventListener("pagehide", logout);
 window.addEventListener("pageshow", event => { if (event.persisted) location.reload(); });
@@ -262,7 +279,7 @@ function csvField(value) {
 }
 
 async function exportRecords() {
-  const fields = columns[kind];
+  const fields = kind === "visitors" ? visitorExport : columns[kind];
   const lines = [fields.map(([label]) => csvField(label)).join(",")];
   for (let at = 0; ; at += size) {
     const { rows, more } = await records(at);
@@ -280,7 +297,7 @@ $("#export").onclick = () => run(async () => {
     : await exportRecords();
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
-  link.download = "圣诞邮局-" + $('[aria-pressed="true"]').textContent + "-" + $("#days").selectedOptions[0].text + ".csv";
+  link.download = "圣诞邮局原版-" + $('[data-kind][aria-pressed="true"]').textContent + "-" + $("#days").selectedOptions[0].text + ".csv";
   document.body.append(link);
   link.click();
   link.remove();

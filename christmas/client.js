@@ -120,7 +120,10 @@ export async function api(path, { body, key, csv, photo } = {}) {
 }
 
 export function countVisit(event = "page") {
-  api("visits", { body: { visitorId, event } }).catch(() => {});
+  const params = new URLSearchParams(location.search);
+  const page = location.pathname === "/" ? "landing" : params.has("lights") ? "lights" :
+    params.has("owner") || params.has("t") ? "owner" : undefined;
+  api("visits", { body: { visitorId, event, page } }).catch(() => {});
 }
 
 export function savedTrees() {

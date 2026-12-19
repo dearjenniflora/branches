@@ -6,9 +6,9 @@
   <meta name="robots" content="noindex,nofollow">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://branches-api.dearjenniflora.com http://127.0.0.1:8787; object-src 'none'; form-action 'none'; base-uri 'none'">
-  <title>圣诞邮局 · 运营后台</title>
-  <link rel="stylesheet" href="./admin.css?v=3">
-  <script type="module" src="./admin.js?v=3"></script>
+  <title>圣诞邮局原版 · 运营后台</title>
+  <link rel="stylesheet" href="./admin.css?v=5">
+  <script type="module" src="./admin.js?v=5"></script>
 </head>
 <body>
   <header>
@@ -17,7 +17,7 @@
         <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
           <path d="M2 11h28v18H2zM2 11l14 11 14-11M2 29l10-10m8 0 10 10"/>
           <path d="M16 1v7m-3.5-3.5h7M7 4v5M4.5 6.5h5M25 4v5m-2.5-2.5h5"/>
-        </g></svg>圣诞邮局 <small>BRANCHES</small></strong>
+        </g></svg>圣诞邮局 <small>原版</small></strong>
       <nav>
         <a href="../../wish-tree/admin/">兑换管理 ↗</a>
         <button id="change" hidden>修改密码</button>
@@ -66,6 +66,10 @@
         </div>
       </form>
     </dialog>
+    <dialog id="visitor" aria-labelledby="visitor-title">
+      <div class="row"><h2 id="visitor-title"></h2><button id="visitor-close">关闭</button></div>
+      <div id="visitor-body"></div>
+    </dialog>
     <section id="dashboard" hidden>
       <div class="heading row">
         <h1>运营概览</h1>
@@ -89,6 +93,8 @@
       <details>
         <summary>统计口径 · 北京时间<span id="since"></span></summary>
         <p id="coverage"></p>
+        <p>访客按浏览器随机编号去重。同一人换设备或清缓存会重复计数，共用浏览器也可能共用编号。种树昵称取自这个浏览器曾创建的树，账号信息表示树当前的绑定状态，均不能证明微信身份。</p>
+        <p>明细中的页面次数和活动时刻从升级后开始记录。首次和末次活动为当天的记录时刻，不等于在线时长。打开环境根据浏览器信息判断，微信内打开无法区分朋友圈和私聊。</p>
         <p>访问次数包括种树页、树主人页、好友留言页和公开灯树页。参与人数按种树、送祝福或站内付费的浏览器去重。切换设备或清除缓存可能重复计数。</p>
         <p>海报按成功生成次数统计。二维码链接访客包含打开转发链接的访客。送出率为打开祝福表单且当天送出过祝福的人数占表单访客的比例。</p>
         <p>每日数据导出包含已核验的站内付款，付费转化率按付费人数除以参与人数计算。爱发电订单请在爱发电查看。</p>
@@ -96,7 +102,8 @@
       <section id="records">
         <div class="row tabs">
           <nav aria-label="查看记录">
-            <button data-kind="trees" aria-pressed="true">种树表单</button>
+            <button data-kind="visitors" aria-pressed="true">访客明细</button>
+            <button data-kind="trees" aria-pressed="false">种树表单</button>
             <button data-kind="messages" aria-pressed="false">祝福记录</button>
             <button data-kind="daily" aria-pressed="false">每日数据</button>
             <button data-kind="support" aria-pressed="false">局长信箱</button>
@@ -105,6 +112,10 @@
         </div>
         <div class="row filters">
           <form id="search" role="search">
+            <select id="visitor-filter" aria-label="访客类型">
+              <option value="all">全部访客</option><option value="planted">种过树</option>
+              <option value="anonymous">匿名访客</option><option value="returning">多日访问</option><option value="qr">二维码链接</option>
+            </select>
             <input type="search" id="term" aria-label="树名或编号" maxlength="64" placeholder="树名或编号">
             <button>查询</button>
           </form>
