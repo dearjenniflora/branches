@@ -18,8 +18,9 @@ test("访客明细按浏览器去重，保留原版付费指标和匿名边界",
   }
   const visitorId=crypto.randomUUID(), id=crypto.randomUUID();
   for(const event of ["qr","page","poster"]) await call("visits",{event,page:"owner",visitorId},null,204);
-  await call("trees",{visitorId,id,ownerKey:"b".repeat(64),name:"松果",avatar:"initial"},null,201);
-  await call("trees/"+id+"/messages",{visitorId,requestId:crypto.randomUUID(),author:"隐藏",body:"私人内容"},null,201);
+  const {token}=await call("account/register",{username:"visits@example.org",proof:"d".repeat(64)});
+  await call("trees",{visitorId,id,ownerKey:"b".repeat(64),name:"松果",avatar:"initial"},token,201);
+  await call("trees/"+id+"/messages",{visitorId,requestId:crypto.randomUUID(),author:"隐藏",body:"私人内容"},token,201);
   await call("admin/visitors",null,null,401);
   const data=await call("admin/visitors?filter=qr&q="+encodeURIComponent("松果"),null,env.ADMIN_KEY);
   assert.equal(data.rows.length,1);

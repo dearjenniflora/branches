@@ -46,12 +46,14 @@ export async function dispatch(env, now=Date.now(), id=null) {
 
 export async function eve(request,env,id,friend,utils) {
   const {getOwnedTree,bearer,clean,readBody,fail,hash,json,requireId}=utils;
-  const db=env.DB, token=bearer(request), demo=local(env);
+  const db=env.DB, demo=local(env);
   const closed=!demo && Date.now()>=cutoff;
   const post=request.method==="POST";
   if (!post && request.method!=="GET") fail(405,"请从邮局重新进入。");
-  if (!friend) await getOwnedTree(db,id,token);
+  const address=friend && post ? await utils.accountAddress(db,request) : null;
+  if (!friend) await getOwnedTree(db,id,bearer(request));
   const input=post ? await readBody(request) : {};
+  const token=friend && post ? input.invite : bearer(request);
   const row=await db.prepare("SELECT receipt,invite,profile,contributions,sent,locked_until FROM eve_orders WHERE tree_id=?")
     .bind(id).first();
   if (friend) {
@@ -66,9 +68,9 @@ export async function eve(request,env,id,friend,utils) {
     // Verify the receipt without reading the friend's ordinary message or photo.
     const saved=await db.prepare(`INSERT INTO eve_notes(receipt,contributor,memory)
       SELECT receipt,?,? FROM eve_orders WHERE tree_id=? AND invite=? AND locked_until=0 AND contributions<8
-        AND EXISTS(SELECT 1 FROM messages WHERE request_id=? AND visitor_id=? AND tree_id=?)
+        AND EXISTS(SELECT 1 FROM messages WHERE request_id=? AND visitor_id=? AND tree_id=? AND return_hash=?)
       ON CONFLICT(receipt,contributor) DO NOTHING`)
-      .bind(contributor,memory,id,token,requireId(input.requestId),visitor,id).run();
+      .bind(contributor,memory,id,token,requireId(input.requestId),visitor,id,address).run();
     if (!saved.meta.changes) fail(409,"本次未封存。每位朋友只能留一张小纸条，请确认邀请仍有效。");
     return json({saved:true});
   }

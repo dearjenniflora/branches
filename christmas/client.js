@@ -179,13 +179,33 @@ export async function restoreAccountTrees() {
   return account;
 }
 
-export async function createTree(data) {
+// Keep drafts, avatars and attachments in the current page while authenticating.
+// Only retry after a session rejection, which the server returns before any write.
+export async function asMember(intent, action) {
+  const session = postalAccount();
+  if (session) {
+    try { return await action(session); }
+    catch (error) {
+      if (error.status !== 401 || postalAccount()) throw error;
+    }
+  }
+  const { requestLogin } = await import("./account.js?v=10");
+  const user = await requestLogin(intent);
+  if (postalAccount()?.token !== user.token) throw new Error("账号已切换，请重新确认。");
+  return action(user);
+}
+
+export function createTree(data) {
+  return asMember("种树", user => plant(data, user));
+}
+
+async function plant(data, user) {
   const existing = latestOwnerLink();
   if (existing) return existing;
   const name = String(data.get("name") || "").trim();
   if (!name) throw new Error("请输入你的名字。");
   const avatar = String(data.get("avatar") || "initial");
-  const options = JSON.stringify([name, avatar]);
+  const options = JSON.stringify([user.username, name, avatar]);
 
   if (!pendingTree) {
     try { pendingTree = JSON.parse(sessionStorage.getItem(storage + "pending-tree")); } catch {}
@@ -198,9 +218,8 @@ export async function createTree(data) {
   }
   try { sessionStorage.setItem(storage + "pending-tree", JSON.stringify(pendingTree)); } catch {}
   const payload = pendingTree.payload;
-  const user = postalAccount();
   try {
-    await api("trees", { body: payload, key: user?.token });
+    await api("trees", { body: payload, key: user.token });
     if (journeys.has("plant")) {
       progress("plant",4);
       passProgress("plant",payload.id);
@@ -215,23 +234,21 @@ export async function createTree(data) {
     // existing local keys or an authenticated account to recover access.
     pendingTree = undefined;
     try { sessionStorage.removeItem(storage + "pending-tree"); } catch {}
-    if (user) {
-      const account = await api("account", { key: user.token });
-      if (postalAccount()?.token !== user.token) throw error;
-      saveAccount(account);
-    }
+    const account = await api("account", { key: user.token });
+    if (postalAccount()?.token !== user.token) throw error;
+    saveAccount(account);
     const original = latestOwnerLink();
     if (original) return original;
     throw error;
   }
-  const { id, ownerKey } = payload;
-  remember(id, { name: payload.name, avatar: payload.avatar, key: user?.token || ownerKey, viaAccount: !!user });
+  const { id } = payload;
+  remember(id, { name: payload.name, avatar: payload.avatar, key: user.token, viaAccount: true });
   pendingTree = undefined;
   try {
     sessionStorage.removeItem(storage + "pending-tree");
     sessionStorage.setItem(storage + "planted", id);
   } catch {}
-  return activityLink("owner", id, user ? undefined : ownerKey);
+  return activityLink("owner", id);
 }
 
 export function takePlantingReceipt(id) {

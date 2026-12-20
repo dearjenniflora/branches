@@ -22,8 +22,9 @@ async function fixture() {
   }
   async function tree() {
     const id=uuid(),ownerKey=uuid().replaceAll("-","").repeat(2);
-    await request("trees",null,{id,visitorId:uuid(),ownerKey,name:"小满"},201);
-    return {id,ownerKey,path:"trees/"+id+"/"};
+    const {token}=await request("account/register",null,{username:id+"@example.org",proof:"c".repeat(64)});
+    await request("trees",token,{id,visitorId:uuid(),ownerKey,name:"小满"},201);
+    return {id,ownerKey:token,path:"trees/"+id+"/"};
   }
   return {env,request,tree,...await tree()};
 }
@@ -44,12 +45,12 @@ test("普通树、共谋授权、截邮、重复投递和导出",async()=>{
   await request(path+"confidant",key,undefined,410);
   await request(other.path+"confidant",invite,undefined,410);
   assert.deepEqual(await request(path+"confidant",invite),{ai:false});
-  const note={visitorId:uuid(),requestId:uuid(),memory:"她会给流浪猫留一盏灯。",ai:false,consent:true};
-  await request(path+"confidant",invite,note,409);
-  await request(path+"messages",null,{requestId:note.requestId,visitorId:note.visitorId,body:"普通私信不会用于生成",shareOk:true},201);
-  await request(path+"confidant",invite,{...note,consent:false},400);
-  await request(path+"confidant",invite,note);
-  await request(path+"confidant",invite,note,409);
+  const note={invite,visitorId:uuid(),requestId:uuid(),memory:"她会给流浪猫留一盏灯。",ai:false,consent:true};
+  await request(path+"confidant",key,note,409);
+  await request(path+"messages",key,{requestId:note.requestId,visitorId:note.visitorId,body:"普通私信不会用于生成",shareOk:true},201);
+  await request(path+"confidant",key,{...note,consent:false},400);
+  await request(path+"confidant",key,note);
+  await request(path+"confidant",key,note,409);
   assert.equal((await info()).count,1);
   assert.ok(!JSON.stringify([await info(),await owner()]).includes("流浪猫"));
   assert.ok(!JSON.stringify(await owner()).includes("星野"));
@@ -98,10 +99,10 @@ test("开启 AI 后只发送授权登记字段和纸条，普通祝福、凭证�
   env.EVE_WRITER={compose:material=>generate("mock",material)};
   await request(path+"eve",key,{...profile,ai:true},201);
   const {invite}=await request(path+"eve",key);
-  const note={visitorId:uuid(),requestId:uuid(),memory:"她总帮我带早餐",ai:true,consent:true};
-  await request(path+"messages",null,{visitorId:note.visitorId,requestId:note.requestId,body:"普通朋友的秘密"},201);
-  await request(path+"confidant",invite,{...note,ai:false},400);
-  await request(path+"confidant",invite,note);
+  const note={invite,visitorId:uuid(),requestId:uuid(),memory:"她总帮我带早餐",ai:true,consent:true};
+  await request(path+"messages",key,{visitorId:note.visitorId,requestId:note.requestId,body:"普通朋友的秘密"},201);
+  await request(path+"confidant",key,{...note,ai:false},400);
+  await request(path+"confidant",key,note);
   let payload;
   const stub=t.mock.method(globalThis,"fetch",async(_url,opts)=>{
     payload=JSON.parse(opts.body);

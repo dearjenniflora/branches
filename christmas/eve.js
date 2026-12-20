@@ -1,4 +1,4 @@
-import { activityLink, api, createTree, keyPattern, savedTrees, visitorId } from "./client.js?v=13";
+import { activityLink, api, asMember, createTree, keyPattern, savedTrees, visitorId } from "./client.js?v=17";
 
 const styles=document.createElement("link");
 styles.rel="stylesheet";
@@ -165,7 +165,7 @@ export async function afterGreeting(dialog,id,token,requestId) {
   const join=$(box,"[data-join]"), form=$(box,"form");
   join.onclick=()=>{join.hidden=true;$(box,".eve-verse").hidden=true;form.hidden=false;$(form,"textarea").focus();};
   bind(form,async data=>{
-    await api(endpoint(id,true),{key,body:{memory:data.memory,consent:!!data.consent,ai,visitorId,requestId}});
+    await asMember("寄出纸条", user => api(endpoint(id,true),{key:user.token,body:{invite:key,memory:data.memory,consent:!!data.consent,ai,visitorId,requestId}}));
     box.innerHTML='<p class="eve-verse">纸条已经封好。<br>谢谢你，让远方的人也看见了这样的朋友。</p>';
   });
   dialog.addEventListener("close",()=>box.remove(),{once:true});

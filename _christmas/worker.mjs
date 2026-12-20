@@ -126,7 +126,7 @@ async function route(request, env) {
   }
   if (method === "POST" && parts.length === 1 && parts[0] === "trees") {
     await limit(env.WRITES, ip);
-    const user = bearer(request) ? await sessionUser(env.DB, request) : null;
+    const user = await sessionUser(env.DB, request);
     return createTree(env.DB, await readBody(request, maxAvatarLength + 8192), user);
   }
   if (parts.length === 2 && parts[0] === "admin") {
@@ -158,7 +158,7 @@ async function route(request, env) {
   if (method === "GET") await limit(env.VISITS, ip);
   if (action === "eve" || action === "confidant") {
     if (method !== "GET") await limit(env.WRITES, ip);
-    return eve(request, env, id, action === "confidant", {getOwnedTree, bearer, clean, readBody, fail, hash, json, requireId});
+    return eve(request, env, id, action === "confidant", {getOwnedTree, bearer, clean, readBody, fail, hash, json, requireId, accountAddress});
   }
   if (method === "GET" && !action) {
     const tree = await getTree(env.DB, id);
@@ -166,13 +166,19 @@ async function route(request, env) {
   }
   if (action === "reply" && (method === "GET" || method === "POST")) {
     const db = env.DB;
-    if (method === "POST") await limit(env.WRITES, ip);
-    await getOwnedTree(db, id, bearer(request));
+    let input;
+    if (method === "POST") {
+      await limit(env.WRITES, ip);
+      await sessionUser(db, request);
+      input = await readBody(request);
+    }
+    // Legacy owners still need their original private link in addition to a login.
+    await getOwnedTree(db, id, input?.legacyKey || bearer(request));
     const number = Number(url.searchParams.get("message"));
     if (!Number.isSafeInteger(number) || number < 1) fail(400, "留言编号无效。");
     let body;
     if (method === "POST") {
-      body = clean((await readBody(request)).body, 360, "回信");
+      body = clean(input.body, 360, "回信");
       // Never accept a destination from the tree owner. Concurrent sends cannot overwrite a letter.
       await db.prepare(`
         INSERT INTO postal_replies(message_id,recipient,body)
@@ -189,12 +195,14 @@ async function route(request, env) {
   }
   if (method === "POST" && action === "messages") {
     await limit(env.WRITES, ip);
-    return saveMessage(env.DB, id, messageFields(await readBody(request)), null, await returnAddress(env.DB, request, url));
+    const address = await accountAddress(env.DB, request);
+    return saveMessage(env.DB, id, messageFields(await readBody(request)), null, address);
   }
   if (method === "POST" && action === "photo-message") {
     await limit(env.WRITES, ip);
+    const address = await accountAddress(env.DB, request);
     await limit(env.PHOTO_UPLOADS, ip);
-    return addPhotoMessage(env, id, request, await returnAddress(env.DB, request, url));
+    return addPhotoMessage(env, id, request, address);
   }
   if (method === "GET" && action === "photo") {
     await getOwnedTree(env.DB, id, bearer(request));
@@ -494,32 +502,29 @@ async function createTree(db, input, user) {
   if (typeof input.ownerKey !== "string" || !SECRET.test(input.ownerKey)) {
     fail(400, "管理凭证无效，请重试。");
   }
-  const ownerHash = await hash(input.ownerKey);
+  // For new trees this is only a retry nonce, never a second login credential.
+  const ownerHash = await hash("plant/" + user + "/" + input.ownerKey);
   const name = clean(input.name, 30, "树的名字");
   const greeting = clean(input.greeting, 140, "邀请语", false);
   const { avatar, custom } = avatarFields(input.avatar);
-  // A guest is identified by the persistent visitor id. A signed-in user also
-  // has an account-wide limit. An unrelated signed-in user can share a device.
   const create = db.prepare(`
     INSERT INTO trees (id, owner_hash, visitor_id, name, greeting, avatar, custom_avatar)
     SELECT ?, ?, ?, ?, ?, ?, ?
     WHERE NOT EXISTS (SELECT 1 FROM postal_trees WHERE username = ?)
       AND NOT EXISTS (
         SELECT 1 FROM trees t LEFT JOIN postal_trees p ON p.tree_id = t.id
-        WHERE t.visitor_id = ? AND (? IS NULL OR p.tree_id IS NULL)
+        WHERE t.visitor_id = ? AND p.tree_id IS NULL
       )
     ON CONFLICT(id) DO NOTHING
-  `).bind(id, ownerHash, visitorId, name, greeting, avatar, custom, user, visitorId, user);
+  `).bind(id, ownerHash, visitorId, name, greeting, avatar, custom, user, visitorId);
   // Keep the insert and account claim in one D1 transaction. Leave pre-existing
   // trees intact and accept retries only with the original tree credentials.
-  const result = user
-    ? (await db.batch([create, claimTree(db, id, ownerHash, user)]))[0]
-    : await create.run();
+  const result = (await db.batch([create, claimTree(db, id, ownerHash, user)]))[0];
   if (!result.meta.changes) {
     const retry = await db.prepare(`
       SELECT 1 FROM trees t LEFT JOIN postal_trees p ON p.tree_id = t.id
-      WHERE t.id = ? AND t.owner_hash = ? AND (? IS NULL OR p.username = ?)
-    `).bind(id, ownerHash, user, user).first();
+      WHERE t.id = ? AND t.owner_hash = ? AND p.username = ?
+    `).bind(id, ownerHash, user).first();
     if (!retry) fail(409, "每人只能创建一棵圣诞树。请登录原账号或打开私人管理链接，回到已有的树。");
   }
   return json({ id }, result.meta.changes ? 201 : 200);
@@ -559,16 +564,21 @@ function messageFields(input, photo = false) {
   return { requestId, visitorId, author, body, share: Number(Boolean(body) && input.shareOk === true) };
 }
 
-// A browser mailbox has its own secret, unrelated to analytics or the public tree id.
+// Return mail follows the account across sessions, even with an anonymous signature.
+async function accountAddress(db, request) {
+  return hash("reply/account/" + await sessionUser(db, request));
+}
+
+// A legacy browser secret can still collect old replies, never send new mail.
 async function returnAddress(db, request, url) {
   const mode = url.searchParams.get("return");
-  if (mode === "account") return hash("reply/account/" + await sessionUser(db,request));
+  if (mode === "account") return accountAddress(db, request);
   if (mode === "guest") {
     const key = bearer(request);
     if (!SECRET.test(key)) fail(403,"取信凭证无效。");
     return hash("reply/guest/" + key);
   }
-  return null; // Older clients can still send a greeting.
+  return null;
 }
 
 async function addPhotoMessage(env, id, request, address) {

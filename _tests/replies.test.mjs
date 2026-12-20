@@ -1,3 +1,4 @@
+import {createHash} from "node:crypto";
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readdirSync} from "node:fs";
@@ -17,12 +18,24 @@ test("Private replies stay with the sender and cannot be redirected or replaced"
     assert.equal(response.status,status,path);
     return response.json();
   };
-  const id=crypto.randomUUID(),ownerKey="a".repeat(64),guest="b".repeat(64),other="c".repeat(64);
+  const id=crypto.randomUUID(),nonce="a".repeat(64),guest="b".repeat(64),other="c".repeat(64);
   const base="trees/"+id+"/", visitorId=crypto.randomUUID();
-  await post("trees",null,{id,visitorId,name:"树",ownerKey},201);
+  const payload={id,visitorId,name:"树",ownerKey:nonce};
+  await post("trees",null,payload,401);
+  const {token:ownerKey}=await post("account/register",null,{username:"owner@example.org",proof:"e".repeat(64)});
+  await post("trees",ownerKey,payload,201);
+  await post("trees",ownerKey,payload,200);
+  await post("trees",ownerKey,{...payload,id:crypto.randomUUID()},409);
+  await post(base+"owner",nonce,undefined,403);
   const note=()=>({requestId:crypto.randomUUID(),visitorId,body:"愿你开心"});
-  await post(base+"messages",null,note(),201);
-  await post(base+"messages?return=guest",guest,note(),201);
+  await post(base+"messages",null,note(),401);
+  await post(base+"messages?return=guest",guest,note(),401);
+  await post(base+"photo-message",null,{},401);
+  // Messages sent before the login requirement keep their original reply destination.
+  for (const dest of [null,createHash("sha256").update("reply/guest/"+guest).digest("hex")]) {
+    DB.prepare("INSERT INTO messages(request_id,tree_id,visitor_id,body,author,return_hash) VALUES(?,?,?,?,?,?)")
+      .bind(crypto.randomUUID(),id,visitorId,"愿你开心","匿名的朋友",dest).run();
+  }
   const credentials={username:"user@example.org",proof:"d".repeat(64)};
   const {token}=await post("account/register",null,credentials);
   await post(base+"messages?return=account",token,note(),201);
@@ -32,7 +45,8 @@ test("Private replies stay with the sender and cannot be redirected or replaced"
   const answer={body:"圣诞快乐",recipient:other};
   const reply=base+"reply?message=";
   await post(reply+1,ownerKey,answer,404);
-  await post(reply+2,null,answer,403);
+  await post(reply+2,null,answer,401);
+  await post(reply+2,token,answer,403);
   await post(reply+2,ownerKey,{body:" "},400);
   await post(reply+2,ownerKey,answer);
   const again=await post(reply+2,ownerKey,{body:"替换"});

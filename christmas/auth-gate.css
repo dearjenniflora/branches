@@ -1,0 +1,34 @@
+/* Login stays over the original form, including its in-memory photo. */
+dialog.postal-auth-gate {
+  box-sizing:border-box; position:fixed; inset:0; margin:auto;
+  width:min(92vw,390px); max-height:90vh; max-height:90dvh;
+  overflow:auto; overscroll-behavior:contain; padding:24px 22px 12px;
+  background:radial-gradient(ellipse at top,#223d58,#0d1b32 72%);
+  color:#fff2da; border:1px solid #dbb77c; border-radius:22px;
+  box-shadow:0 15px 80px #01071599; text-align:center;
+  font:15px/1.55 system-ui,sans-serif; color-scheme:dark;
+}
+.postal-auth-gate::backdrop { background:#030b1ac4; backdrop-filter:blur(5px); }
+.postal-auth-gate [hidden], .postal-auth-gate p:empty { display:none!important; }
+.postal-auth-gate section.wrap, .postal-auth-gate section {
+  display:block; padding:0; margin:0; width:100%; min-height:0; height:auto;
+  background:none; border:0; box-shadow:none; color:inherit;
+}
+.postal-auth-gate section h1 { color:#ffe2ac; margin:4px 0 8px; font:500 22px/1.55 "Songti SC",serif; }
+.postal-auth-gate section p { color:#e5d5ba; font:14px/1.6 system-ui,sans-serif; margin:6px 0 12px; }
+.postal-auth-gate section .eyebrow { color:#e8c681; font:11px/1.7 Georgia,serif; letter-spacing:3px; }
+.postal-auth-gate #postal-auth { display:grid; gap:6px; text-align:left; margin:0; padding:0; }
+.postal-auth-gate #postal-auth label { color:#ffe5b6; font-size:14px; }
+.postal-auth-gate #postal-auth input {
+  box-sizing:border-box; width:100%; min-width:0; height:44px; padding:0 12px;
+  border:1px solid #e2c59280; background:#091629; border-radius:10px; color:#fff; font-size:16px;
+}
+.postal-auth-gate #postal-auth input::placeholder { color:#adbac9; }
+.postal-auth-gate button { border:0; background:none; color:#e4d1b2; cursor:pointer; min-height:40px; padding:6px 10px; font:14px/1.5 system-ui; }
+.postal-auth-gate button.button {
+  display:block; background:linear-gradient(110deg,#ffe7bb,#efc685); border-radius:30px;
+  font-weight:600; width:100%; color:#3b280e; min-height:46px; font-size:16px; margin-top:6px;
+}
+.postal-auth-gate #postal-switch { color:#ffda97; }
+.postal-auth-gate section [role=status] { color:#ffbca4; }
+.postal-auth-gate button:disabled { opacity:.62; }

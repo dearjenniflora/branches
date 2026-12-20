@@ -41,7 +41,7 @@ export function mountMail({ examples, toast, senderName, present, paint, spread 
     if (!entry?.can_reply || showingExamples || !id || reply.disabled) return;
     reply.disabled = true;
     try {
-      const {writeReply} = await import("../christmas/replies.js?v=1");
+      const {writeReply} = await import("../christmas/replies.js?v=2");
       if (viewer.open && currentLetter === entry) writeReply(id,tree.key,entry,reply);
     } catch { el("photoState").textContent = "暂时无法打开信纸，请重试。"; }
     finally { reply.disabled = false; }

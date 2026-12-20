@@ -1,10 +1,10 @@
-import { mountReplies, sendGreeting, writeReply } from "./replies.js?v=1";
+import { mountReplies, sendGreeting, writeReply } from "./replies.js?v=2";
 import { particleView } from "./particles.js?v=7";
 import { photoPicker, privatePhotoViewer } from "./photos.js?v=4";
 import { lightTree, notice } from "./feedback.js?v=2";
 import { activityLink, api, countVisit, progress, passProgress, resumeProgress, keyPattern, ownTrees, randomUuid, remember,
   isMissingTree, latestOwnerLink, postalAccount, refreshShortcuts, restoreAccountTrees, savedTrees,
-  takePlantingReceipt, uuid, visitorId } from "./client.js?v=16";
+  takePlantingReceipt, uuid, visitorId } from "./client.js?v=17";
 import { createTreeHref, showAvatar, treeTitle } from "./profile.js?v=5";
 import { treeStyles } from "./poster-config.js?v=4";
 
@@ -58,6 +58,7 @@ function onSubmit(selector, action) {
     } finally {
       button.removeAttribute("aria-busy");
       button.replaceChildren(...label);
+      if (form.id === "message-form") button.firstChild.textContent = postalAccount() ? "一键送出祝福 " : "注册 / 登录后送出祝福 ";
       fields.forEach(field => { field.disabled = field.id === "author" && field.hidden; });
     }
   });
@@ -135,13 +136,13 @@ async function guest(id) {
             <button type="button" id="choose-photo" class="plain">＋ 添加照片</button>
             <button type="button" id="clear-photo" class="plain" hidden>移除</button>
           </div>
-          <p class="muted gift-privacy">祝福和照片仅树主人可见。</p>
+          <p class="muted gift-privacy">登录后寄出，祝福和照片仅树主人可见。</p>
           <div class="signature-choice" role="radiogroup" aria-label="是否匿名">
             <label><input name="signature" type="radio" value="anonymous" checked><span>匿名送出</span></label>
             <label><input name="signature" type="radio" value="signed"><span>留下署名</span></label>
           </div>
           <input id="author" name="author" aria-label="你的署名" maxlength="24" autocomplete="off" placeholder="写下你的名字" hidden disabled>
-          <button type="submit" class="button">一键送出祝福 <span aria-hidden="true">✦</span></button>
+          <button type="submit" class="button">${postalAccount() ? "一键送出祝福" : "注册 / 登录后送出祝福"} <span aria-hidden="true">✦</span></button>
           <p class="form-status" role="status"></p>
         </form>
         <div id="sent" hidden>
@@ -265,6 +266,7 @@ async function guest(id) {
     $("#message-form").reset();
     syncSignature();
     updateCount();
+    updateTreeLinks();
     $("#message-form").hidden = true;
     $("#sent").hidden = false;
     if (typeof dialog.showModal === "function") dialog.showModal();
@@ -273,7 +275,7 @@ async function guest(id) {
     const invite = location.hash.match(/^#eve=([a-f0-9]{64})$/);
     if (invite) {
       // A failed optional invitation must never turn a successful greeting into an error.
-      import("./eve.js?v=2").then(m => m.afterGreeting(dialog, id, invite[1], receipt)).catch(() => {});
+      import("./eve.js?v=3").then(m => m.afterGreeting(dialog, id, invite[1], receipt)).catch(() => {});
     }
   });
   $("#again").addEventListener("click", () => {
@@ -580,7 +582,7 @@ async function owner(id) {
         <button type="button" class="button secondary" id="view-blessings" data-open="tree-particles">查看祝福</button>
       </div>
       <nav class="owner-links" aria-label="我的圣诞树">
-        <a class="plain postal-account" href="./?account=1&tree=${id}">${postalAccount() ? "我的账号" : "注册 / 登录"}</a>
+        <a class="plain postal-account" href="./?account=1&tree=${id}">${tree.viaAccount ? "我的账号" : "保存到账号"}</a>
         <button type="button" class="plain" data-open="tree-settings">管理圣诞树</button>
         <a class="postal-credit" href="https://afdian.com/a/dearjenniflora" target="_blank" rel="noopener noreferrer" aria-label="在爱发电查看圣诞邮局作者 dearjenniflora 的主页（新窗口打开）"><span>作者 dearjenniflora</span>爱发电 <span aria-hidden="true">↗</span></a>
       </nav>
@@ -930,11 +932,11 @@ async function lights(id) {
 
 async function start() {
   if (params.has("eve") && !params.has("t") && !params.has("owner")) {
-    const { enter } = await import("./eve.js?v=2");
+    const { enter } = await import("./eve.js?v=3");
     return enter(app, params.get("eve"));
   }
   if (params.has("account")) {
-    const { openAccount } = await import("./account.js?v=9");
+    const { openAccount } = await import("./account.js?v=10");
     const current = params.get("tree");
     return openAccount(app, uuid.test(current) ? current : null, null, () => mountReplies($(".bar")));
   }

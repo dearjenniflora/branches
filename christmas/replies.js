@@ -1,16 +1,11 @@
-import {api, postalAccount, keyPattern} from "./client.js?v=16";
+import {api, asMember, postalAccount, keyPattern, ownTrees} from "./client.js?v=17";
 
 // Anonymous mailboxes are local to this browser and edition. No visitor or tree key is used.
 const storage = "branches.christmas.return-address";
-function localKey(create = false) {
+function localKey() {
   try {
     const saved = localStorage.getItem(storage);
     if (keyPattern.test(saved)) return saved;
-    if (create) {
-      const key = Array.from(crypto.getRandomValues(new Uint8Array(32)), b=>b.toString(16).padStart(2,"0")).join("");
-      localStorage.setItem(storage,key);
-      if (localStorage.getItem(storage) === key) return key;
-    }
   } catch {}
 }
 function boxes() {
@@ -21,20 +16,8 @@ function boxes() {
   ].filter(box=>box.key);
 }
 export async function sendGreeting(path,body) {
-  const key = postalAccount()?.token;
-  if (key) {
-    try {
-      await api(path+"?return=account",{key,body});
-      return "树主回信后，登录这个账号，点右上角「我的回信」就能读到。";
-    } catch (error) {
-      // A rejected, expired session never reached the write. Let the guest send normally.
-      if (error.status !== 401) throw error;
-    }
-  }
-  const guest = localKey(true);
-  await api(path+(guest?"?return=guest":""),{key:guest,body});
-  return guest ? "用这个浏览器再打开圣诞邮局，点右上角「我的回信」收信。请保留浏览器数据。" :
-    "当前浏览器无法保存取信凭证，这封祝福不支持回信。";
+  await asMember("送出祝福", user => api(path+"?return=account", {key:user.token,body}));
+  return "树主回信后，登录这个账号，点右上角「我的回信」就能读到。";
 }
 
 function paper(title) {
@@ -93,6 +76,7 @@ function paper(title) {
 
 export function writeReply(treeId,key,message,button) {
   if (!message.can_reply || !button.isConnected) return;
+  const legacyKey = ownTrees()[treeId]?.account ? undefined : key;
   const {dialog,box,status}=paper("给朋友回信");
   const path="trees/"+treeId+"/reply?message="+message.id;
   const sender=message.author==="匿名的朋友"?"匿名的朋友":message.author;
@@ -136,7 +120,7 @@ export function writeReply(treeId,key,message,button) {
     submit.disabled=field.disabled=true;
     status.textContent="正在寄出…";
     try {
-      const result=await api(path,{key,body:{body}});
+      const result=await asMember("寄出回信", user => api(path,{key:user.token,body:{body,legacyKey}}));
       showSent(result.reply);
       if (result.alreadySent) status.textContent="已在别处寄出，原回信已保留。";
     } catch(error) {status.textContent=error.message;submit.disabled=field.disabled=false;}
