@@ -775,13 +775,3 @@ body { padding-bottom: calc(52px + env(safe-area-inset-bottom, 0px)); }
   .welcome-card strong { display:inline-block; animation: arrival-note .5s .23s ease-out both }
   @keyframes arrival-note { from { opacity:0; transform:translateY(14px) scale(.96) } to { opacity:1; transform:none } }
 }
-
-#message-form .poster-consent {
-  display:flex; align-items:flex-start; gap:8px; cursor:pointer;
-  color:#ead6b3; font:13px/1.55 system-ui,sans-serif;
-  text-align:left; padding:6px 0; margin:0;
-}
-#message-form .poster-consent input {
-  flex:none; margin:1px 0; width:17px; height:17px; accent-color:#ebc67d;
-}
-#message-form .poster-private { margin:0; color:var(--muted); font-size:12px; }

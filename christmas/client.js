@@ -52,7 +52,7 @@ export function remember(id, data) {
   // Only the title needs a marker here. Keep photos out of the local key store.
   if (data.viaAccount && data.key !== postalAccount()?.token) return false;
   if (trees[id]?.account && !data.viaAccount) return true;
-  trees[id] = { name: data.name, key: data.key, account: data.viaAccount || undefined,
+  trees[id] = { name: data.name, key: data.key, account: data.viaAccount || undefined, bound: data.bound || undefined,
     avatar: data.avatar ? true : undefined };
   return keep("trees", JSON.stringify(trees));
 }
@@ -189,7 +189,7 @@ export async function asMember(intent, action) {
       if (error.status !== 401 || postalAccount()) throw error;
     }
   }
-  const { requestLogin } = await import("./account.js?v=11");
+  const { requestLogin } = await import("./account.js?v=12");
   const user = await requestLogin(intent);
   if (postalAccount()?.token !== user.token) throw new Error("账号已切换，请重新确认。");
   return action(user);

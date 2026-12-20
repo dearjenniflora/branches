@@ -33,11 +33,7 @@ export function mountMail({ examples, toast, senderName, present, paint, spread 
   poster.style.cssText = "width:auto;height:36px;font:500 13px serif;color:#83392d;background:#fff5df;border:1px solid #ab855b99;padding:0 8px";
   const actions = document.createElement("div");
   actions.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px";
-  const privateNote = document.createElement("small");
-  privateNote.textContent = "仅供私藏";
-  privateNote.style.cssText = "font:13px serif;color:#795436";
-  privateNote.hidden = true;
-  actions.append(reply,poster,privateNote);
+  actions.append(reply,poster);
   center.append(actions,count);
   let currentLetter;
   reply.onclick = async () => {
@@ -45,18 +41,18 @@ export function mountMail({ examples, toast, senderName, present, paint, spread 
     if (!entry?.can_reply || showingExamples || !id || reply.disabled) return;
     reply.disabled = true;
     try {
-      const {writeReply} = await import("../christmas/replies.js?v=3");
+      const {writeReply} = await import("../christmas/replies.js?v=4");
       if (viewer.open && currentLetter === entry) writeReply(id,tree.key,entry,reply);
     } catch { el("photoState").textContent = "暂时无法打开信纸，请重试。"; }
     finally { reply.disabled = false; }
   };
   poster.onclick = async () => {
     const entry = currentLetter;
-    if (entry?.poster_ok !== 1 || showingExamples || !id || poster.disabled) return;
+    if (!entry?.can_make_poster || showingExamples || !id || poster.disabled) return;
     poster.disabled = true;
     poster.textContent = "正在准备…";
     try {
-      const {openBlessingPoster} = await import("../christmas/blessing-poster.js?v=4");
+      const {openBlessingPoster} = await import("../christmas/blessing-poster.js?v=5");
       if (viewer.open && entry === currentLetter) openBlessingPoster(entry, id, () => attachment(entry));
     } catch {
       if (viewer.open) el("photoState").textContent = "海报加载失败，请重试。";
@@ -234,8 +230,7 @@ export function mountMail({ examples, toast, senderName, present, paint, spread 
     i = (i + rows.length) % rows.length;
     const row = rows[i];
     currentLetter = row;
-    poster.hidden = showingExamples || !id || row.poster_ok !== 1;
-    privateNote.hidden = showingExamples || !id || !poster.hidden;
+    poster.hidden = showingExamples || !id || !row.can_make_poster;
     reply.hidden = showingExamples || !id || !row.can_reply;
     reply.textContent = row.replied ? "已回信" : "写回信";
     if (mark) mark(row);

@@ -111,13 +111,8 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, mailbox, make
       const actions = page.querySelector("header span");
       actions.removeAttribute("aria-hidden");
       actions.style.cssText = "display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap";
-      if (message.poster_ok === 1) actions.replaceChildren(poster);
-      else {
-        const privateNote = document.createElement("small");
-        privateNote.textContent = "仅供私藏";
-        privateNote.style.cssText = "font:13px serif;color:#725437";
-        actions.replaceChildren(privateNote);
-      }
+      actions.replaceChildren();
+      if (message.can_make_poster) actions.append(poster);
       if (message.can_reply) {
         const reply = document.createElement("button");
         reply.type = "button";

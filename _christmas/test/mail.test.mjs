@@ -29,6 +29,7 @@ test("Anonymous numbers and poster consent stay private. Mail notifies once and 
   assert.equal(out.length,0);
   const all=(await request(root+"owner",owner)).messages;
   assert.deepEqual(all.map(m=>[m.author,m.poster_ok]),[["匿名2",0],["星星",0],["匿名1",1]]);
+  assert.deepEqual(all.map(m=>m.can_make_poster),[0,0,1]);
   assert.equal((await request(root+"owner?before=2",owner)).messages[0].author,"匿名1");
   assert.equal(env.DB.prepare("SELECT sum(share_ok) AS total FROM messages").first().total,0);
   assert.doesNotMatch(JSON.stringify(env.DB.prepare("SELECT * FROM postal_alerts").all()),/@example/);

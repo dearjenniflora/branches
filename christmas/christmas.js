@@ -1,10 +1,10 @@
-import { mountReplies, sendGreeting, writeReply } from "./replies.js?v=3";
+import { mountReplies, sendGreeting, writeReply } from "./replies.js?v=4";
 import { particleView } from "./particles.js?v=7";
 import { photoPicker, privatePhotoViewer } from "./photos.js?v=4";
 import { lightTree, notice } from "./feedback.js?v=2";
 import { activityLink, api, countVisit, progress, passProgress, resumeProgress, keyPattern, ownTrees, randomUuid, remember,
   isMissingTree, latestOwnerLink, postalAccount, refreshShortcuts, restoreAccountTrees, savedTrees,
-  takePlantingReceipt, uuid, visitorId } from "./client.js?v=18";
+  takePlantingReceipt, uuid, visitorId } from "./client.js?v=19";
 import { createTreeHref, showAvatar, treeTitle } from "./profile.js?v=5";
 import { treeStyles } from "./poster-config.js?v=4";
 
@@ -136,11 +136,6 @@ async function guest(id) {
             <button type="button" id="choose-photo" class="plain">＋ 添加照片</button>
             <button type="button" id="clear-photo" class="plain" hidden>移除</button>
           </div>
-          <label class="gift-privacy poster-consent">
-            <input type="checkbox" name="posterOk" checked>
-            <span>允许朋友把这封祝福<span id="poster-photo" hidden>（含照片）</span>做成海报发到朋友圈</span>
-          </label>
-          <p class="poster-private" hidden>仅供朋友私下阅读和收藏。</p>
           <div class="signature-choice" role="radiogroup" aria-label="是否匿名">
             <label><input name="signature" type="radio" value="anonymous" checked><span>匿名送出</span></label>
             <label><input name="signature" type="radio" value="signed"><span>留下署名</span></label>
@@ -197,12 +192,8 @@ async function guest(id) {
     if (!authorField.hidden) authorField.focus();
   });
   syncSignature();
-  const consent = $("#message-form [name=posterOk]");
-  const syncConsent = () => { $(".poster-private").hidden = consent.checked; };
-  consent.addEventListener("change",syncConsent);
   const selectedPhoto = photoPicker($("#message-form"), updateCount);
   function updateCount() {
-    $("#poster-photo").hidden = !selectedPhoto();
     if (message.value.trim() || selectedPhoto()) progress(path,3,selectedPhoto() ? "photo" : undefined);
     const size = message.value.length;
     setText("#message-count", size ? size + " / " + message.maxLength : "");
@@ -247,15 +238,14 @@ async function guest(id) {
       throw new Error("请写下一句祝福，或添加一张照片。");
     }
     progress(path,4,photo ? "photo" : undefined);
-    const posterOk = data.has("posterOk");
-    if (!pending || pending.body !== body || pending.author !== author || pending.photo !== photo || pending.posterOk !== posterOk) {
-      pending = { requestId: randomUuid(), visitorId, author, body, shareOk: false, posterOk, photo };
+    if (!pending || pending.body !== body || pending.author !== author || pending.photo !== photo) {
+      pending = { requestId: randomUuid(), visitorId, author, body, shareOk: false, photo };
     }
     let deliveryNote;
     try {
       if (photo) {
         const upload = new FormData();
-        for (const field of ["requestId", "visitorId", "author", "body", "shareOk", "posterOk"]) {
+        for (const field of ["requestId", "visitorId", "author", "body", "shareOk"]) {
           upload.append(field, pending[field]);
         }
         upload.append("photo", photo, "christmas.jpg");
@@ -273,7 +263,6 @@ async function guest(id) {
     const receipt = pending.requestId;
     pending = undefined;
     $("#message-form").reset();
-    syncConsent();
     syncSignature();
     updateCount();
     updateTreeLinks();
@@ -285,7 +274,7 @@ async function guest(id) {
     const invite = location.hash.match(/^#eve=([a-f0-9]{64})$/);
     if (invite) {
       // A failed optional invitation must never turn a successful greeting into an error.
-      import("./eve.js?v=4").then(m => m.afterGreeting(dialog, id, invite[1], receipt)).catch(() => {});
+      import("./eve.js?v=5").then(m => m.afterGreeting(dialog, id, invite[1], receipt)).catch(() => {});
     }
   });
   $("#again").addEventListener("click", () => {
@@ -574,7 +563,7 @@ async function owner(id) {
   }
   $(".postal-create-footer a").hidden = true;
   countVisit();
-  if (remember(id, { key, viaAccount: tree.viaAccount, name: tree.name, avatar: tree.avatar }) && location.hash) {
+  if (remember(id, { key, viaAccount: tree.viaAccount, bound: tree.bound, name: tree.name, avatar: tree.avatar }) && location.hash) {
     history.replaceState(null, "", location.pathname + location.search);
   }
   render(`
@@ -592,7 +581,7 @@ async function owner(id) {
         <button type="button" class="button secondary" id="view-blessings" data-open="tree-particles">查看祝福</button>
       </div>
       <nav class="owner-links" aria-label="我的圣诞树">
-        <a class="plain postal-account" href="./?account=1&tree=${id}">${tree.viaAccount ? "我的账号" : "保存到账号"}</a>
+        <a class="plain postal-account" href="./?account=1&tree=${id}">${tree.bound ? "我的账号" : "保存到账号"}</a>
         <button type="button" class="plain" data-open="tree-settings">管理圣诞树</button>
         <a class="postal-credit" href="https://afdian.com/a/dearjenniflora" target="_blank" rel="noopener noreferrer" aria-label="在爱发电查看圣诞邮局作者 dearjenniflora 的主页（新窗口打开）"><span>作者 dearjenniflora</span>爱发电 <span aria-hidden="true">↗</span></a>
       </nav>
@@ -632,7 +621,7 @@ async function owner(id) {
     <section class="wrap owner-page" id="tree-settings" data-view hidden>
       <section class="surface link-panel account-options">
         <h2>保存我的祝福</h2>
-        <a class="button secondary" href="./?account=1&tree=${id}">${tree.viaAccount ? "已存入账号 · 管理账号" : postalAccount() ? "存入我的枝间账号" : "注册 / 登录 · 换设备找回圣诞树"}</a>
+        <a class="button secondary" href="./?account=1&tree=${id}">${tree.bound ? "已存入账号 · 管理账号" : postalAccount() ? "存入我的枝间账号" : "注册 / 登录 · 换设备找回圣诞树"}</a>
         <button class="button secondary" data-open="tree-inbox">翻阅全部祝福</button>
       </section>
       <section class="surface link-panel">
@@ -702,7 +691,7 @@ async function owner(id) {
     await api("trees/" + id + "/profile", { key, body: profile });
     Object.assign(tree, profile);
     notice("名字和头像已同步到留言页");
-    remember(id, { key, viaAccount: tree.viaAccount, ...profile });
+    remember(id, { key, viaAccount: tree.viaAccount, bound: tree.bound, ...profile });
     setText("#tree-heading", treeTitle(tree));
     document.title = treeTitle(tree) + " · 枝间";
     showAvatar($("#tree-avatar"), tree.avatar, tree.name);
@@ -712,7 +701,7 @@ async function owner(id) {
     if ($("#poster-editor").hidden || document.querySelector("dialog[open]")) return;
     const flag = "postal.join-offered." + id;
     try { invited ||= localStorage.getItem(flag) === "yes"; } catch {}
-    if (invited || tree.viaAccount || postalAccount() || !ownTrees()[id]?.key) {
+    if (invited || tree.bound || postalAccount() || !ownTrees()[id]?.key) {
       history.back();
       return;
     }
@@ -723,7 +712,7 @@ async function owner(id) {
       <p class="eyebrow">✦　圣诞邮局　✦</p>
       <h2 id="join-heading">给这棵树留个地址吧</h2>
       <p>免费注册，把圣诞树和朋友的来信存进账号。换了手机，也能回来拆信。</p>
-      <a class="button" href="./?account=1&tree=${id}&after=share">注册并保存圣诞树</a>
+      <a class="button" href="./?account=1&tree=${id}&after=share">登录并保存圣诞树</a>
       <button type="button" class="plain">下次再说</button>`;
     document.body.append(prompt);
     prompt.querySelector("button").onclick = () => prompt.close();
@@ -785,13 +774,13 @@ async function owner(id) {
   let showCover, importing, bookAttempts = 0;
   function prepareBook() {
     if (!importing) {
-      const path = "./book.js?v=12" + (bookAttempts++ ? "&retry=" + Date.now() : "");
+      const path = "./book.js?v=13" + (bookAttempts++ ? "&retry=" + Date.now() : "");
       importing = import(path).then(({ mountBook }) => {
         showCover = mountBook(root, tree, load, attachPhoto, () => {
           history.pushState({ treeView: "poster-editor" }, "");
           showView("poster-editor");
         }, mailbox, async (message, button) => {
-          const {openBlessingPoster} = await import("./blessing-poster.js?v=4");
+          const {openBlessingPoster} = await import("./blessing-poster.js?v=5");
           if (!button.isConnected || button.closest("[hidden]")) return;
           openBlessingPoster(message, id, () => api("trees/" + id + "/photo?message=" + message.id, { key, photo:true }));
         }, (message, button) => writeReply(id,key,message,button));
@@ -961,11 +950,11 @@ async function start() {
     return;
   }
   if (params.has("eve") && !params.has("t") && !params.has("owner")) {
-    const { enter } = await import("./eve.js?v=4");
+    const { enter } = await import("./eve.js?v=5");
     return enter(app, params.get("eve"));
   }
   if (params.has("account")) {
-    const { openAccount } = await import("./account.js?v=11");
+    const { openAccount } = await import("./account.js?v=12");
     const current = params.get("tree");
     return openAccount(app, uuid.test(current) ? current : null, null, () => mountReplies($(".bar")));
   }

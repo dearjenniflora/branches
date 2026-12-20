@@ -1,4 +1,4 @@
-import { progress, resumeProgress, api, activityLink, postalAccount, saveAccount, savedTrees } from "./client.js?v=18";
+import { progress, resumeProgress, api, activityLink, postalAccount, saveAccount, savedTrees } from "./client.js?v=19";
 import { createTreeHref } from "./profile.js?v=5";
 
 async function passwordProof(username, password) {
@@ -18,7 +18,7 @@ export function requestLogin(intent) {
       const style = document.createElement("link");
       style.rel = "stylesheet";
       style.dataset.postalGate = "";
-      style.href = new URL("./auth-gate.css?v=1", import.meta.url);
+      style.href = new URL("./auth-gate.css?v=2", import.meta.url);
       document.head.append(style);
     }
     const dialog = document.createElement("dialog");
@@ -79,13 +79,12 @@ export async function openAccount(app, currentId, onChange, onSignedIn, gate) {
   }
   box.innerHTML = `<p class="muted">枝间、提问箱和圣诞邮局共用一个账号。<br>游客也可以匿名提问。</p>
     <form id="postal-auth">
-      <label for="postal-user">账号</label>
-      <input id="postal-user" name="username" required autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" autocorrect="off">
+      <label for="postal-user">邮箱或原账号</label>
+      <input id="postal-user" name="username" placeholder="请输入邮箱或原账号" inputmode="email" required autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" autocorrect="off">
       <label for="postal-password">密码</label>
-      <input id="postal-password" name="password" type="password" required minlength="10" maxlength="128" placeholder="至少 10 位，请单独设置">
-      <p class="muted" id="postal-password-hint">邮箱无需验证，请核对地址。请记好密码，暂不支持找回。</p>
+      <input id="postal-password" name="password" type="password" autocomplete="current-password" required minlength="10" maxlength="128" placeholder="至少 10 位，请单独设置">
+      <p class="muted" id="postal-password-hint">新邮箱将自动注册。邮箱加密保存，仅管理员可查看。请核对邮箱并记好密码，暂不支持找回。</p>
       <button type="submit" class="button"></button>
-      <button type="button" class="plain" id="postal-switch"></button>
     </form>`;
   const form = box.querySelector("form");
   const info = document.createElement("p");
@@ -95,19 +94,18 @@ export async function openAccount(app, currentId, onChange, onSignedIn, gate) {
   form.querySelector("[type=submit]").before(info);
   api("alerts").then(data => { info.hidden = !data.available; }).catch(() => {});
   const submit = form.querySelector("[type=submit]");
-  const toggle = form.querySelector("#postal-switch");
   const login = form.elements.username;
   const pass = form.querySelector("#postal-password");
   const pending = currentId
-    ? savedTrees().find(([id, tree]) => id === currentId && !tree.account)?.[1] : null;
+    ? savedTrees().find(([id, tree]) => id === currentId && !tree.account && !tree.bound)?.[1] : null;
   const joining = pending && resumeProgress("join",currentId,3);
   const note = document.createElement("p");
   note.id = "binding-note";
-  note.textContent = pending ? "注册后将「" + pending.name + "」的圣诞树存入新账号，绑定后无法改绑。" : "";
+  note.textContent = pending ? "将「" + pending.name + "」的圣诞树存入此账号，绑定后无法改绑。" : "";
   submit.before(note);
-  let register = Boolean(currentId || gate);
+  note.hidden = !pending;
   if (gate) {
-    app.querySelector("h1").textContent = "注册或登录后" + gate.intent;
+    app.querySelector("h1").textContent = "登录后" + gate.intent;
     const description = document.createElement("p");
     description.textContent = gate.intent === "种树" ? "新树自动存入账号，换手机也能找回。已有树的账号会直接打开原树。" :
       gate.intent === "送出祝福" ? "登录后可以收回信。选择匿名时，树主人看不到你的身份。" :
@@ -115,41 +113,28 @@ export async function openAccount(app, currentId, onChange, onSignedIn, gate) {
     box.querySelector(":scope > p")?.remove();
     box.before(description);
   }
-  function setMode() {
-    note.hidden = !register || !pending;
-    submit.textContent = register ? (pending ? "注册并保存这棵树" : "注册枝间账号") : "登录枝间";
-    if (gate && !register) submit.textContent = "登录并" + gate.intent;
-    toggle.textContent = register ? "已有账号？登录" : "还没有账号？注册";
-    form.querySelector('label[for="postal-user"]').textContent = register ? "邮箱" : "邮箱或原账号";
-    login.type = register ? "email" : "text";
-    login.inputMode = register ? "email" : "text";
-    login.placeholder = register ? "请输入你的邮箱" : "请输入邮箱或原账号";
-    pass.autocomplete = register ? "new-password" : "current-password";
-    form.querySelector("#postal-password-hint").hidden = !register;
-  }
-  setMode();
-  toggle.onclick = () => { register = !register; status.textContent = ""; setMode(); };
+  submit.textContent = pending ? "登录并保存这棵树" : gate ? "登录并" + gate.intent : "登录 / 自动注册";
   form.onsubmit = async event => {
     event.preventDefault();
     if (submit.disabled) return;
     const username = login.value.trim().toLowerCase();
-    if (!username || (register && !username.includes("@"))) {
+    if (!username) {
       status.textContent = "请输入完整的邮箱地址。";
       return;
     }
-    submit.disabled = toggle.disabled = true;
+    submit.disabled = true;
     if (gate) gate.cancel.disabled = true;
-    status.textContent = register ? "正在注册…" : "正在登录…";
+    status.textContent = "正在登录…";
     try {
-      if (joining && register) progress("join",4);
+      if (joining) progress("join",4);
       const proof = await passwordProof(username, pass.value);
-      const user = await api(register ? "account/register" : "account/login", { body: { username, proof } });
+      const user = await api("account/enter", { body: { username, proof } });
       form.reset();
-      if (register && pending) {
+      if (pending && !user.trees.length) {
         if (joining) progress("join",5);
         // Keep the new login even if the separate tree binding must be retried.
         saveAccount(user);
-        status.textContent = "账号已注册，正在保存圣诞树…";
+        status.textContent = "已登录，正在保存圣诞树…";
         try {
           const linked = await api("account/bind", {
             key: user.token, body: { id: currentId, ownerKey: pending.key }
@@ -161,15 +146,15 @@ export async function openAccount(app, currentId, onChange, onSignedIn, gate) {
           if (postalAccount()?.token !== user.token) return location.reload();
           if (joining) progress("join",5,"bindError");
           showAccount(user);
-          status.textContent = "账号已注册，尚未确认树已存入账号。" + error.message;
+          status.textContent = "已登录，尚未确认树已存入账号。" + error.message;
         }
       } else showAccount(user);
     } catch (error) {
-      if (joining && register) progress("join",4,"error");
+      if (joining) progress("join",4,"error");
       status.textContent = error.message;
     }
     finally {
-      submit.disabled = toggle.disabled = false;
+      submit.disabled = false;
       if (gate) gate.cancel.disabled = false;
     }
   };
@@ -209,7 +194,7 @@ export async function openAccount(app, currentId, onChange, onSignedIn, gate) {
       link.href = activityLink("owner", id);
       link.textContent = (tree.name || "我") + "的圣诞树 ↗";
       list.append(link);
-      if (tree.account) continue;
+      if (tree.account || tree.bound) continue;
       const hint = document.createElement("span");
       hint.className = "muted";
       if (user.trees.length) {

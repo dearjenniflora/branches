@@ -13,6 +13,10 @@ const rate = row => row.guests ? (row.senders * 100 / row.guests).toFixed(1) + "
 const format = row => row.photo_only ? (row.has_photo ? "照片" : "照片已删除") : row.has_photo ? "文字和照片" : "文字";
 const columns = {
   visitors: visitorColumns,
+  accounts: [
+    ["朋友编号", r => r.friend], ["注册邮箱", r => r.masked || (r.legacy ? "旧用户名账号" : "下次登录后补记")],
+    ["注册时间", r => date(r.created_at)], ["绑定的树", r => r.trees || "未绑定"]
+  ],
   support: [
     ["来信时间", r => date(r.created_at)], ["类别", r => r.kind === "help" ? "联系局长" : "意见与建议"],
     ["来信内容", r => r.body], ["回信邮箱", r => r.email || "未填写"]
@@ -108,7 +112,45 @@ async function records(at) {
   return api("admin/" + kind + "?" + params, { key });
 }
 
+let conceal;
+document.addEventListener("visibilitychange", () => { if (document.hidden) conceal?.(); });
+window.addEventListener("pagehide", () => conceal?.());
+
+function emailCell(cell, item) {
+  const button = document.createElement("button");
+  button.className = "email";
+  let timer;
+  function hide() {
+    clearTimeout(timer);
+    button.textContent = item.masked;
+    button.setAttribute("aria-expanded", "false");
+    if (conceal === hide) conceal = undefined;
+  }
+  hide();
+  button.onclick = () => {
+    if (conceal === hide) return hide();
+    conceal?.();
+    conceal = hide;
+    run(async () => {
+      const session = key;
+      try {
+        const { email } = await api("admin/accounts?friend=" + item.friend, { key: session });
+        if (session !== key || conceal !== hide || !button.isConnected || document.hidden) return hide();
+        button.textContent = email;
+        button.setAttribute("aria-expanded", "true");
+        timer = setTimeout(hide, 15000);
+      } catch (error) {
+        hide();
+        throw error;
+      }
+    });
+  };
+  cell.append(button);
+}
+
 async function display() {
+  conceal?.();
+  const accounts = kind === "accounts";
   const daily = kind === "daily";
   const { rows, more } = daily ? { rows: report.daily.slice(offset, offset + size), more: report.daily.length > offset + size } : await records(offset);
   const fields = columns[kind];
@@ -120,9 +162,9 @@ async function display() {
   $("#records").classList.toggle("daily", daily);
   const inbox = kind === "support";
   $("#records").classList.toggle("support", inbox);
-  $("#search").hidden = daily || inbox;
-  $("#export").hidden = inbox;
-  $("#hint").textContent = visitors ? "点昵称看每日明细。昵称取自该浏览器种过的树。早期记录仅到日期。" : inbox ? "最新来信排在前面。请使用邮箱手动回信，切勿索取密码或私人管理链接。" :
+  $("#search").hidden = daily || inbox || accounts;
+  $("#export").hidden = inbox || accounts;
+  $("#hint").textContent = accounts ? "点打码邮箱查看完整地址，15 秒后自动隐藏。" : visitors ? "点昵称看每日明细。昵称取自该浏览器种过的树。早期记录仅到日期。" : inbox ? "最新来信排在前面。请使用邮箱手动回信，切勿索取密码或私人管理链接。" :
     daily ? "仅列有活动的日期，横向滑动查看更多指标" :
     kind === "messages" ? "祝福正文、署名和照片仅树主人可见" : "点击祝福数查看该树在所选时间内的记录";
   for (const tab of tabs) tab.setAttribute("aria-pressed", String(tab.dataset.kind === kind));
@@ -140,7 +182,9 @@ async function display() {
     for (const [label, read] of fields) {
       const cell = row.insertCell();
       cell.dataset.label = label;
-      if (visitors && label === "种树昵称") {
+      if (accounts && label === "注册邮箱" && item.masked) {
+        emailCell(cell, item);
+      } else if (visitors && label === "种树昵称") {
         visitorCell(cell, item, () => key);
       } else if (label === "收到祝福" && item.received) {
         const link = document.createElement("button");
@@ -160,6 +204,7 @@ async function display() {
 }
 
 function logout() {
+  conceal?.();
   clearVisitor();
   resetFunnel();
   $("#visitor-filter").value = "all";
@@ -293,6 +338,7 @@ async function exportRecords() {
 }
 
 $("#export").onclick = () => run(async () => {
+  if (kind === "accounts") return;
   if (kind === "support") return;
   const blob = kind === "daily"
     ? await api("admin/stats.csv?days=" + $("#days").value, { key, csv: true })

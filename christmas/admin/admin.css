@@ -192,3 +192,8 @@ td button{padding:0;border:0;background:none;color:#315f8b;text-decoration:under
  #funnel .row{gap:8px}
  #funnel-content .row{align-items:flex-start;flex-direction:column}
 }
+
+#records .email { white-space:normal; overflow-wrap:anywhere; text-align:left; max-width:100% }
+@media(max-width:540px){
+  .tabs nav {display:grid;grid-template-columns:repeat(3,1fr);gap:0 6px}
+}

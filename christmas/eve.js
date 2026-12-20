@@ -1,4 +1,4 @@
-import { activityLink, api, asMember, createTree, keyPattern, savedTrees, visitorId } from "./client.js?v=18";
+import { activityLink, api, asMember, createTree, keyPattern, savedTrees, visitorId } from "./client.js?v=19";
 
 const styles=document.createElement("link");
 styles.rel="stylesheet";

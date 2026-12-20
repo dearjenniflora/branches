@@ -29,6 +29,5 @@ dialog.postal-auth-gate {
   display:block; background:linear-gradient(110deg,#ffe7bb,#efc685); border-radius:30px;
   font-weight:600; width:100%; color:#3b280e; min-height:46px; font-size:16px; margin-top:6px;
 }
-.postal-auth-gate #postal-switch { color:#ffda97; }
 .postal-auth-gate section [role=status] { color:#ffbca4; }
 .postal-auth-gate button:disabled { opacity:.62; }

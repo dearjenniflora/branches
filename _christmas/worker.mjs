@@ -1,3 +1,4 @@
+import { directory, recordContact } from "./directory.mjs";
 import { available, rememberAddress, stopAlerts, sendReplyNotice, retryMail } from "./alerts.mjs";
 import { recordProgress, funnelReport } from "./funnel.mjs";
 import { dailyVisit, visitorReport } from "./visitors.mjs";
@@ -148,7 +149,7 @@ async function route(request, env, context) {
       return json({ configured: Boolean(await adminVerifier(env.DB)) });
     }
     const password = method === "POST" && parts[1] === "password";
-    if (!password && !(method === "GET" && ["stats", "stats.csv", "funnel", "visitors", "trees", "messages", "support"].includes(parts[1]))) {
+    if (!password && !(method === "GET" && ["stats", "stats.csv", "funnel", "visitors", "trees", "messages", "support", "accounts"].includes(parts[1]))) {
       fail(404, "找不到这个页面。");
     }
     const current = await checkAdmin(request, env, ip);
@@ -157,6 +158,7 @@ async function route(request, env, context) {
     if (!["1", "7", "30", "all"].includes(days)) fail(400, "统计范围无效。");
     const start = days === "all" ? "1970-01-01" :
       new Date(Date.now() + 8 * 3600000 - (Number(days) - 1) * 86400000).toISOString().slice(0, 10);
+    if (parts[1] === "accounts") return json(await directory(env, start, url.searchParams, PAGE_SIZE, fail));
     if (parts[1] === "funnel") return json(await funnelReport(env.DB,start));
     if (parts[1] === "visitors") return json(await visitorReport(env.DB, start, url.searchParams, PAGE_SIZE, fail));
     if (["trees", "messages", "support"].includes(parts[1])) {
@@ -258,7 +260,7 @@ async function route(request, env, context) {
     const page = await getMessages(env.DB, id, url.searchParams.get("before"), false, special, url.searchParams.get("photos") === "1");
     if (special) page.hasEve = true;
     return json({ name: tree.name, ...(tree.avatar ? { avatar: tree.avatar } : {}),
-      viaAccount: Boolean(tree.viaAccount), paid: tree.paid === 1, published: tree.published === 1, ...page });
+      viaAccount: Boolean(tree.viaAccount), bound: Boolean(tree.bound), paid: tree.paid === 1, published: tree.published === 1, ...page });
   }
   if (method === "POST" && action === "profile") {
     await limit(env.WRITES, ip);
@@ -465,11 +467,11 @@ async function accountRequest(request, env, action) {
     await db.prepare("DELETE FROM postal_sessions WHERE token_hash = ?").bind(await hash(token)).run();
     return json({ signedOut: true });
   }
-  if (post && (action === "register" || action === "login")) {
+  if (post && ["register","login","enter"].includes(action)) {
     const input = await readBody(request);
     const login = clean(input.username, 254, "邮箱").toLowerCase();
     if (typeof input.proof !== "string" || !SECRET.test(input.proof)) fail(400, "请检查邮箱和密码。");
-    if (action === "login" && /^[a-z0-9_\u4e00-\u9fff]{3,24}$/.test(login)) {
+    if (action !== "register" && /^[a-z0-9_\u4e00-\u9fff]{3,24}$/.test(login)) {
       username = login; // Existing accounts retain their original password salt.
     } else {
       const [local, domain, extra] = login.split("@");
@@ -484,19 +486,22 @@ async function accountRequest(request, env, action) {
     await limit(env.WRITES, "postal:" + await hash(username));
     // Domain-separated PBKDF2 proof from the client. Only its hash is stored.
     const verifier = await hash(input.proof);
-    if (action === "register") {
+    if (action === "register" || (action === "enter" && login.includes("@"))) {
       // Each edition has its own append-only account table. Take the ordinal
       // from this insert, so simultaneous signups never share a count.
       const created = await db.prepare(`
         INSERT INTO postal_accounts(username, proof_hash) VALUES (?, ?)
         ON CONFLICT DO NOTHING RETURNING rowid AS ordinal
       `).bind(username, verifier).first();
-      if (!created) fail(409, "这个邮箱已注册，请登录或换一个邮箱。");
-      friendNumber = created.ordinal;
-    } else {
+      if (!created && action === "register") fail(409, "这个邮箱已注册，请登录或换一个邮箱。");
+      friendNumber = created?.ordinal;
+    }
+    // A conflicting insert, including a concurrent signup, must prove the existing password.
+    if (friendNumber === undefined) {
       const row = await db.prepare("SELECT proof_hash FROM postal_accounts WHERE username = ?").bind(username).first();
       if (!await equalSecret(verifier, row?.proof_hash)) fail(401, "账号或密码不正确。");
     }
+    await recordContact(env,username,login).catch(() => console.warn("Directory write unavailable"));
     await rememberAddress(env,username,login).catch(() => console.warn("Mail address unavailable"));
     token = crypto.randomUUID().replaceAll("-", "") + crypto.randomUUID().replaceAll("-", "");
     await db.batch([
@@ -556,7 +561,7 @@ async function getTree(db, id, inbox = false) {
   const tree = await db.prepare(`
     SELECT name, greeting, COALESCE(custom_avatar, avatar) AS avatar, owner_hash, published,
       EXISTS(SELECT 1 FROM payments WHERE tree_id = trees.id) AS paid
-      ${inbox ? ", (SELECT sent FROM eve_orders WHERE tree_id=trees.id) AS eve_sent" : ""}
+      ${inbox ? ", (SELECT sent FROM eve_orders WHERE tree_id=trees.id) AS eve_sent, EXISTS(SELECT 1 FROM postal_trees WHERE tree_id=trees.id) AS bound" : ""}
     FROM trees WHERE id = ?
   `).bind(id).first();
   if (!tree) fail(404, "找不到这棵树，请检查分享链接。");
@@ -583,7 +588,7 @@ function messageFields(input, photo = false) {
   const visitorId = requireId(input.visitorId);
   const author = clean(input.author, 24, "署名", false) || "匿名的朋友";
   const body = clean(input.body, 360, "留言", !photo);
-  return { requestId, visitorId, author, body, share: Number(Boolean(body) && input.shareOk === true), poster: Number(input.posterOk === true) };
+  return { requestId, visitorId, author, body, share: Number(Boolean(body) && input.shareOk === true), poster: Number(input.posterOk === true), personal: Number(input.posterOk === undefined) };
 }
 
 // Return mail follows the account across sessions, even with an anonymous signature.
@@ -617,7 +622,7 @@ async function addPhotoMessage(env, id, request, address) {
   const fields = messageFields({
     requestId: form.get("requestId"), visitorId: form.get("visitorId"),
     author: form.get("author"), body: form.get("body"), shareOk: form.get("shareOk") === "true",
-    posterOk: form.get("posterOk") === "true"
+    posterOk: form.has("posterOk") ? form.get("posterOk") === "true" : undefined
   }, true);
   if (!await env.DB.prepare("SELECT 1 FROM trees WHERE id = ?").bind(id).first()) fail(404, "找不到这棵树。");
   // A retry gets a fresh object name so it can never replace an accepted attachment.
@@ -636,12 +641,12 @@ async function addPhotoMessage(env, id, request, address) {
   }
 }
 
-async function saveMessage(db, id, { requestId, visitorId, author, body, share, poster }, photoKey, address) {
+async function saveMessage(db, id, { requestId, visitorId, author, body, share, poster, personal }, photoKey, address) {
   const result = await db.prepare(`
-    INSERT INTO messages (request_id, tree_id, visitor_id, author, body, share_ok, photo_key, photo_only, return_hash, poster_ok)
-    SELECT ?, id, ?, ?, ?, ?, ?, ?, ?, ? FROM trees WHERE id = ?
+    INSERT INTO messages (request_id, tree_id, visitor_id, author, body, share_ok, photo_key, photo_only, return_hash, poster_ok, personal_poster)
+    SELECT ?, id, ?, ?, ?, ?, ?, ?, ?, ?, ? FROM trees WHERE id = ?
     ON CONFLICT(request_id) DO NOTHING
-  `).bind(requestId, visitorId, author, body || "送来了一张照片", share, photoKey, Number(!body), address, poster, id).run();
+  `).bind(requestId, visitorId, author, body || "送来了一张照片", share, photoKey, Number(!body), address, poster, personal, id).run();
   if (result.meta.changes) return json({ saved: true }, 201);
   const retry = await db.prepare(`
     SELECT 1 FROM messages WHERE request_id = ? AND tree_id = ? AND visitor_id = ?
@@ -656,7 +661,7 @@ async function getMessages(db, id, before, publicOnly = false, special = false, 
   const { results } = await db.prepare(`
     SELECT id, body, created_at
       ${publicOnly ? ", author" : `, COALESCE((SELECT '匿名' || number FROM postal_anonymous WHERE message_id=messages.id), author) AS author,
-        photo_key IS NOT NULL AS has_photo, photo_only, poster_ok,
+        photo_key IS NOT NULL AS has_photo, photo_only, poster_ok, (poster_ok OR personal_poster) AS can_make_poster,
         return_hash IS NOT NULL AS can_reply,
         EXISTS(SELECT 1 FROM postal_replies WHERE message_id=messages.id) AS replied`}
       ${special ? ", (SELECT card FROM eve_orders WHERE receipt=messages.request_id AND sent=1) AS eve_card" : ""}
