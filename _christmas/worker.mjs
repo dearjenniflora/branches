@@ -25,7 +25,9 @@ const json = (body, status = 200) => Response.json(body, { status });
 export default {
   async scheduled(event, env) {
     if (event.cron === "*/10 * * * *") return retryMail(env);
-    await dispatch(env);
+    // Keep the original 11:45–12:10 UTC delivery window in one cron slot.
+    const offset = event.scheduledTime - delivery;
+    if (offset >= -15 * 60000 && offset < 11 * 60000) await dispatch(env);
   },
   async fetch(request, env, context) {
     const origin = request.headers.get("Origin");
