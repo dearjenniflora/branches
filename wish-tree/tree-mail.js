@@ -33,7 +33,11 @@ export function mountMail({ examples, toast, senderName, present, paint, spread 
   poster.style.cssText = "width:auto;height:36px;font:500 13px serif;color:#83392d;background:#fff5df;border:1px solid #ab855b99;padding:0 8px";
   const actions = document.createElement("div");
   actions.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px";
-  actions.append(reply,poster);
+  const privateNote = document.createElement("small");
+  privateNote.textContent = "仅供私藏";
+  privateNote.style.cssText = "font:13px serif;color:#795436";
+  privateNote.hidden = true;
+  actions.append(reply,poster,privateNote);
   center.append(actions,count);
   let currentLetter;
   reply.onclick = async () => {
@@ -41,18 +45,18 @@ export function mountMail({ examples, toast, senderName, present, paint, spread 
     if (!entry?.can_reply || showingExamples || !id || reply.disabled) return;
     reply.disabled = true;
     try {
-      const {writeReply} = await import("../christmas/replies.js?v=2");
+      const {writeReply} = await import("../christmas/replies.js?v=3");
       if (viewer.open && currentLetter === entry) writeReply(id,tree.key,entry,reply);
     } catch { el("photoState").textContent = "暂时无法打开信纸，请重试。"; }
     finally { reply.disabled = false; }
   };
   poster.onclick = async () => {
     const entry = currentLetter;
-    if (!entry || showingExamples || !id || poster.disabled) return;
+    if (entry?.poster_ok !== 1 || showingExamples || !id || poster.disabled) return;
     poster.disabled = true;
     poster.textContent = "正在准备…";
     try {
-      const {openBlessingPoster} = await import("../christmas/blessing-poster.js?v=2");
+      const {openBlessingPoster} = await import("../christmas/blessing-poster.js?v=4");
       if (viewer.open && entry === currentLetter) openBlessingPoster(entry, id, () => attachment(entry));
     } catch {
       if (viewer.open) el("photoState").textContent = "海报加载失败，请重试。";
@@ -62,7 +66,7 @@ export function mountMail({ examples, toast, senderName, present, paint, spread 
     el("hint").textContent = photos ? "点照片读信　·　再点显示照片切回信封" :
       showingExamples ? "轻点示例信封　·　左右拖动环绕" :
       !rows.length ? "静候第一封来信　·　轻点散开星光" :
-      open ? "拖动环绕　·　点信封拆信　·　点空白聚拢" : "轻点散开星光　·　点信封拆信";
+      open ? "金点标记未读　·　点信封拆信　·　点空白聚拢" : "金点未读　·　轻点散开　·　点信封拆信";
   }
   function attachment(row) {
     if (!blobs.has(row.id)) {
@@ -103,6 +107,18 @@ export function mountMail({ examples, toast, senderName, present, paint, spread 
     await Promise.all([worker(), worker()]);
     if (failed && ticket === generation) toast("部分照片还没取到，点信封可以重试。");
   }
+  // Keep the receipt marker on this device, separate from the anonymous number.
+  const flagsKey = "branches.christmas.mail." + id;
+  let envelopes = [];
+  function updateSeals() {
+    let read;
+    try { read = new Map(JSON.parse(localStorage.getItem(flagsKey))?.entries); }
+    catch { return; }
+    for (const {card, number, plain, sealed} of envelopes) {
+      if (card.stamp) card.stamp = read.get(number) ? plain : sealed;
+    }
+  }
+  window.addEventListener("storage", e => { if (e.key === flagsKey) updateSeals(); });
   function display(page, asPhotos, cursors = []) {
     const ticket = ++generation;
     history = cursors;
@@ -116,6 +132,22 @@ export function mountMail({ examples, toast, senderName, present, paint, spread 
     toggle.disabled = false;
     for (const key of blobs.keys()) if (!rows.some(row => row.id === key)) blobs.delete(key);
     const cards = paint(rows);
+    envelopes = showingExamples || asPhotos ? [] : cards.map((card,i) => {
+      const plain = card.stamp, sealed = document.createElement("canvas");
+      sealed.width = plain.width;
+      sealed.height = plain.height;
+      const ctx = sealed.getContext("2d");
+      ctx.drawImage(plain,0,0);
+      ctx.fillStyle = "#ffe48a";
+      ctx.strokeStyle = "#83231e";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(plain.width - 32, 30, 20, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      return {card,number:rows[i].id,plain,sealed};
+    });
+    updateSeals();
     if (photos) decorate(cards, ticket);
     hint();
   }
@@ -202,10 +234,12 @@ export function mountMail({ examples, toast, senderName, present, paint, spread 
     i = (i + rows.length) % rows.length;
     const row = rows[i];
     currentLetter = row;
-    poster.hidden = showingExamples || !id;
+    poster.hidden = showingExamples || !id || row.poster_ok !== 1;
+    privateNote.hidden = showingExamples || !id || !poster.hidden;
     reply.hidden = showingExamples || !id || !row.can_reply;
     reply.textContent = row.replied ? "已回信" : "写回信";
     if (mark) mark(row);
+    updateSeals();
     el("letter").hidden = false;
     el("words").textContent = row.photo_only && row.has_photo ? "" : row.body;
     el("byline").textContent = "—— " + senderName(row.author);

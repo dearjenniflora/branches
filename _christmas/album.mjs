@@ -22,7 +22,9 @@ async function embedPhoto(bucket, key, fail) {
 
 export async function albumPage(env, name, id, before, fail) {
   const { results } = await env.DB.prepare(`
-    SELECT id, body, author, created_at, photo_key, photo_only FROM messages
+    SELECT id, body, created_at, photo_key, photo_only,
+      COALESCE((SELECT '匿名' || number FROM postal_anonymous WHERE message_id=messages.id), author) AS author
+    FROM messages
     WHERE tree_id = ? AND id < ? ORDER BY id DESC LIMIT 81
   `).bind(id, before).all();
   // Bound both response size and bucket reads on photo-heavy trees.

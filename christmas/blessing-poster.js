@@ -212,7 +212,7 @@ function installStyle() {
 
 // Only the owner UI can provide the authenticated attachment loader.
 export function openBlessingPoster(row, treeId, loadPhoto) {
-  if (document.getElementById("blessing-sheet")) return;
+  if (row.poster_ok !== 1 || document.getElementById("blessing-sheet")) return;
   installStyle();
   const sender = row.author?.trim();
   const author = !sender || sender === "匿名的朋友" ? "匿名" : sender;
@@ -224,7 +224,7 @@ export function openBlessingPoster(row, treeId, loadPhoto) {
     <img alt="可保存的祝福海报" hidden>
     <p role="status"></p>
     <p data-guide hidden><strong>长按上方图片</strong>保存到相册，再发朋友圈</p>
-    <p data-notice>分享前，请确认朋友愿意公开信中内容。</p>
+    <p data-notice>朋友已允许分享到朋友圈，请留意照片里的个人信息。</p>
     <div class="sheet-save" hidden><a download="枝间·圣诞祝福.png">下载高清海报</a>
     <button type="button" data-share hidden>分享图片</button></div>
     <button type="button" data-retry hidden>重新生成</button>`;

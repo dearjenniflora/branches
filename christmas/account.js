@@ -1,4 +1,4 @@
-import { progress, resumeProgress, api, activityLink, postalAccount, saveAccount, savedTrees } from "./client.js?v=17";
+import { progress, resumeProgress, api, activityLink, postalAccount, saveAccount, savedTrees } from "./client.js?v=18";
 import { createTreeHref } from "./profile.js?v=5";
 
 async function passwordProof(username, password) {
@@ -83,11 +83,17 @@ export async function openAccount(app, currentId, onChange, onSignedIn, gate) {
       <input id="postal-user" name="username" required autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" autocorrect="off">
       <label for="postal-password">密码</label>
       <input id="postal-password" name="password" type="password" required minlength="10" maxlength="128" placeholder="至少 10 位，请单独设置">
-      <p class="muted" id="postal-password-hint">邮箱仅用于登录，无需验证。请记好密码，暂不支持找回。</p>
+      <p class="muted" id="postal-password-hint">邮箱无需验证，请核对地址。请记好密码，暂不支持找回。</p>
       <button type="submit" class="button"></button>
       <button type="button" class="plain" id="postal-switch"></button>
     </form>`;
   const form = box.querySelector("form");
+  const info = document.createElement("p");
+  info.className = "muted";
+  info.hidden = true;
+  info.textContent = "收到回信时默认发邮件提醒，可在邮件中退订。";
+  form.querySelector("[type=submit]").before(info);
+  api("alerts").then(data => { info.hidden = !data.available; }).catch(() => {});
   const submit = form.querySelector("[type=submit]");
   const toggle = form.querySelector("#postal-switch");
   const login = form.elements.username;

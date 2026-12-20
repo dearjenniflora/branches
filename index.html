@@ -59,7 +59,7 @@
       for (const path of ["profile.js?v=5", "poster-config.js?v=4", "avatar-format.js", "feedback.js?v=2", "sky.js?v=5"]) {
         warm("modulepreload", "./christmas/" + path);
       }
-      import("./christmas/client.js?v=17").then(client => {
+      import("./christmas/client.js?v=18").then(client => {
         if (location.hash !== "#branch/christmas-post-office" || document.querySelector("#christmasCheck")) return;
         const existing = client.latestOwnerLink();
         if (existing) {
@@ -1182,7 +1182,7 @@
     }
 
     function loadChristmasClient() {
-      return import("./christmas/client.js?v=17");
+      return import("./christmas/client.js?v=18");
     }
 
     async function openChristmasBranch(check, countVisit) {
@@ -1203,7 +1203,7 @@
         if (!check.isConnected) return;
         mountTreeCustomization(app.querySelector("#branchForm"));
         client.watchPlant?.(app.querySelector("#branchForm"));
-        import("./christmas/replies.js?v=2").then(m => {
+        import("./christmas/replies.js?v=3").then(m => {
           if (check.isConnected) m.mountReplies(document.querySelector(".nav-inner"));
         }).catch(() => {});
         const demo = app.querySelector("#postalDemo");
@@ -2387,7 +2387,7 @@
       const christmasCheck = app.querySelector("#christmasCheck");
       if (christmasCheck) {
         import("./christmas/sky.js?v=5").catch(() => {});
-        import("./christmas/support.js?v=3");
+        import("./christmas/support.js?v=4");
         openChristmasBranch(christmasCheck, !christmasAlreadyOpen);
       }
     }

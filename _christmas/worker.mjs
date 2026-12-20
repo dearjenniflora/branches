@@ -1,3 +1,4 @@
+import { available, rememberAddress, stopAlerts, sendReplyNotice, retryMail } from "./alerts.mjs";
 import { recordProgress, funnelReport } from "./funnel.mjs";
 import { dailyVisit, visitorReport } from "./visitors.mjs";
 import { avatarSize, isEmoji, jpegPrefix, maxAvatarLength } from "../christmas/avatar-format.js";
@@ -22,15 +23,18 @@ const fail = (status, message) => { throw new RequestError(status, message); };
 const json = (body, status = 200) => Response.json(body, { status });
 
 export default {
-  async scheduled(event, env) { await dispatch(env); },
-  async fetch(request, env) {
+  async scheduled(event, env) {
+    if (event.cron === "*/10 * * * *") return retryMail(env);
+    await dispatch(env);
+  },
+  async fetch(request, env, context) {
     const origin = request.headers.get("Origin");
     let response;
     try {
       if (origin !== env.SITE_ORIGIN) fail(403, "此来源无法访问活动接口。");
       response = request.method === "OPTIONS"
         ? new Response(null, { status: 204 })
-        : await route(request, env);
+        : await route(request, env, context);
     } catch (error) {
       if (error instanceof RequestError) {
         response = json({ error: error.message }, error.status);
@@ -52,13 +56,20 @@ export default {
   }
 };
 
-async function route(request, env) {
+async function route(request, env, context) {
   const url = new URL(request.url);
   if (!url.pathname.startsWith(PREFIX)) fail(404, "找不到这个页面。");
   const parts = url.pathname.slice(PREFIX.length).split("/");
   const { method } = request;
   const ip = request.headers.get("CF-Connecting-IP") || "local";
 
+  if (parts.length === 1 && parts[0] === "alerts") {
+    if (method === "GET") return json({available:available(env)});
+    if (method !== "POST") fail(405,"请打开退订页面。");
+    await limit(env.WRITES,"alerts:"+ip);
+    await stopAlerts(env,(await readBody(request)).code,fail);
+    return json({active:false});
+  }
   if (parts.length === 1 && parts[0] === "replies" && ["GET","POST"].includes(method)) {
     await limit(method === "GET" ? env.VISITS : env.WRITES, ip);
     const recipient = await returnAddress(env.DB, request, url);
@@ -180,11 +191,16 @@ async function route(request, env) {
     if (method === "POST") {
       body = clean(input.body, 360, "回信");
       // Never accept a destination from the tree owner. Concurrent sends cannot overwrite a letter.
-      await db.prepare(`
+      const written = await db.prepare(`
         INSERT INTO postal_replies(message_id,recipient,body)
         SELECT id,return_hash,? FROM messages WHERE tree_id=? AND id=? AND return_hash IS NOT NULL
         ON CONFLICT(message_id) DO NOTHING
       `).bind(body,id,number).run();
+      if (written.meta.changes && available(env)) {
+        const deliveryTask = sendReplyNotice(env,number).catch(() => console.warn("Reply alert queued"));
+        if (context?.waitUntil) context.waitUntil(deliveryTask);
+        else await deliveryTask;
+      }
     }
     const saved = await db.prepare(`
       SELECT r.body,r.sent_at FROM messages m LEFT JOIN postal_replies r ON r.message_id=m.id
@@ -435,6 +451,10 @@ async function bindTree(db, id, ownerKey, username) {
   if (!linked) fail(409, "每个账号只能保存一棵树，每棵树只能存入一个账号。请检查账号和私人管理链接。");
 }
 
+async function accountName(login) {
+  return "朋友·" + (await hash("branches/mail/v1/" + login)).slice(0, 20);
+}
+
 async function accountRequest(request, env, action) {
   const db = env.DB;
   const post = request.method === "POST";
@@ -456,9 +476,8 @@ async function accountRequest(request, env, action) {
           !domain?.includes(".") || !domain.split(".").every(part => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(part))) {
         fail(400, "请输入完整的邮箱地址。");
       }
-      // Unverified login identifier only. Keep addresses out of shared profile names
-      // and account tables. The separator cannot occur in any legacy username.
-      username = "朋友·" + (await hash("branches/mail/v1/" + login)).slice(0, 20);
+      // Keep login identifiers separate from encrypted delivery addresses.
+      username = await accountName(login);
     }
     await limit(env.WRITES, "postal:" + await hash(username));
     // Domain-separated PBKDF2 proof from the client. Only its hash is stored.
@@ -476,6 +495,7 @@ async function accountRequest(request, env, action) {
       const row = await db.prepare("SELECT proof_hash FROM postal_accounts WHERE username = ?").bind(username).first();
       if (!await equalSecret(verifier, row?.proof_hash)) fail(401, "账号或密码不正确。");
     }
+    await rememberAddress(env,username,login).catch(() => console.warn("Mail address unavailable"));
     token = crypto.randomUUID().replaceAll("-", "") + crypto.randomUUID().replaceAll("-", "");
     await db.batch([
       db.prepare("DELETE FROM postal_sessions WHERE expires <= unixepoch()"),
@@ -561,7 +581,7 @@ function messageFields(input, photo = false) {
   const visitorId = requireId(input.visitorId);
   const author = clean(input.author, 24, "署名", false) || "匿名的朋友";
   const body = clean(input.body, 360, "留言", !photo);
-  return { requestId, visitorId, author, body, share: Number(Boolean(body) && input.shareOk === true) };
+  return { requestId, visitorId, author, body, share: Number(Boolean(body) && input.shareOk === true), poster: Number(input.posterOk === true) };
 }
 
 // Return mail follows the account across sessions, even with an anonymous signature.
@@ -594,7 +614,8 @@ async function addPhotoMessage(env, id, request, address) {
   if (!validJpeg(bytes.length, i => bytes[i], 1, 1600)) fail(400, "照片格式不正确，请重新选择。");
   const fields = messageFields({
     requestId: form.get("requestId"), visitorId: form.get("visitorId"),
-    author: form.get("author"), body: form.get("body"), shareOk: form.get("shareOk") === "true"
+    author: form.get("author"), body: form.get("body"), shareOk: form.get("shareOk") === "true",
+    posterOk: form.get("posterOk") === "true"
   }, true);
   if (!await env.DB.prepare("SELECT 1 FROM trees WHERE id = ?").bind(id).first()) fail(404, "找不到这棵树。");
   // A retry gets a fresh object name so it can never replace an accepted attachment.
@@ -613,12 +634,12 @@ async function addPhotoMessage(env, id, request, address) {
   }
 }
 
-async function saveMessage(db, id, { requestId, visitorId, author, body, share }, photoKey, address) {
+async function saveMessage(db, id, { requestId, visitorId, author, body, share, poster }, photoKey, address) {
   const result = await db.prepare(`
-    INSERT INTO messages (request_id, tree_id, visitor_id, author, body, share_ok, photo_key, photo_only, return_hash)
-    SELECT ?, id, ?, ?, ?, ?, ?, ?, ? FROM trees WHERE id = ?
+    INSERT INTO messages (request_id, tree_id, visitor_id, author, body, share_ok, photo_key, photo_only, return_hash, poster_ok)
+    SELECT ?, id, ?, ?, ?, ?, ?, ?, ?, ? FROM trees WHERE id = ?
     ON CONFLICT(request_id) DO NOTHING
-  `).bind(requestId, visitorId, author, body || "送来了一张照片", share, photoKey, Number(!body), address, id).run();
+  `).bind(requestId, visitorId, author, body || "送来了一张照片", share, photoKey, Number(!body), address, poster, id).run();
   if (result.meta.changes) return json({ saved: true }, 201);
   const retry = await db.prepare(`
     SELECT 1 FROM messages WHERE request_id = ? AND tree_id = ? AND visitor_id = ?
@@ -631,8 +652,9 @@ async function getMessages(db, id, before, publicOnly = false, special = false, 
   const cursor = before === null ? Number.MAX_SAFE_INTEGER : Number(before);
   if (!Number.isSafeInteger(cursor) || cursor < 1) fail(400, "翻页标识无效。");
   const { results } = await db.prepare(`
-    SELECT id, author, body, created_at
-      ${publicOnly ? "" : `, photo_key IS NOT NULL AS has_photo, photo_only,
+    SELECT id, body, created_at
+      ${publicOnly ? ", author" : `, COALESCE((SELECT '匿名' || number FROM postal_anonymous WHERE message_id=messages.id), author) AS author,
+        photo_key IS NOT NULL AS has_photo, photo_only, poster_ok,
         return_hash IS NOT NULL AS can_reply,
         EXISTS(SELECT 1 FROM postal_replies WHERE message_id=messages.id) AS replied`}
       ${special ? ", (SELECT card FROM eve_orders WHERE receipt=messages.request_id AND sent=1) AS eve_card" : ""}

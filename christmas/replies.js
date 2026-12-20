@@ -1,4 +1,4 @@
-import {api, asMember, postalAccount, keyPattern, ownTrees} from "./client.js?v=17";
+import {api, asMember, postalAccount, keyPattern, ownTrees} from "./client.js?v=18";
 
 // Anonymous mailboxes are local to this browser and edition. No visitor or tree key is used.
 const storage = "branches.christmas.return-address";
