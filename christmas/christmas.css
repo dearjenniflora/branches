@@ -124,6 +124,17 @@ form > input, form > textarea { margin-bottom: 15px; }
 .view-bar { min-height: 42px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-block: 3px 7px; }
 .view-bar h2 { grid-column: 2; font-size: 1.2rem; letter-spacing: .06em; }
 .view-bar button:last-child { grid-column: 3; justify-self: end; }
+.poster-modes {
+  display:flex; margin:0 auto 12px; padding:3px; width:min(100%, 300px); gap:3px;
+  background:#09152bcc; border:1px solid #e8c58a5c; border-radius:28px;
+}
+.poster-modes button {
+  flex:1; min-height:36px; border:none; border-radius:24px; cursor:pointer;
+  background:none; font:500 15px/1.35 var(--serif); color:var(--postal-white);
+}
+.poster-modes button[aria-pressed=true] {
+  color:#332310; background:linear-gradient(112deg,#ffe8ba,#eac27f); font-weight:600;
+}
 .poster-controls { margin: 10px auto 0; max-width: 350px; }
 .poster-preview {
   --poster-space: 280px;
@@ -753,8 +764,8 @@ body { padding-bottom: calc(52px + env(safe-area-inset-bottom, 0px)); }
   .eve-letter.arriving .view-photo { opacity:0; }
 }
 
-#poster-content:has(#poster-share:not([hidden])) .poster-preview { --poster-space: 329px; }
-#poster-content:has(#poster-browser-help:not([hidden])) .poster-preview { --poster-space: 405px; }
+#poster-content:has(#poster-share:not([hidden])) .poster-preview { --poster-space: 374px; }
+#poster-content:has(#poster-browser-help:not([hidden])) .poster-preview { --poster-space: 450px; }
 .poster-send { display:flex; gap:9px; justify-content:center; margin-top:10px }
 .poster-send .button { min-width:114px; border-radius:24px; font-size:15px; padding-inline:18px }
 #poster-share-status { font-size:13px; margin:5px auto }

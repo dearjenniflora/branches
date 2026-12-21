@@ -60,7 +60,7 @@
         warm("modulepreload", "./christmas/" + path);
       }
       import("./christmas/client.js?v=20").then(client => {
-        if (location.hash !== "#branch/christmas-post-office" || document.querySelector("#christmasCheck")) return;
+        if (location.hash !== "#branch/christmas-post-office" || document.querySelector("#christmasCheck") || new URLSearchParams(location.search).get("plant") === "1") return;
         const existing = client.latestOwnerLink();
         if (existing) {
           window.returningToChristmasTree = true;
@@ -1189,9 +1189,16 @@
       try {
         const client = await loadChristmasClient();
         if (!check.isConnected || window.returningToChristmasTree) return;
-        if (!client.latestOwnerLink() && client.postalAccount()) {
+        const planting = new URLSearchParams(location.search).get("plant") === "1";
+        if ((planting || !client.latestOwnerLink()) && client.postalAccount()) {
           await client.restoreAccountTrees();
           if (!check.isConnected) return;
+        }
+        if (planting && !client.postalAccount()) {
+          const { welcome } = await import("./christmas/account.js?v=14");
+          if (!check.isConnected) return;
+          await welcome(true);
+          if (!check.isConnected || !client.postalAccount()) return;
         }
         const existing = client.latestOwnerLink();
         if (existing) {
@@ -1219,7 +1226,7 @@
         app.querySelector(".use-panel").hidden = false;
         app.querySelector(".postal-create-footer").hidden = false;
         if (!loggedIn && countVisit) {
-          const { welcome } = await import("./christmas/account.js?v=13");
+          const { welcome } = await import("./christmas/account.js?v=14");
           if (!check.isConnected) return;
           const member = await welcome();
           if (member && check.isConnected) return openChristmasBranch(check,false);

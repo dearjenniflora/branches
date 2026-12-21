@@ -25,3 +25,13 @@ export const posterText = {
   prompt: "写几句话，或寄来一张照片",
   brand: "枝间 · BRANCHES"
 };
+
+export const plantingText = {
+  ...posterText,
+  destination: "/?plant=1#branch/christmas-post-office",
+  firstLine: "快来种下",
+  secondLine: ["自己的", "圣诞树", "吧"],
+  scan: "长按识别二维码",
+  invitation: () => "用邮箱注册或登录后种树",
+  prompt: "收下朋友的文字、照片和语音"
+};

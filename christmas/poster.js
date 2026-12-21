@@ -1,5 +1,5 @@
 import { countVisit, progress } from "./client.js?v=16";
-import { posterSize, posterText, treeStyles } from "./poster-config.js?v=5";
+import { posterSize, posterText, plantingText, treeStyles } from "./poster-config.js?v=6";
 
 import { avatarStyle, mountAvatarPicker } from "./profile.js?v=5";
 
@@ -159,22 +159,47 @@ function paintIdentity(ctx, colors, nickname, avatar, avatarImage) {
   ctx.fillText(nickname, left + 63, 83, nameWidth);
 }
 
-function paintHeadline(ctx, colors) {
+function paintPostmark(ctx, colors) {
+  ctx.save();
+  ctx.translate(width / 2, 76);
+  ctx.strokeStyle = colors.brass;
+  ctx.fillStyle = colors.gold;
+  ctx.lineWidth = 1;
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(side * 108, 0);
+    ctx.lineTo(side * 164, 0);
+    ctx.stroke();
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const radius = i % 2 ? 2.5 : 8;
+      ctx.lineTo(side * 93 + radius * Math.cos(i * Math.PI / 4), radius * Math.sin(i * Math.PI / 4));
+    }
+    ctx.fill();
+  }
+  ctx.font = '400 23px ' + font;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("圣 诞 邮 局", 0, 1);
+  ctx.restore();
+}
+
+function paintHeadline(ctx, colors, copy) {
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = colors.white;
   ctx.font = `400 51px ${font}`;
-  ctx.fillText(posterText.firstLine, width / 2, 165);
+  ctx.fillText(copy.firstLine, width / 2, 165);
 
   ctx.font = `600 82px ${font}`;
   ctx.textAlign = "left";
-  const words = posterText.secondLine.map(part => ctx.measureText(part));
+  const words = copy.secondLine.map(part => ctx.measureText(part));
   const total = words.reduce((sum, word) => sum + word.width, 0);
   const last = words[words.length - 1];
   const left = -(words[0].actualBoundingBoxLeft || 0);
   const right = total - last.width + (last.actualBoundingBoxRight || last.width);
   let x = (width - left - right) / 2;
-  posterText.secondLine.forEach((part, index) => {
+  copy.secondLine.forEach((part, index) => {
     ctx.fillStyle = index === 1 ? colors.gold : colors.white;
     ctx.fillText(part, x, 246);
     x += words[index].width;
@@ -182,7 +207,7 @@ function paintHeadline(ctx, colors) {
   ctx.textAlign = "center";
   ctx.fillStyle = colors.gold;
   ctx.font = `400 25px ${captionFont}`;
-  ctx.fillText(posterText.tagline, width / 2, 287);
+  ctx.fillText(copy.tagline, width / 2, 287);
 }
 
 function paintQr(ctx, qr, colors, x, y) {
@@ -200,7 +225,7 @@ function paintQr(ctx, qr, colors, x, y) {
   return side;
 }
 
-function paintSharing(ctx, colors, qr, nickname) {
+function paintSharing(ctx, colors, qr, nickname, copy) {
   const x = 112;
   const y = 810;
   const side = paintQr(ctx, qr, colors, x, y);
@@ -210,30 +235,32 @@ function paintSharing(ctx, colors, qr, nickname) {
   ctx.textBaseline = "middle";
   ctx.fillStyle = colors.white;
   ctx.font = `600 33px ${font}`;
-  ctx.fillText(posterText.scan, textX, centerY - 36);
+  ctx.fillText(copy.scan, textX, centerY - 36);
   ctx.font = `400 30px ${font}`;
-  ctx.fillText(posterText.invitation(nickname), textX, centerY + 2, width - textX - 76);
+  ctx.fillText(copy.invitation(nickname), textX, centerY + 2, width - textX - 76);
   ctx.fillStyle = colors.gold;
   ctx.font = `400 24px ${captionFont}`;
-  ctx.fillText(posterText.prompt, textX, centerY + 38, width - textX - 76);
+  ctx.fillText(copy.prompt, textX, centerY + 38, width - textX - 76);
 
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = colors.gold;
   ctx.font = `600 22px ${font}`;
-  ctx.fillText(posterText.brand, width / 2, 966);
+  ctx.fillText(copy.brand, width / 2, 966);
 }
 
-function drawPoster(canvas, { colors, qr, nickname, avatar, avatarImage, tree }) {
+function drawPoster(canvas, { colors, qr, nickname, avatar, avatarImage, tree, planting }) {
   const ctx = canvas.getContext("2d");
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   paintNight(ctx, colors);
-  paintIdentity(ctx, colors, nickname, avatar, avatarImage);
-  paintHeadline(ctx, colors);
+  const copy = planting ? plantingText : posterText;
+  if (planting) paintPostmark(ctx, colors);
+  else paintIdentity(ctx, colors, nickname, avatar, avatarImage);
+  paintHeadline(ctx, colors, copy);
   const treeHeight = 518;
   const treeWidth = tree.naturalWidth * treeHeight / tree.naturalHeight;
   ctx.drawImage(tree, (width - treeWidth) / 2, 811 - treeHeight, treeWidth, treeHeight);
-  paintSharing(ctx, colors, qr, nickname);
+  paintSharing(ctx, colors, qr, nickname, copy);
 }
 
 export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, saveProfile, meter, afterShare, onReady) {
@@ -310,7 +337,29 @@ export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, savePr
   const tagged = new URL(inviteUrl);
   tagged.searchParams.set("from", "qr");
   const qr = qrcodegen.QrCode.encodeText(tagged.href, qrcodegen.QrCode.Ecc.MEDIUM);
-  const glyphs = [posterText.firstLine, ...posterText.secondLine, posterText.scan,
+  // Start at the site's root. Never inherit an invitation, account token or owner fragment.
+  const plantingUrl = new URL(plantingText.destination, location.origin);
+  const plantQr = qrcodegen.QrCode.encodeText(plantingUrl.href, qrcodegen.QrCode.Ecc.MEDIUM);
+  const modes = section.querySelector(".poster-modes");
+  modes.hidden = false;
+  let planting = false;
+  const inviteHelp = help.textContent;
+  modes.addEventListener("click", event => {
+    const mode = event.target.closest("[data-poster]");
+    if (!mode || editing || native.disabled) return;
+    const next = mode.dataset.poster === "plant";
+    if (next === planting) return;
+    planting = next;
+    for (const button of modes.querySelectorAll("button")) {
+      button.setAttribute("aria-pressed", String(button === mode));
+    }
+    help.textContent = planting ? "微信中请长按图片保存，或在手机浏览器打开邮局下载。" : inviteHelp;
+    save.download = planting ? "枝间圣诞邮局-种树邀请.png" : "枝间圣诞邮局-分享海报.png";
+    output.alt = planting ? "快来种下自己的圣诞树吧，扫码注册或登录后种树" : "带好友留言二维码的分享海报";
+    schedulePreview();
+  });
+  const glyphs = [plantingText.firstLine, ...plantingText.secondLine, plantingText.scan,
+    plantingText.invitation(), plantingText.prompt, posterText.firstLine, ...posterText.secondLine, posterText.scan,
     posterText.invitation(""), posterText.brand].join("");
   const fonts = document.fonts?.load
     ? withTimeout(Promise.all([captionReady, ...[400, 600].map(weight =>
@@ -342,12 +391,12 @@ export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, savePr
       try {
         const [tree, avatarImage] = await Promise.all([
           loadTree(treeStyles.classic),
-          avatar.image ? getImage(avatar.image) : null,
+          !planting && avatar.image ? getImage(avatar.image) : null,
           fonts
         ]);
         if (revision !== version) return;
         if (!editing) meter.done(2);
-        drawPoster(canvas, { colors, qr, nickname, avatar, avatarImage, tree });
+        drawPoster(canvas, { colors, qr: planting ? plantQr : qr, nickname, avatar, avatarImage, tree, planting });
         if (editing) return;
         const { src, blob } = await exportPng(canvas);
         if (revision !== version) {
@@ -362,7 +411,8 @@ export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, savePr
         meter.stop();
         offerShare(blob);
         save.href = src;
-        output.hidden = share.hidden = edit.hidden = false;
+        output.hidden = share.hidden = false;
+        edit.hidden = planting;
         countVisit("poster");
         progress("poster",3);
         onReady?.();
@@ -417,6 +467,7 @@ export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, savePr
       state.nickname = nicknameInput.value = name;
     }
     editing = !editing;
+    modes.hidden = editing;
     edit.textContent = editing ? "保存" : "改昵称头像";
     find("#poster-custom").hidden = !editing;
     find("#poster-share").hidden = editing;
@@ -441,6 +492,7 @@ export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, savePr
       cancelAnimationFrame(nextFrame);
       meter.stop();
       editing = false;
+      modes.hidden = false;
       edit.textContent = "改昵称头像";
       message.textContent = "";
       nicknameInput.value = state.nickname = profile.name;

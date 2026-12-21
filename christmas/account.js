@@ -12,9 +12,9 @@ async function passwordProof(username, password) {
   return Array.from(new Uint8Array(proof), n => n.toString(16).padStart(2, "0")).join("");
 }
 
-export async function welcome() {
+export async function welcome(planting = false) {
   if (postalAccount() || document.querySelector(".postal-auth-gate[open]")) return;
-  return requestLogin("进入圣诞邮局", true).catch(() => null);
+  return requestLogin(planting ? "种树" : "进入圣诞邮局", planting ? "plant" : true).catch(() => null);
 }
 
 export function requestLogin(intent, entry = false) {
@@ -32,12 +32,13 @@ export function requestLogin(intent, entry = false) {
     const host = document.createElement("div");
     const cancel = document.createElement("button");
     cancel.type = "button";
+    cancel.hidden = entry === "plant";
     cancel.textContent = entry ? "先看看" : "返回修改";
     dialog.append(host, cancel);
     document.body.append(dialog);
     cancel.onclick = () => dialog.close();
     dialog.oncancel = event => {
-      if (cancel.disabled) event.preventDefault();
+      if (cancel.disabled || entry === "plant") event.preventDefault();
     };
     const leave = () => dialog.close();
     if (entry) window.addEventListener("hashchange", leave);
@@ -55,7 +56,7 @@ export function requestLogin(intent, entry = false) {
       const next = host.querySelector("button");
       cancel.hidden = true;
       dialog.oncancel = event => { event.preventDefault(); done(); };
-      next.textContent = entry ? "进入圣诞邮局" : "继续" + intent;
+      next.textContent = entry === "plant" ? "去种我的圣诞树" : entry ? "进入圣诞邮局" : "继续" + intent;
       next.onclick = done;
       next.focus();
     }
@@ -117,7 +118,7 @@ export async function openAccount(app, currentId, onChange, onSignedIn, gate) {
   if (gate) {
     app.querySelector("h1").textContent = gate.entry ? "注册 / 登录" : "登录后" + gate.intent;
     const description = document.createElement("p");
-    description.textContent = gate.entry ? "登录后，换部手机也能找到你的树和回信。" : gate.intent === "种树" ? "新树自动存入账号，换手机也能找回。已有树的账号会直接打开原树。" :
+    description.textContent = gate.entry === "plant" ? "快来种下自己的圣诞树吧！已有圣诞树的朋友，登录后会直接回到自己的树。" : gate.entry ? "登录后，换部手机也能找到你的树和回信。" : gate.intent === "种树" ? "新树自动存入账号，换手机也能找回。已有树的账号会直接打开原树。" :
       gate.intent === "送出祝福" ? "登录后可以收回信。选择匿名时，树主人看不到你的身份。" :
       "登录后继续，刚才写的内容会保留在本页。";
     box.querySelector(":scope > p")?.remove();

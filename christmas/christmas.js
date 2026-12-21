@@ -379,7 +379,7 @@ function paginate(initial, load, display) {
 function posterMeter(section) {
   const status = $("#poster-status", section);
   const panel = $(".poster-progress", section);
-  const labels = ["准备专属二维码…", "加载树和头像…", "绘制高清海报…", "打开成品…"];
+  const labels = ["准备二维码…", "点亮圣诞树…", "绘制高清海报…", "打开成品…"];
   const durations = [420, 400, 360, 340];
   let frame, resolve, phase, elapsed, ready, last;
   function label() {
@@ -610,6 +610,10 @@ async function owner(id) {
         <button class="plain" type="button" id="poster-edit" hidden>改昵称头像</button>
       </div>
       <div id="poster-content">
+        <div class="poster-modes" hidden role="group" aria-label="选择海报用途">
+          <button type="button" data-poster="message" aria-pressed="true">邀朋友写信</button>
+          <button type="button" data-poster="plant" aria-pressed="false">邀朋友种树</button>
+        </div>
         <div class="poster-preview">
           <div class="poster-progress">
             <p id="poster-status" role="status"></p>
@@ -757,7 +761,11 @@ async function owner(id) {
   async function openPoster() {
     progress("poster",2);
     prepareInvite(6);
-    if (posterView || loading) return;
+    if (posterView) {
+      editor.querySelector('[data-poster="message"]').click();
+      return;
+    }
+    if (loading) return;
     loading = true;
     meter.start();
     reload.hidden = true;
@@ -766,7 +774,7 @@ async function owner(id) {
     fullTree.src = treeStyles.classic.full;
     let timer;
     try {
-      const poster = new URL("./poster.js?v=13", import.meta.url);
+      const poster = new URL("./poster.js?v=14", import.meta.url);
       const qr = new URL("./vendor/qrcodegen.js", import.meta.url);
       if (attempts++) {
         for (const url of [poster, qr]) url.searchParams.set("retry", Date.now());
