@@ -48,11 +48,11 @@ export function mountMail({ examples, toast, senderName, present, paint, spread 
   };
   poster.onclick = async () => {
     const entry = currentLetter;
-    if (!entry?.can_make_poster || showingExamples || !id || poster.disabled) return;
+    if (!entry || showingExamples || !id || poster.disabled) return;
     poster.disabled = true;
     poster.textContent = "正在准备…";
     try {
-      const {openBlessingPoster} = await import("../christmas/blessing-poster.js?v=5");
+      const {openBlessingPoster} = await import("../christmas/blessing-poster.js?v=6");
       if (viewer.open && entry === currentLetter) openBlessingPoster(entry, id, () => attachment(entry));
     } catch {
       if (viewer.open) el("photoState").textContent = "海报加载失败，请重试。";
@@ -230,7 +230,7 @@ export function mountMail({ examples, toast, senderName, present, paint, spread 
     i = (i + rows.length) % rows.length;
     const row = rows[i];
     currentLetter = row;
-    poster.hidden = showingExamples || !id || !row.can_make_poster;
+    poster.hidden = showingExamples || !id;
     reply.hidden = showingExamples || !id || !row.can_reply;
     reply.textContent = row.replied ? "已回信" : "写回信";
     if (mark) mark(row);

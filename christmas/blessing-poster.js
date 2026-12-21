@@ -212,7 +212,9 @@ function installStyle() {
 
 // Only the owner UI can provide the authenticated attachment loader.
 export function openBlessingPoster(row, treeId, loadPhoto) {
-  if (!row.can_make_poster || document.getElementById("blessing-sheet")) return;
+  if (!row || document.getElementById("blessing-sheet")) return;
+  // An old letter without a sharing grant may still be saved by its recipient.
+  const personalOnly = !row.can_make_poster;
   installStyle();
   const sender = row.author?.trim();
   const author = !sender || sender === "匿名的朋友" ? "匿名" : sender;
@@ -223,8 +225,8 @@ export function openBlessingPoster(row, treeId, loadPhoto) {
     <button type="button" data-close aria-label="关闭海报">×</button>
     <img alt="可保存的祝福海报" hidden>
     <p role="status"></p>
-    <p data-guide hidden><strong>长按上方图片</strong>保存到相册，再发朋友圈</p>
-    <p data-notice>分享前，请先征得朋友同意，留意照片中的个人信息。</p>
+    <p data-guide hidden><strong>长按上方图片</strong>保存到相册</p>
+    <p data-notice>${personalOnly ? "这封信未获分享授权，请勿公开转发。" : "分享前，请先征得朋友同意，留意照片中的个人信息。"}</p>
     <div class="sheet-save" hidden><a download="枝间·圣诞祝福.png">下载高清海报</a>
     <button type="button" data-share hidden>分享图片</button></div>
     <button type="button" data-retry hidden>重新生成</button>`;
@@ -280,7 +282,7 @@ export function openBlessingPoster(row, treeId, loadPhoto) {
       picture.src = download.href = url;
       picture.hidden = get(".sheet-save").hidden = get("[data-guide]").hidden = false;
       status.textContent = "";
-      if (navigator.canShare && navigator.share && canvas.toBlob && window.File) {
+      if (!personalOnly && navigator.canShare && navigator.share && canvas.toBlob && window.File) {
         canvas.toBlob(blob => {
           if (!blob || token !== version || !dialog.open) return;
           try {
@@ -296,6 +298,7 @@ export function openBlessingPoster(row, treeId, loadPhoto) {
     } finally { canvas.width=canvas.height=1; }
   }
   share.onclick = async () => {
+    if (personalOnly) return;
     if (!file) return;
     try { await navigator.share({files:[file]}); }
     catch (e) { if (e.name !== "AbortError") status.textContent="可以长按图片保存后分享。"; }

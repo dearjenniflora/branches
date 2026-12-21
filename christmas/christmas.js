@@ -1,5 +1,5 @@
 import { mountReplies, sendGreeting, writeReply } from "./replies.js?v=4";
-import { particleView } from "./particles.js?v=7";
+import { particleView } from "./particles.js?v=9";
 import { photoPicker, privatePhotoViewer } from "./photos.js?v=4";
 import { lightTree, notice } from "./feedback.js?v=2";
 import { activityLink, api, countVisit, progress, passProgress, resumeProgress, keyPattern, ownTrees, randomUuid, remember,
@@ -578,7 +578,12 @@ async function owner(id) {
       <div class="share-actions">
         <button type="button" class="button" id="open-poster" data-open="poster-editor">生成我的分享海报</button>
         <button type="button" class="plain" id="invite-link">复制邀请链接 ↗</button>
-        <button type="button" class="button secondary" id="view-blessings" data-open="tree-particles">查看祝福</button>
+        <div class="blessing-actions">
+          <button type="button" class="button secondary" id="view-blessings" data-open="tree-particles">查看祝福</button>
+          <button type="button" class="button secondary" data-open="tree-album">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>导出祝福
+          </button>
+        </div>
       </div>
       <nav class="owner-links" aria-label="我的圣诞树">
         <a class="plain postal-account" href="./?account=1&tree=${id}">${tree.bound ? "我的账号" : "保存到账号"}</a>
@@ -774,13 +779,13 @@ async function owner(id) {
   let showCover, importing, bookAttempts = 0;
   function prepareBook() {
     if (!importing) {
-      const path = "./book.js?v=13" + (bookAttempts++ ? "&retry=" + Date.now() : "");
+      const path = "./book.js?v=14" + (bookAttempts++ ? "&retry=" + Date.now() : "");
       importing = import(path).then(({ mountBook }) => {
         showCover = mountBook(root, tree, load, attachPhoto, () => {
           history.pushState({ treeView: "poster-editor" }, "");
           showView("poster-editor");
         }, mailbox, async (message, button) => {
-          const {openBlessingPoster} = await import("./blessing-poster.js?v=5");
+          const {openBlessingPoster} = await import("./blessing-poster.js?v=6");
           if (!button.isConnected || button.closest("[hidden]")) return;
           openBlessingPoster(message, id, () => api("trees/" + id + "/photo?message=" + message.id, { key, photo:true }));
         }, (message, button) => writeReply(id,key,message,button));

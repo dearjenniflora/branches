@@ -713,6 +713,11 @@ body { padding-bottom: calc(52px + env(safe-area-inset-bottom, 0px)); }
 .owner-links .postal-account { display: inline-flex; align-items: center; font-size: .89rem; text-decoration: none; }
 @media(max-width: 560px) { .owner-links .postal-credit span:first-child { display: none; } }
 .album-open { justify-self: start; }
+.blessing-actions { display:grid; grid-template-columns:1.08fr 1fr; gap:10px; }
+.blessing-actions .button { gap:6px; min-width:0; padding-inline:6px; font-size:clamp(14px,4vw,16px); }
+.blessing-actions #view-blessings.has-unread { padding-right:20px; }
+.blessing-actions #view-blessings.has-unread::after { right:9px; top:calc(50% - 4px); width:8px; height:8px; }
+@media(max-width:340px) { .blessing-actions { gap:6px; } }
 .account-options { display: grid; gap: 12px; margin-bottom: 14px; }
 .account-options h2 { margin: 0; }
 .postal-panel {
@@ -731,7 +736,7 @@ body { padding-bottom: calc(52px + env(safe-area-inset-bottom, 0px)); }
 .postal-panel .plain { font-size: .9rem; text-decoration: none; }
 .postal-saved { display: grid; gap: 8px; }
 .postal-saved .muted { margin: 2px; }
-#tree-album .album-preview { display: block; width: 100%; height: 43vh; height: clamp(230px, 48dvh, 490px); overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: 8px; border: 1px solid #dfba7560; border-radius: 7px; }
+#tree-album .album-preview { display: block; width: 100%; height: 43vh; height: clamp(150px, min(45dvh, 100dvh - 365px), 490px); overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: 8px; border: 1px solid #dfba7560; border-radius: 7px; }
 .album-caption { color: var(--postal-brass); margin: 6px 0; font-size: .77rem; }
 .album-action p { margin: 8px auto; font-size: .89rem; }
 .album-action .button:disabled { cursor: default; opacity: .8; }
