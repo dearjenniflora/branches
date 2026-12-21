@@ -29,8 +29,8 @@ export const posterText = {
 export const plantingText = {
   ...posterText,
   destination: "/?plant=1#branch/christmas-post-office",
-  firstLine: "快来种下",
-  secondLine: ["自己的", "圣诞树", "吧"],
+  firstLine: "种下圣诞树，",
+  secondLine: ["等朋友来", "写信"],
   scan: "长按识别二维码",
   invitation: null,
   prompt: "收下朋友的文字、照片和语音"

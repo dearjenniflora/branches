@@ -1,5 +1,5 @@
 import { countVisit, progress } from "./client.js?v=16";
-import { posterSize, posterText, plantingText, treeStyles } from "./poster-config.js?v=7";
+import { posterSize, posterText, plantingText, treeStyles } from "./poster-config.js?v=8";
 
 import { avatarStyle, mountAvatarPicker } from "./profile.js?v=5";
 
@@ -189,7 +189,7 @@ function paintHeadline(ctx, colors, copy) {
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = colors.white;
   ctx.font = `400 51px ${font}`;
-  ctx.fillText(copy.firstLine, width / 2, 165);
+  ctx.fillText(copy.firstLine, width / 2 + (copy.firstLine.endsWith("，") ? 12 : 0), 165);
 
   ctx.font = `600 82px ${font}`;
   ctx.textAlign = "left";
@@ -210,9 +210,9 @@ function paintHeadline(ctx, colors, copy) {
   ctx.fillText(copy.tagline, width / 2, 287);
 }
 
-function paintQr(ctx, qr, colors, x, y) {
+function paintQr(ctx, qr, colors, x, y, maxSide) {
   // Four quiet modules surround the code, with all module edges on whole pixels.
-  const module = Math.floor(143 / (qr.size + 8));
+  const module = Math.floor(maxSide / (qr.size + 8));
   const side = (qr.size + 8) * module;
   ctx.fillStyle = "#fffdf7";
   ctx.fillRect(x, y, side, side);
@@ -226,9 +226,10 @@ function paintQr(ctx, qr, colors, x, y) {
 }
 
 function paintSharing(ctx, colors, qr, nickname, copy) {
-  const x = 112;
-  const y = 810;
-  const side = paintQr(ctx, qr, colors, x, y);
+  const planting = copy === plantingText;
+  const x = planting ? 120 : 112;
+  const y = planting ? 767 : 810;
+  const side = paintQr(ctx, qr, colors, x, y, planting ? 180 : 143);
   const textX = x + side + 29;
   const centerY = y + side / 2;
   ctx.textAlign = "left";
@@ -260,9 +261,9 @@ function drawPoster(canvas, { colors, qr, nickname, avatar, avatarImage, tree, p
   if (planting) paintPostmark(ctx, colors);
   else paintIdentity(ctx, colors, nickname, avatar, avatarImage);
   paintHeadline(ctx, colors, copy);
-  const treeHeight = 518;
+  const treeHeight = planting ? 470 : 518;
   const treeWidth = tree.naturalWidth * treeHeight / tree.naturalHeight;
-  ctx.drawImage(tree, (width - treeWidth) / 2, 811 - treeHeight, treeWidth, treeHeight);
+  ctx.drawImage(tree, (width - treeWidth) / 2, 293, treeWidth, treeHeight);
   paintSharing(ctx, colors, qr, nickname, copy);
 }
 
@@ -358,7 +359,7 @@ export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, savePr
     }
     help.textContent = planting ? "微信中请长按图片保存，或在手机浏览器打开邮局下载。" : inviteHelp;
     save.download = planting ? "枝间圣诞邮局-种树邀请.png" : "枝间圣诞邮局-分享海报.png";
-    output.alt = planting ? "快来种下自己的圣诞树吧，长按识别二维码" : "带好友留言二维码的分享海报";
+    output.alt = planting ? "种下圣诞树，等朋友来写信。长按识别二维码" : "带好友留言二维码的分享海报";
     schedulePreview();
   });
   const glyphs = [plantingText.firstLine, ...plantingText.secondLine, plantingText.scan,

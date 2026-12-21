@@ -774,7 +774,7 @@ async function owner(id) {
     fullTree.src = treeStyles.classic.full;
     let timer;
     try {
-      const poster = new URL("./poster.js?v=15", import.meta.url);
+      const poster = new URL("./poster.js?v=16", import.meta.url);
       const qr = new URL("./vendor/qrcodegen.js", import.meta.url);
       if (attempts++) {
         for (const url of [poster, qr]) url.searchParams.set("retry", Date.now());
