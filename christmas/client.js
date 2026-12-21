@@ -189,7 +189,7 @@ export async function asMember(intent, action) {
       if (error.status !== 401 || postalAccount()) throw error;
     }
   }
-  const { requestLogin } = await import("./account.js?v=12");
+  const { requestLogin } = await import("./account.js?v=13");
   const user = await requestLogin(intent);
   if (postalAccount()?.token !== user.token) throw new Error("账号已切换，请重新确认。");
   return action(user);

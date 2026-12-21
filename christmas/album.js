@@ -1,3 +1,4 @@
+import { voicePlayer } from "./listen.js?v=1";
 import { api, ownTrees, progress } from "./client.js?v=16";
 
 import { paperStyle, heading, letter, signature } from "./album-paper.js";
@@ -45,6 +46,10 @@ function preview(host, id, key, name, first, load) {
     for (const row of page.messages) {
       const photo = row.has_photo ? '<button type="button">查看随信照片</button>' : "";
       pages.insertAdjacentHTML("beforeend", letter(row, photo));
+      if (row.has_voice) {
+        const player = voicePlayer(() => api("trees/" + id + "/voice?message=" + row.id, {key,photo:true}));
+        pages.lastElementChild.querySelector("address").before(player);
+      }
       if (photo) {
         const button = pages.lastElementChild.querySelector("button");
         button.onclick = () => showPhoto(button, row.id);
@@ -88,7 +93,7 @@ export async function showAlbum(panel, id, key, name, mailbox, load) {
   panel.releasePreview?.();
   const endpoint = "trees/" + id + "/album";
   panel.innerHTML = `<h2>圣诞祝福册</h2>
-    <p class="muted">把所有来信与照片装进一册，离线也能翻阅。</p>
+    <p class="muted">把文字、照片和语音装进一册，离线也能读和听。</p>
     <div class="album-preview" tabindex="0" role="region" aria-label="我的祝福册预览"></div>
     <p class="album-caption">导出预览 · 上下滑动翻阅</p>
     <div class="album-action"></div>

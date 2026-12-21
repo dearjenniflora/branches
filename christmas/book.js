@@ -1,8 +1,10 @@
+import { voicePlayer, pauseVoice } from "./listen.js?v=1";
+
 const dates = new Intl.DateTimeFormat("zh-CN", {
   timeZone: "Asia/Shanghai", year: "numeric", month: "long", day: "numeric"
 });
 
-export function mountBook(root, tree, load, attachPhoto, toPoster, mailbox, makePoster, replyTo) {
+export function mountBook(root, tree, load, attachPhoto, toPoster, mailbox, makePoster, replyTo, loadVoice) {
   root.innerHTML = `
     <div class="binding">
       <div class="leaves"></div>
@@ -112,7 +114,7 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, mailbox, make
       actions.removeAttribute("aria-hidden");
       actions.style.cssText = "display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap";
       actions.replaceChildren(poster);
-      if (message.can_reply) {
+      if (!message.eve_card || message.can_reply) {
         const reply = document.createElement("button");
         reply.type = "button";
         reply.textContent = message.replied ? "已回信" : "写回信";
@@ -127,6 +129,7 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, mailbox, make
       page.classList.toggle("short", message.body.length <= 12);
       if (message.created_at) page.querySelector("time").textContent = dates.format(new Date(message.created_at));
       page.querySelector(".sender").textContent = "—— " + message.author;
+      if (message.has_voice) writing.prepend(voicePlayer(() => loadVoice(message)));
       if (message.has_photo) attachPhoto(writing, message, body);
       if (message.eve_card) {
         const button = document.createElement("button");
@@ -322,6 +325,7 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, mailbox, make
   }
 
   async function turn(to) {
+    pauseVoice();
     if (busy || to === index || to < -1) return;
     const token = run;
     clearTimeout(readTimer);
@@ -381,13 +385,13 @@ export function mountBook(root, tree, load, attachPhoto, toPoster, mailbox, make
   next.onclick = () => step(1);
   close.onclick = () => turn(-1);
   root.addEventListener("keydown", event => {
-    if (!["ArrowRight", "ArrowLeft"].includes(event.key)) return;
+    if (event.target.matches("audio") || !["ArrowRight", "ArrowLeft"].includes(event.key)) return;
     event.preventDefault();
     step(event.key === "ArrowRight" ? 1 : -1);
   });
   let start;
   leaves.addEventListener("touchstart", e => {
-    start = e.touches.length === 1 ? e.touches[0] : null;
+    start = !e.target.closest("audio,button") && e.touches.length === 1 ? e.touches[0] : null;
   }, {passive:true});
   leaves.addEventListener("touchend", e => {
     if (!start) return;

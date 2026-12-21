@@ -780,3 +780,14 @@ body { padding-bottom: calc(52px + env(safe-area-inset-bottom, 0px)); }
   .welcome-card strong { display:inline-block; animation: arrival-note .5s .23s ease-out both }
   @keyframes arrival-note { from { opacity:0; transform:translateY(14px) scale(.96) } to { opacity:1; transform:none } }
 }
+
+.photo-picker { flex-wrap:wrap; gap:0 12px; }
+#record-voice { margin-left:auto; color:#ffe1a3; }
+#record-voice::before { content:"●"; color:#e39382; font-size:12px; margin-right:5px; }
+#record-voice.recording::before { content:none; }
+#record-voice.recording { color:#ffa9a0; font-variant-numeric:tabular-nums; }
+#choose-voice,#clear-voice { font-size:13px; color:var(--muted); text-decoration:none; }
+.voice-preview { display:flex; align-items:center; gap:10px; }
+.voice-preview audio { flex:1; min-width:0; width:100%; height:38px; }
+#voice-status { font:13px/1.55 system-ui; color:#ebd4ad; margin:4px 0 9px; }
+#voice-status:empty { display:none; }

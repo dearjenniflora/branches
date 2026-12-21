@@ -10,7 +10,7 @@ const clock = new Intl.DateTimeFormat("zh-CN", {
 const date = value => value ? new Date(Date.parse(value) + 28800000).toISOString().slice(0, 16).replace("T", " ") : "—";
 const number = value => value == null ? "—" : value.toLocaleString("zh-CN");
 const rate = row => row.guests ? (row.senders * 100 / row.guests).toFixed(1) + "%" : "—";
-const format = row => row.photo_only ? (row.has_photo ? "照片" : "照片已删除") : row.has_photo ? "文字和照片" : "文字";
+const format = row => row.has_voice ? (row.has_photo ? "含语音和照片" : "含语音") : row.photo_only ? (row.has_photo ? "照片" : "照片已删除") : row.has_photo ? "文字和照片" : "文字";
 const columns = {
   visitors: visitorColumns,
   accounts: [

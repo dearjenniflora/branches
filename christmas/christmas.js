@@ -1,10 +1,12 @@
-import { mountReplies, sendGreeting, writeReply } from "./replies.js?v=4";
-import { particleView } from "./particles.js?v=9";
+import { voicePicker } from "./voice.js?v=1";
+import { pauseVoice } from "./listen.js?v=1";
+import { mountReplies, sendGreeting, writeReply } from "./replies.js?v=5";
+import { particleView } from "./particles.js?v=10";
 import { photoPicker, privatePhotoViewer } from "./photos.js?v=4";
 import { lightTree, notice } from "./feedback.js?v=2";
 import { activityLink, api, countVisit, progress, passProgress, resumeProgress, keyPattern, ownTrees, randomUuid, remember,
   isMissingTree, latestOwnerLink, postalAccount, refreshShortcuts, restoreAccountTrees, savedTrees,
-  takePlantingReceipt, uuid, visitorId } from "./client.js?v=19";
+  takePlantingReceipt, uuid, visitorId } from "./client.js?v=20";
 import { createTreeHref, showAvatar, treeTitle } from "./profile.js?v=5";
 import { treeStyles } from "./poster-config.js?v=4";
 
@@ -129,13 +131,21 @@ async function guest(id) {
       <section class="surface gift-note">
         <form id="message-form">
           <label for="message">你的圣诞祝福 <span id="message-count" aria-hidden="true"></span></label>
-          <textarea id="message" name="message" rows="4" maxlength="360" placeholder="写下祝福，也可以只送一张照片"></textarea>
+          <textarea id="message" name="message" rows="4" maxlength="360" placeholder="写下祝福，也可以送照片和语音"></textarea>
           <div class="photo-picker">
             <input type="file" id="photo-file" accept="image/*" hidden>
             <img id="photo-preview" alt="待发送的照片" hidden>
             <button type="button" id="choose-photo" class="plain">＋ 添加照片</button>
             <button type="button" id="clear-photo" class="plain" hidden>移除</button>
+            <button type="button" id="record-voice" class="plain">录语音</button>
+            <button type="button" id="choose-voice" class="plain">选录音</button>
+            <input type="file" id="voice-file" accept="audio/*,.m4a,.wav,.mp3" hidden>
           </div>
+          <div class="voice-preview" hidden>
+            <audio controls aria-label="试听我的语音"></audio>
+            <button type="button" id="clear-voice" class="plain">移除语音</button>
+          </div>
+          <p id="voice-status" role="status"></p>
           <div class="signature-choice" role="radiogroup" aria-label="是否匿名">
             <label><input name="signature" type="radio" value="anonymous" checked><span>匿名送出</span></label>
             <label><input name="signature" type="radio" value="signed"><span>留下署名</span></label>
@@ -192,13 +202,14 @@ async function guest(id) {
     if (!authorField.hidden) authorField.focus();
   });
   syncSignature();
+  const selectedVoice = voicePicker($("#message-form"), updateCount);
   const selectedPhoto = photoPicker($("#message-form"), updateCount);
   function updateCount() {
-    if (message.value.trim() || selectedPhoto()) progress(path,3,selectedPhoto() ? "photo" : undefined);
+    if (message.value.trim() || selectedPhoto() || selectedVoice()) progress(path,3,selectedPhoto() ? "photo" : undefined);
     const size = message.value.length;
     setText("#message-count", size ? size + " / " + message.maxLength : "");
     $("#message-count").classList.toggle("near-limit", message.maxLength - size < 30);
-    $("#message-form").classList.toggle("has-words", Boolean(message.value.trim() || selectedPhoto()));
+    $("#message-form").classList.toggle("has-words", Boolean(message.value.trim() || selectedPhoto() || selectedVoice()));
   }
   message.addEventListener("input", updateCount);
   updateCount();
@@ -233,22 +244,24 @@ async function guest(id) {
     }
     const body = data.get("message").trim();
     const photo = selectedPhoto();
-    if (!body && !photo) {
+    const voice = selectedVoice();
+    if (!body && !photo && !voice) {
       progress(path,0,"invalid");
-      throw new Error("请写下一句祝福，或添加一张照片。");
+      throw new Error("文字、照片或语音，至少选一种送给朋友吧。");
     }
     progress(path,4,photo ? "photo" : undefined);
-    if (!pending || pending.body !== body || pending.author !== author || pending.photo !== photo) {
-      pending = { requestId: randomUuid(), visitorId, author, body, shareOk: false, photo };
+    if (!pending || pending.body !== body || pending.author !== author || pending.photo !== photo || pending.voice !== voice) {
+      pending = { requestId: randomUuid(), visitorId, author, body, shareOk: false, photo, voice };
     }
     let deliveryNote;
     try {
-      if (photo) {
+      if (photo || voice) {
         const upload = new FormData();
         for (const field of ["requestId", "visitorId", "author", "body", "shareOk"]) {
           upload.append(field, pending[field]);
         }
-        upload.append("photo", photo, "christmas.jpg");
+        if (photo) upload.append("photo", photo, "christmas.jpg");
+        if (voice) upload.append("voice", voice, "voice.wav");
         deliveryNote = await sendGreeting("trees/" + id + "/photo-message", upload);
       } else {
         deliveryNote = await sendGreeting("trees/" + id + "/messages", pending);
@@ -274,7 +287,7 @@ async function guest(id) {
     const invite = location.hash.match(/^#eve=([a-f0-9]{64})$/);
     if (invite) {
       // A failed optional invitation must never turn a successful greeting into an error.
-      import("./eve.js?v=5").then(m => m.afterGreeting(dialog, id, invite[1], receipt)).catch(() => {});
+      import("./eve.js?v=6").then(m => m.afterGreeting(dialog, id, invite[1], receipt)).catch(() => {});
     }
   });
   $("#again").addEventListener("click", () => {
@@ -779,7 +792,7 @@ async function owner(id) {
   let showCover, importing, bookAttempts = 0;
   function prepareBook() {
     if (!importing) {
-      const path = "./book.js?v=14" + (bookAttempts++ ? "&retry=" + Date.now() : "");
+      const path = "./book.js?v=15" + (bookAttempts++ ? "&retry=" + Date.now() : "");
       importing = import(path).then(({ mountBook }) => {
         showCover = mountBook(root, tree, load, attachPhoto, () => {
           history.pushState({ treeView: "poster-editor" }, "");
@@ -788,7 +801,8 @@ async function owner(id) {
           const {openBlessingPoster} = await import("./blessing-poster.js?v=6");
           if (!button.isConnected || button.closest("[hidden]")) return;
           openBlessingPoster(message, id, () => api("trees/" + id + "/photo?message=" + message.id, { key, photo:true }));
-        }, (message, button) => writeReply(id,key,message,button));
+        }, (message, button) => writeReply(id,key,message,button),
+          message => api("trees/" + id + "/voice?message=" + message.id, {key,photo:true}));
       }).catch(error => {
         importing = null;
         throw error;
@@ -810,13 +824,14 @@ async function owner(id) {
   }
   async function openAlbum() {
     try {
-      const { showAlbum } = await import("./album.js?v=3");
+      const { showAlbum } = await import("./album.js?v=4");
       await showAlbum($("#tree-album"), id, key, tree.name, mailbox, load);
     } catch {
       notice("祝福册预览暂时打不开，请稍后再试。");
     }
   }
   function showView(id) {
+    pauseVoice();
     if (id !== "poster-editor") document.querySelector(".join-prompt")?.close();
     notice("");
     const returningFromExport = !$("#tree-album").hidden;
@@ -954,12 +969,21 @@ async function start() {
     };
     return;
   }
+  if (!params.has("account") && !params.has("admin") &&
+      ["owner","t","eve","lights"].some(mode => params.has(mode))) {
+    if (postalAccount()) await restoreAccountTrees().catch(() => {});
+    if (!postalAccount()) {
+      const { welcome } = await import("./account.js?v=13");
+      await welcome();
+    }
+    mountReplies($(".bar"));
+  }
   if (params.has("eve") && !params.has("t") && !params.has("owner")) {
-    const { enter } = await import("./eve.js?v=5");
+    const { enter } = await import("./eve.js?v=6");
     return enter(app, params.get("eve"));
   }
   if (params.has("account")) {
-    const { openAccount } = await import("./account.js?v=12");
+    const { openAccount } = await import("./account.js?v=13");
     const current = params.get("tree");
     return openAccount(app, uuid.test(current) ? current : null, null, () => mountReplies($(".bar")));
   }
@@ -1006,7 +1030,6 @@ window.addEventListener("hashchange", () => {
   if (params.has("owner") && keyPattern.test(location.hash.slice(1))) location.reload();
 });
 
-if (!params.has("account")) mountReplies($(".bar"));
 start().catch(async error => {
   if (isMissingTree(error) && (params.has("owner") || params.has("t"))) {
     const id = params.get("owner") || params.get("t");

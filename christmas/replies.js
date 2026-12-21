@@ -1,4 +1,4 @@
-import {api, asMember, postalAccount, keyPattern, ownTrees} from "./client.js?v=19";
+import {api, asMember, postalAccount, keyPattern, ownTrees} from "./client.js?v=20";
 
 // Anonymous mailboxes are local to this browser and edition. No visitor or tree key is used.
 const storage = "branches.christmas.return-address";
@@ -75,7 +75,7 @@ function paper(title) {
 }
 
 export function writeReply(treeId,key,message,button) {
-  if (!message.can_reply || !button.isConnected) return;
+  if (!button.isConnected) return;
   const legacyKey = ownTrees()[treeId]?.account ? undefined : key;
   const {dialog,box,status}=paper("给朋友回信");
   const path="trees/"+treeId+"/reply?message="+message.id;
@@ -88,6 +88,24 @@ export function writeReply(treeId,key,message,button) {
   box.querySelector("[data-quote]").textContent=message.photo_only?"随信寄来了一张照片":message.body;
   const form=box.querySelector("form"), field=form.querySelector("textarea"), submit=form.querySelector("button");
   const retry=box.querySelector("[data-retry]");
+  if (!message.can_reply) {
+    // No recipient credential exists. Never infer a recipient from a name or visitor ID.
+    form.hidden=false;
+    form.querySelector("small").textContent="旧信没有回邮地址，无法自动投递。若你知道朋友是谁，可以复制后亲自发给对方。";
+    submit.textContent="复制回信";
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      if (!field.value.trim()) { status.textContent="请先写下回信。"; return; }
+      try {
+        await navigator.clipboard.writeText(field.value.trim());
+        status.textContent="已复制。请发给朋友，邮局没有代寄。";
+      } catch {
+        field.focus(); field.select();
+        status.textContent="请长按选中的文字复制，再发给朋友。";
+      }
+    };
+    return;
+  }
   function showSent(reply) {
     message.replied=1;
     button.textContent="已回信";

@@ -1,3 +1,4 @@
+import { wavHeader, rate, maxBytes } from "../christmas/voice-format.js";
 import { directory, recordContact } from "./directory.mjs";
 import { available, rememberAddress, stopAlerts, sendReplyNotice, retryMail } from "./alerts.mjs";
 import { recordProgress, funnelReport } from "./funnel.mjs";
@@ -222,16 +223,22 @@ async function route(request, env, context) {
     await limit(env.WRITES, ip);
     const address = await accountAddress(env.DB, request);
     await limit(env.PHOTO_UPLOADS, ip);
-    return addPhotoMessage(env, id, request, address);
+    return addMediaMessage(env, id, request, address);
   }
-  if (method === "GET" && action === "photo") {
+  if (method === "GET" && (action === "photo" || action === "voice")) {
     await getOwnedTree(env.DB, id, bearer(request));
     const messageId = Number(url.searchParams.get("message"));
     if (!Number.isSafeInteger(messageId) || messageId < 1) fail(400, "留言编号无效。");
-    const row = await env.DB.prepare("SELECT photo_key FROM messages WHERE id = ? AND tree_id = ?")
+    const row = await env.DB.prepare("SELECT photo_key,voice_key FROM messages WHERE id = ? AND tree_id = ?")
       .bind(messageId, id).first();
     if (!row) fail(404, "未找到留言。");
-    const file = row.photo_key && await env.PHOTOS.get(row.photo_key);
+    const audio = action === "voice";
+    const mediaKey = audio ? row.voice_key : row.photo_key;
+    const file = mediaKey && await env.PHOTOS.get(mediaKey);
+    if (audio) {
+      if (!file) fail(404, "找不到这段语音。");
+      return new Response(file.body, { headers: { "Content-Type":"audio/wav", "X-Content-Type-Options":"nosniff" } });
+    }
     if (!file) fail(404, "照片不存在或已删除。");
     return new Response(file.body, { headers: { "Content-Type": "image/jpeg" } });
   }
@@ -608,45 +615,58 @@ async function returnAddress(db, request, url) {
   return null;
 }
 
-async function addPhotoMessage(env, id, request, address) {
-  const maxBytes = 300000;
+async function addMediaMessage(env, id, request, address) {
   const length = Number(request.headers.get("Content-Length"));
-  if (!length || length > maxBytes + 8192) fail(413, "照片太大，请重新选择。");
+  if (!length || length > 300000 + maxBytes + 8192) fail(413, "附件太大，请重新选择。");
   if (!request.headers.get("Content-Type")?.startsWith("multipart/form-data;")) fail(415, "请使用活动页面上传。");
   const form = await request.formData().catch(() => null);
-  const file = form?.get("photo");
-  if (!(file instanceof File) || form.getAll("photo").length !== 1 || file.type !== "image/jpeg" ||
-      !file.size || file.size > maxBytes) fail(400, "请选择一张有效的照片。");
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  if (!validJpeg(bytes.length, i => bytes[i], 1, 1600)) fail(400, "照片格式不正确，请重新选择。");
+  const photo = form?.get("photo"), voice = form?.get("voice");
+  if (!form || (!photo && !voice) || form.getAll("photo").length > 1 || form.getAll("voice").length > 1)
+    fail(400, "每封信可以附一张照片和一段语音。");
   const fields = messageFields({
     requestId: form.get("requestId"), visitorId: form.get("visitorId"),
     author: form.get("author"), body: form.get("body"), shareOk: form.get("shareOk") === "true",
     posterOk: form.has("posterOk") ? form.get("posterOk") === "true" : undefined
   }, true);
+  const prefix = id + "/" + crypto.randomUUID();
+  const files = [];
+  if (photo !== null) {
+    if (!(photo instanceof File) || photo.type !== "image/jpeg" || !photo.size || photo.size > 300000)
+      fail(400, "请选择一张有效的照片。");
+    const bytes = new Uint8Array(await photo.arrayBuffer());
+    if (!validJpeg(bytes.length, i => bytes[i], 1, 1600)) fail(400, "照片格式不正确，请重新选择。");
+    files.push([prefix+".jpg",bytes,"image/jpeg"]);
+  }
+  if (voice !== null) {
+    if (!(voice instanceof File) || voice.type !== "audio/wav" || voice.size < 44 + rate || voice.size > maxBytes || voice.size % 2)
+      fail(400, "请录制半秒到 30 秒的语音。");
+    const audio = new Uint8Array(await voice.arrayBuffer());
+    if (!wavHeader(audio.length).every((b,i) => audio[i] === b)) fail(400, "录音格式有误，请重新录制。");
+    files.push([prefix+".wav",audio,"audio/wav"]);
+  }
   if (!await env.DB.prepare("SELECT 1 FROM trees WHERE id = ?").bind(id).first()) fail(404, "找不到这棵树。");
-  // A retry gets a fresh object name so it can never replace an accepted attachment.
-  const photoKey = id + "/" + crypto.randomUUID() + ".jpg";
-  await env.PHOTOS.put(photoKey, bytes, { httpMetadata: { contentType: "image/jpeg" } });
+  const photoKey = photo ? prefix+".jpg" : null, voiceKey = voice ? prefix+".wav" : null;
+  // Each attempt owns unique objects. Only remove objects known not to be referenced.
+  const discard = () => Promise.all(files.map(([key]) => env.PHOTOS.delete(key)));
   try {
-    const response = await saveMessage(env.DB, id, fields, photoKey, address);
-    if (response.status !== 201) await env.PHOTOS.delete(photoKey);
+    for (const [key,bytes,contentType] of files) await env.PHOTOS.put(key,bytes,{httpMetadata:{contentType}});
+    const response = await saveMessage(env.DB, id, fields, photoKey, address, voiceKey);
+    if (response.status !== 201) await discard();
     return response;
   } catch (error) {
-    // A failed response can still mean the insert committed. Never erase that photo.
-    const row = await env.DB.prepare("SELECT photo_key FROM messages WHERE request_id = ?")
+    const row = await env.DB.prepare("SELECT photo_key,voice_key FROM messages WHERE request_id = ?")
       .bind(fields.requestId).first();
-    if (row?.photo_key !== photoKey) await env.PHOTOS.delete(photoKey);
+    if (!(photoKey && row?.photo_key === photoKey || voiceKey && row?.voice_key === voiceKey)) await discard();
     throw error;
   }
 }
 
-async function saveMessage(db, id, { requestId, visitorId, author, body, share, poster, personal }, photoKey, address) {
+async function saveMessage(db, id, { requestId, visitorId, author, body, share, poster, personal }, photoKey, address, voiceKey = null) {
   const result = await db.prepare(`
-    INSERT INTO messages (request_id, tree_id, visitor_id, author, body, share_ok, photo_key, photo_only, return_hash, poster_ok, personal_poster)
-    SELECT ?, id, ?, ?, ?, ?, ?, ?, ?, ?, ? FROM trees WHERE id = ?
+    INSERT INTO messages (request_id, tree_id, visitor_id, author, body, share_ok, photo_key, photo_only, return_hash, poster_ok, personal_poster, voice_key)
+    SELECT ?, id, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? FROM trees WHERE id = ?
     ON CONFLICT(request_id) DO NOTHING
-  `).bind(requestId, visitorId, author, body || "送来了一张照片", share, photoKey, Number(!body), address, poster, personal, id).run();
+  `).bind(requestId, visitorId, author, body || (voiceKey ? "送来了一段语音祝福" : "送来了一张照片"), share, photoKey, Number(!body && !voiceKey), address, poster, personal, voiceKey, id).run();
   if (result.meta.changes) return json({ saved: true }, 201);
   const retry = await db.prepare(`
     SELECT 1 FROM messages WHERE request_id = ? AND tree_id = ? AND visitor_id = ?
@@ -661,7 +681,7 @@ async function getMessages(db, id, before, publicOnly = false, special = false, 
   const { results } = await db.prepare(`
     SELECT id, body, created_at
       ${publicOnly ? ", author" : `, COALESCE((SELECT '匿名' || number FROM postal_anonymous WHERE message_id=messages.id), author) AS author,
-        photo_key IS NOT NULL AS has_photo, photo_only, poster_ok, (poster_ok OR personal_poster) AS can_make_poster,
+        photo_key IS NOT NULL AS has_photo, voice_key IS NOT NULL AS has_voice, photo_only, poster_ok, (poster_ok OR personal_poster) AS can_make_poster,
         return_hash IS NOT NULL AS can_reply,
         EXISTS(SELECT 1 FROM postal_replies WHERE message_id=messages.id) AS replied`}
       ${special ? ", (SELECT card FROM eve_orders WHERE receipt=messages.request_id AND sent=1) AS eve_card" : ""}
@@ -697,7 +717,7 @@ async function getRecords(db, kind, start, params) {
             ELSE '预设头像' END AS avatar_type,
        (SELECT COUNT(*) FROM messages WHERE tree_id = t.id) AS received,
        (SELECT MAX(created_at) FROM messages WHERE tree_id = t.id) AS latest`
-    : `m.id AS receipt, m.photo_only, m.photo_key IS NOT NULL AS has_photo,
+    : `m.id AS receipt, m.voice_key IS NOT NULL AS has_voice, m.photo_only, m.photo_key IS NOT NULL AS has_photo,
        CASE WHEN m.photo_only THEN 0 ELSE length(m.body) END AS characters`;
   const { results } = await db.prepare(`
     SELECT ${alias}.created_at, t.name, substr(t.id, 1, 8) AS code, ${fields}

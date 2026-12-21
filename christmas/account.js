@@ -1,4 +1,4 @@
-import { progress, resumeProgress, api, activityLink, postalAccount, saveAccount, savedTrees } from "./client.js?v=19";
+import { progress, resumeProgress, api, activityLink, postalAccount, saveAccount, savedTrees } from "./client.js?v=20";
 import { createTreeHref } from "./profile.js?v=5";
 
 async function passwordProof(username, password) {
@@ -12,7 +12,12 @@ async function passwordProof(username, password) {
   return Array.from(new Uint8Array(proof), n => n.toString(16).padStart(2, "0")).join("");
 }
 
-export function requestLogin(intent) {
+export async function welcome() {
+  if (postalAccount() || document.querySelector(".postal-auth-gate[open]")) return;
+  return requestLogin("进入圣诞邮局", true).catch(() => null);
+}
+
+export function requestLogin(intent, entry = false) {
   return new Promise((resolve, reject) => {
     if (!document.querySelector("link[data-postal-gate]")) {
       const style = document.createElement("link");
@@ -27,14 +32,17 @@ export function requestLogin(intent) {
     const host = document.createElement("div");
     const cancel = document.createElement("button");
     cancel.type = "button";
-    cancel.textContent = "返回修改";
+    cancel.textContent = entry ? "先看看" : "返回修改";
     dialog.append(host, cancel);
     document.body.append(dialog);
     cancel.onclick = () => dialog.close();
     dialog.oncancel = event => {
       if (cancel.disabled) event.preventDefault();
     };
+    const leave = () => dialog.close();
+    if (entry) window.addEventListener("hashchange", leave);
     dialog.onclose = () => {
+      window.removeEventListener("hashchange", leave);
       dialog.remove();
       reject(new Error("尚未" + intent + "，填写的内容还在本页。"));
     };
@@ -45,11 +53,13 @@ export function requestLogin(intent) {
       host.innerHTML = '<section><h1>欢迎来到圣诞邮局</h1><p></p><button type="button" class="button"></button></section>';
       host.querySelector("p").textContent = "谢谢你，成为枝间圣诞邮局的第 " + user.friendNumber + " 位朋友。";
       const next = host.querySelector("button");
-      next.textContent = "继续" + intent;
+      cancel.hidden = true;
+      dialog.oncancel = event => { event.preventDefault(); done(); };
+      next.textContent = entry ? "进入圣诞邮局" : "继续" + intent;
       next.onclick = done;
       next.focus();
     }
-    openAccount(host, null, null, finish, { intent, cancel }).catch(error => {
+    openAccount(host, null, null, finish, { intent, cancel, entry }).catch(error => {
       reject(error);
       dialog.close();
     });
@@ -79,8 +89,8 @@ export async function openAccount(app, currentId, onChange, onSignedIn, gate) {
   }
   box.innerHTML = `<p class="muted">枝间、提问箱和圣诞邮局共用一个账号。<br>游客也可以匿名提问。</p>
     <form id="postal-auth">
-      <label for="postal-user">邮箱或原账号</label>
-      <input id="postal-user" name="username" placeholder="请输入邮箱或原账号" inputmode="email" required autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" autocorrect="off">
+      <label for="postal-user">邮箱</label>
+      <input id="postal-user" name="username" placeholder="请输入邮箱" inputmode="email" required autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" autocorrect="off">
       <label for="postal-password">密码</label>
       <input id="postal-password" name="password" type="password" autocomplete="current-password" required minlength="10" maxlength="128" placeholder="至少 10 位，请单独设置">
       <p class="muted" id="postal-password-hint">新邮箱将自动注册。邮箱加密保存，仅管理员可查看。请核对邮箱并记好密码，暂不支持找回。</p>
@@ -105,15 +115,15 @@ export async function openAccount(app, currentId, onChange, onSignedIn, gate) {
   submit.before(note);
   note.hidden = !pending;
   if (gate) {
-    app.querySelector("h1").textContent = "登录后" + gate.intent;
+    app.querySelector("h1").textContent = gate.entry ? "注册 / 登录" : "登录后" + gate.intent;
     const description = document.createElement("p");
-    description.textContent = gate.intent === "种树" ? "新树自动存入账号，换手机也能找回。已有树的账号会直接打开原树。" :
+    description.textContent = gate.entry ? "登录后，换部手机也能找到你的树和回信。" : gate.intent === "种树" ? "新树自动存入账号，换手机也能找回。已有树的账号会直接打开原树。" :
       gate.intent === "送出祝福" ? "登录后可以收回信。选择匿名时，树主人看不到你的身份。" :
       "登录后继续，刚才写的内容会保留在本页。";
     box.querySelector(":scope > p")?.remove();
     box.before(description);
   }
-  submit.textContent = pending ? "登录并保存这棵树" : gate ? "登录并" + gate.intent : "登录 / 自动注册";
+  submit.textContent = pending ? "登录并保存这棵树" : gate && !gate.entry ? "登录并" + gate.intent : "登录 / 自动注册";
   form.onsubmit = async event => {
     event.preventDefault();
     if (submit.disabled) return;

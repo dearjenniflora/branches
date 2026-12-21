@@ -1,3 +1,4 @@
+import { voicePlayer, pauseVoice } from "../christmas/listen.js?v=1";
 import { api, mailbox, savedTrees } from "./letters.js?v=2";
 
 // Only a private tree session uses this module. No attachments go into gift data.
@@ -38,10 +39,10 @@ export function mountMail({ examples, toast, senderName, present, paint, spread 
   let currentLetter;
   reply.onclick = async () => {
     const entry = currentLetter;
-    if (!entry?.can_reply || showingExamples || !id || reply.disabled) return;
+    if (!entry || showingExamples || !id || reply.disabled) return;
     reply.disabled = true;
     try {
-      const {writeReply} = await import("../christmas/replies.js?v=4");
+      const {writeReply} = await import("../christmas/replies.js?v=5");
       if (viewer.open && currentLetter === entry) writeReply(id,tree.key,entry,reply);
     } catch { el("photoState").textContent = "暂时无法打开信纸，请重试。"; }
     finally { reply.disabled = false; }
@@ -198,7 +199,10 @@ export function mountMail({ examples, toast, senderName, present, paint, spread 
     } catch { toast("暂时取不到照片，请稍后再试。"); }
     finally { toggle.disabled = busy = false; }
   };
+  let voice;
   function clear() {
+    pauseVoice();
+    voice?.remove();
     ++reading;
     image.hidden = true;
     image.removeAttribute("src");
@@ -231,7 +235,7 @@ export function mountMail({ examples, toast, senderName, present, paint, spread 
     const row = rows[i];
     currentLetter = row;
     poster.hidden = showingExamples || !id;
-    reply.hidden = showingExamples || !id || !row.can_reply;
+    reply.hidden = showingExamples || !id || (!!row.eve_card && !row.can_reply);
     reply.textContent = row.replied ? "已回信" : "写回信";
     if (mark) mark(row);
     updateSeals();
@@ -241,6 +245,10 @@ export function mountMail({ examples, toast, senderName, present, paint, spread 
     viewer.querySelector(".row span").textContent = (history.length*batch+i+1) + " / " + (history.length*batch+rows.length) + (next && !limited ? "+" : "");
     present(i,row.author);
     viewer.scrollTop = el("letter").scrollTop = 0;
+    if (row.has_voice && id && !showingExamples) {
+      voice = voicePlayer(() => api(path+"voice?message="+row.id,{...auth,photo:true}));
+      el("words").before(voice);
+    }
     if (!row.has_photo) return;
     el("photoState").textContent = "正在取照片…";
     try {
