@@ -32,6 +32,6 @@ export const plantingText = {
   firstLine: "快来种下",
   secondLine: ["自己的", "圣诞树", "吧"],
   scan: "长按识别二维码",
-  invitation: () => "用邮箱注册或登录后种树",
+  invitation: null,
   prompt: "收下朋友的文字、照片和语音"
 };

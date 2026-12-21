@@ -1,5 +1,5 @@
 import { countVisit, progress } from "./client.js?v=16";
-import { posterSize, posterText, plantingText, treeStyles } from "./poster-config.js?v=6";
+import { posterSize, posterText, plantingText, treeStyles } from "./poster-config.js?v=7";
 
 import { avatarStyle, mountAvatarPicker } from "./profile.js?v=5";
 
@@ -235,12 +235,15 @@ function paintSharing(ctx, colors, qr, nickname, copy) {
   ctx.textBaseline = "middle";
   ctx.fillStyle = colors.white;
   ctx.font = `600 33px ${font}`;
-  ctx.fillText(copy.scan, textX, centerY - 36);
-  ctx.font = `400 30px ${font}`;
-  ctx.fillText(copy.invitation(nickname), textX, centerY + 2, width - textX - 76);
+  const invitation = copy.invitation?.(nickname);
+  ctx.fillText(copy.scan, textX, centerY - (invitation ? 36 : 20));
+  if (invitation) {
+    ctx.font = `400 30px ${font}`;
+    ctx.fillText(invitation, textX, centerY + 2, width - textX - 76);
+  }
   ctx.fillStyle = colors.gold;
   ctx.font = `400 24px ${captionFont}`;
-  ctx.fillText(copy.prompt, textX, centerY + 38, width - textX - 76);
+  ctx.fillText(copy.prompt, textX, centerY + (invitation ? 38 : 21), width - textX - 76);
 
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
@@ -355,11 +358,11 @@ export function mountPoster(section, inviteUrl, profile, edit, qrcodegen, savePr
     }
     help.textContent = planting ? "微信中请长按图片保存，或在手机浏览器打开邮局下载。" : inviteHelp;
     save.download = planting ? "枝间圣诞邮局-种树邀请.png" : "枝间圣诞邮局-分享海报.png";
-    output.alt = planting ? "快来种下自己的圣诞树吧，扫码注册或登录后种树" : "带好友留言二维码的分享海报";
+    output.alt = planting ? "快来种下自己的圣诞树吧，长按识别二维码" : "带好友留言二维码的分享海报";
     schedulePreview();
   });
   const glyphs = [plantingText.firstLine, ...plantingText.secondLine, plantingText.scan,
-    plantingText.invitation(), plantingText.prompt, posterText.firstLine, ...posterText.secondLine, posterText.scan,
+    plantingText.prompt, posterText.firstLine, ...posterText.secondLine, posterText.scan,
     posterText.invitation(""), posterText.brand].join("");
   const fonts = document.fonts?.load
     ? withTimeout(Promise.all([captionReady, ...[400, 600].map(weight =>
