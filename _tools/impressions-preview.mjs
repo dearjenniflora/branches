@@ -29,7 +29,7 @@ createServer(async (req,res)=>{
   try {
     if(req.headers.host!==new URL(origin).host || (req.headers.origin && req.headers.origin!==origin)) throw Error();
     let path=new URL(req.url,origin).pathname;
-    if(path==='/api' || path.startsWith('/christmas-api/account')){
+    if(path==='/api' || path.startsWith('/christmas-api/account') || path==='/christmas-api/alerts'){
       if(req.method==='POST' && req.headers.origin!==origin) throw Error();
       let body='';
       req.setEncoding('utf8');

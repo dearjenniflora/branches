@@ -37,8 +37,9 @@ const ticket=(()=>{
     c.drawImage(img,162,410,756,504);c.restore();
     c.beginPath();c.setLineDash([10,16]);c.lineWidth=3;c.strokeStyle="#d1bfa2";
     c.moveTo(109,950);c.lineTo(971,950);c.stroke();
-    line("扫码写下你对我的",334,1127,55,blue,456);
-    line("初印象和现印象",334,1222,65,blue,464);
+    line("扫码写下你对我的",334,1089,55,blue,456);
+    line("初印象和现印象",334,1183,65,blue,464);
+    line("也邀请我写给你吧！",334,1280,48,red,456);
     const pitch=Math.min(8,Math.floor(392/(code.size+8)));
     // Align the standard QR grid to whole modules at 1/2 and 3/8 scale.
     const left=Math.round(796-code.size*pitch/2),top=Math.round(1156-code.size*pitch/2);

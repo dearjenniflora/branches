@@ -40,11 +40,10 @@ function pop(title,html) {
   modal.querySelector(".close").onclick=()=>modal.close();
   modal.showModal();
 }
-function storageHint(created=false,grad=false) {
-  const u=api.account();
-  if (u) return "已登录枝间账号 "+esc(u.username)+"，可跨设备查看。";
-  if (created) return "这是访客"+(grad?"毕业册":"印象簿")+"，请用此浏览器在未登录时查看。<br>清除浏览器数据会失去访问权。";
-  return '访客'+(grad?'毕业册':'印象簿')+'仅凭本浏览器找回，清除数据会失去访问权。<br>想换设备查看？请先<a href="../#account" target="_blank" rel="noopener">登录枝间 ↗</a>';
+function storageHint(legacy=false) {
+  if(legacy)return '本机访客旧簿，仅限原浏览器查看。　<a href="#previous">其他旧簿</a>　<a href="#">回到账号</a>';
+  return '已登录枝间账号，可跨设备查看。　<a href="../#account">管理账号</a>'+
+    (api.hasPrevious()?'　<a href="#previous">本机访客旧簿</a>':'');
 }
 function cover(title="年末印象簿",y=year,sub="从初见到现在，我在你眼里变了吗？",grad=false) {
   return `<header class="cover"><div class="year">✦　${y}${grad?" 届":""}　✦</div>
@@ -64,7 +63,7 @@ function submit(handler) {
     form.inert=true;
     button.textContent="正在保存…";
     try { await handler(fields); }
-    catch (e) { note(e.message); }
+    catch (e) { if(e.status===401) return render(); note(e.message); }
     finally { form.inert=false; button.textContent=label; }
   };
 }
@@ -86,7 +85,7 @@ function landing(books,grad) {
     ${previous?'<div class="owned">翻开我的　'+previous+'</div>':""}
     <a class="sample" href="${grad?"#sample/graduation":"#sample"}"><span>来自 ${sample.name} 的印象</span><small>翻看示例 ↗</small>${pair(sample)}</a>
     <form>${grad?graduationForm:nickname}<button class="primary">${grad?"生成毕业册邀请海报":"生成邀请海报"}　→</button></form>
-    <p class="hint">${storageHint(false,grad)}</p>`);
+    <p class="hint">${storageHint()}</p>`);
   if (grad) {
     const select=root.querySelector("select");
     select.onchange=()=>{
@@ -185,7 +184,7 @@ function postcard() {
 function counters() {
   for (const input of root.querySelectorAll("textarea")) input.oninput=()=>input.previousElementSibling.textContent=input.value.length+" / 180";
 }
-function writeCard({mine,target,sent,received,allowed}) {
+function writeCard({mine,target,sent,received,allowed},legacy=false) {
   const grad=isGrad(target),who=esc(target.name);
   setScene(grad,false);
   if (mine?.id===target.id) return location.replace("#book/"+mine.id);
@@ -202,17 +201,17 @@ function writeCard({mine,target,sent,received,allowed}) {
     ${grad?'<label>毕业赠言（选填）<small>0 / 180</small><textarea name="wish" maxlength="180" rows="2" placeholder="毕业以后，我们约好…"></textarea></label>':""}
     ${mine?'<p>署名　<strong>'+esc(mine.name)+'</strong></p>':nickname}
     <button class="primary">${received?"送出回填":"送出印象，邀请 TA 回填"}　→</button></form>
-    <p class="hint">${!mine?"送出后将用这个昵称创建你的"+(grad?target.year+" 届毕业册":"印象簿")+"。<br>":""}${storageHint(!!mine,grad)}</p>`+
+    <p class="hint">${!mine?"送出后将用这个昵称创建你的"+(grad?target.year+" 届毕业册":"印象簿")+"。<br>":""}${storageHint(legacy)}</p>`+
     (mine?back:""));
   counters();
   const v=version;
   submit(async fields=>{
-    const {book}=await api.request("send",{...fields,id:target.id});
+    const {book}=await api.request("send",{...fields,id:target.id},legacy);
     if (v!==version) return;
     history.replaceState(null,"","#book/"+book.id);
     spread(cover("送到啦！",book.year,received?"你们交换了彼此眼中的模样。":"等一等，也许很快就有回信。",grad),
       `<h2>${who} 收到你的印象了</h2><p class="lead">${received?"你们的"+shortName(book)+"里各多了一页。":"TA 可以直接回填给你，回来翻开自己的"+shortName(book)+"就能看到。"}</p>
-      <button class="primary">翻开我的${shortName(book)}　→</button><p class="hint">${storageHint(true,grad)}</p>`);
+      <button class="primary">翻开我的${shortName(book)}　→</button><p class="hint">${storageHint(legacy)}</p>`);
     root.querySelector("button").onclick=render;
     scrollTo(0,0);
   });
@@ -229,7 +228,7 @@ function album({book,cards},focus,sample=false) {
     ${sample?'<p class="hint">以下为虚构示例，可以试试导出。</p>':'<p class="hint">'+(book.open?"仅自己可见":"已暂停接收新印象，朋友仍可回填")+'　<button id="refresh">刷新</button>'+(book.open?'　<button id="pause">暂停接收</button>':'')+'</p>'}
     ${cards.length?`<div class="tabs"><button aria-pressed="true">全部 ${cards.length}</button><button aria-pressed="false">待回填 ${pending}</button></div>`:""}
     <div id="list"></div>
-    <p class="hint">${sample?"":storageHint(true,grad)}</p>
+    <p class="hint">${sample?"":storageHint(book.legacy)}</p>
     </div>`;
   const list=root.querySelector("#list");
   function paint(filter) {
@@ -237,7 +236,7 @@ function album({book,cards},focus,sample=false) {
     list.innerHTML=cards.filter(c=>!filter||!c.replied).map(c=>`
       <article id="card${c.id}"><header><span class="avatar">${esc(sample?c.name.slice(-1):Array.from(c.name)[0])}</span>
       <div><strong>${esc(c.name)}</strong><time>${date(c.created_at)}</time></div>
-      ${c.replied?'<span class="mutual">✓ 已互填</span>':sample?'<span class="mutual">待回填</span>':'<a href="#write/'+c.sender+'">回填给 TA ↗</a>'}
+      ${c.replied?'<span class="mutual">✓ 已互填</span>':sample?'<span class="mutual">待回填</span>':'<a href="#write/'+c.sender+(book.legacy?"/previous":"")+'">回填给 TA ↗</a>'}
       <button class="export-one" data-card="${c.id}" aria-label="导出${esc(c.name)}写的印象">导出 ↓</button></header>
       ${pair(c)}</article>`).join("")||'<p class="empty">'+(filter?"都回填好啦！":grad?"还没有收到留言。<br>把邀请发给你的同桌吧。":"还没有收到印象。<br>把邀请发给最早认识你的那个人吧。")+'</p>';
   }
@@ -263,8 +262,8 @@ function album({book,cards},focus,sample=false) {
   if (sample) return;
   root.querySelector("#refresh").onclick=render;
   async function toggle() {
-    try { await api.request("toggle",{id:book.id,open:!book.open});render(); }
-    catch (e) { note(e.message); }
+    try { await api.request("toggle",{id:book.id,open:!book.open},book.legacy);render(); }
+    catch (e) { if(e.status===401) return render(); note(e.message); }
   }
   root.querySelector("#invite").onclick=()=>book.open?invite(book):toggle();
   if (book.open) root.querySelector("#pause").onclick=()=>{
@@ -276,6 +275,24 @@ function album({book,cards},focus,sample=false) {
     invite(book);
   } else if (/^\d+$/.test(focus)) document.getElementById("card"+focus)?.scrollIntoView({block:"center"});
 }
+async function loginFirst(mode) {
+  const grad=mode==="graduation";
+  const writing=mode==="write"||mode==="postcard";
+  const intent=writing?"互写印象":grad?"打开毕业册":"打开印象簿";
+  setScene(grad,!writing);
+  spread(grad?cover("毕业纪念册",cohort,"从开学那天，到毕业这天。",true):cover(),
+    `<div class="account-entry"><h2>登录后${intent}</h2>
+      <div id="auth">正在打开登录页…</div>
+      <button type="button" class="text example">翻看示例 ↗</button></div>`);
+  const host=root.querySelector("#auth"),sample=root.querySelector(".example"),v=version;
+  sample.onclick=()=>location.hash=grad?"sample/graduation":"sample";
+  const {signInFirst}=await import("../assets/invite-login.js?v=1");
+  if(v!==version)return;
+  const description=mode==="postcard"?"登录后写张印象卡，保存成图片发给朋友。":writing?
+    "登录后继续这份邀请，朋友只会看到你的署名和留言。":
+    "使用枝间账号登录，换设备也能查看收到的印象。";
+  await signInFirst(host,sample,intent,description,()=>{if(v===version)render()});
+}
 async function render() {
   const v=++version;
   modal.close();
@@ -283,14 +300,27 @@ async function render() {
   scrollTo(0,0);
   const [mode,id,focus]=location.hash.slice(1).split("/");
   try {
+    if (!api.account() && mode!=="sample") return await loginFirst(mode);
     if (mode==="postcard") return postcard();
     if (mode==="sample") {
       const grad=id==="graduation";
       return album({book:{year:grad?cohort:year,name:"我",kind:grad?"graduation":"annual"},cards:grad?classmates:demo},null,true);
     }
+    if (mode==="previous") {
+      const old=await api.books(true);
+      if(v!==version)return;
+      setScene(false,false);
+      const links=old.map(b=>`<a class="text" href="#book/${b.id}">${b.year} · ${esc(b.name)}的${shortName(b)} ↗</a>`).join("");
+      root.innerHTML=`<div class="album"><h2>本机访客旧簿</h2>
+        <p class="lead">${old.length?"旧簿保留在原浏览器里，可以查看、回填和导出。":"这个浏览器里没有旧簿。"}</p>
+        ${links}<a class="text" href="#">回到账号 →</a></div>`;
+      return;
+    }
     if (mode==="write") {
-      const visit=await api.request("visit",{id});
-      if (v===version) writeCard(visit);
+      const legacy=focus==="previous";
+      const visit=await api.request("visit",{id},legacy);
+      if(legacy&&!visit.received)throw new Error("请从本机旧簿中的留言回填。");
+      if (v===version) writeCard(visit,legacy);
     } else if (mode==="book") {
       const data=await api.readAll(id);
       if (v===version) album(data,focus);
@@ -305,6 +335,7 @@ async function render() {
     }
   } catch(e) {
     if (v!==version) return;
+    if(e.status===401&&!api.account())return loginFirst(mode);
     root.innerHTML='<section class="error"><h2>没能翻开这一页</h2><p>'+esc(e.message)+'</p><button class="outline">重试</button>　<a href="../#mine">我的邀请 ↗</a></section>';
     root.querySelector("button").onclick=render;
   }

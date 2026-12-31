@@ -52,7 +52,7 @@ blockquote{border-left:5px solid #fc6635;margin:20px 0;padding-left:16px;font:60
 header{height:64px;width:92%}.brand{font-size:18px;gap:5px}.brand i{font-size:24px}
 nav{gap:2px;font-size:13px}nav button{padding:5px 8px}main{width:min(89%,420px);display:flex;flex-direction:column;gap:26px;margin:24px auto 8px}canvas{width:min(95%,40svh);transform:rotate(-2deg);filter:drop-shadow(3px 4px 0 var(--ink))}section{width:100%}
 h1{font-size:30px;margin:5px 0 10px}.tag{font-size:11px}p{margin-bottom:14px;font-size:14px}label,.label{margin-top:12px}.actions{margin-top:17px}
-main:not([data-screen="invite"]):not([data-screen="story"]) canvas{display:none}
+main:not([data-screen="invite"]):not([data-screen="story"]):not([data-screen="sign-in"]) canvas{display:none}
 main[data-screen="invite"] .intro{display:none}
 main[data-screen="invite"] #idea{display:none}
 main[data-screen="invite"] .idea{background:none;border:0;margin:0;padding:0}
@@ -89,3 +89,14 @@ dialog{overflow:auto}
 main[data-screen=invite] p{margin-bottom:12px}
 main[data-screen=invite] h1{font-size:clamp(28px,3vw,39px)}
 main[data-screen=share] p{margin-bottom:8px}
+
+main[data-screen="sign-in"] #auth .button{padding:12px}
+main[data-screen="sign-in"] #auth #postal-password-hint{display:block;font-size:12px;line-height:1.6}
+@media(max-width:740px){
+ main[data-screen="sign-in"]{align-items:stretch;gap:18px}
+ main[data-screen="sign-in"] canvas{display:block;width:min(36vw,20svh);align-self:center}
+ main[data-screen="sign-in"] h1{font-size:25px}
+ main[data-screen="sign-in"] .tag{display:none}
+ main[data-screen="sign-in"] #auth p{font-size:13px;line-height:1.55}
+}
+@media(max-height:660px) and (max-width:740px){main[data-screen="sign-in"] canvas{display:none}}

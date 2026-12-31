@@ -76,6 +76,7 @@ export async function impressions(db, body, owner, headers) {
   `).bind(target.id,mine.id,target.id,mine.id).first();
   const allowed = Boolean(target?.open || exchange?.received);
   if (operation==="visit") return send({target,mine,sent:!!exchange?.sent,received:!!exchange?.received,allowed});
+  if (body.legacy===true && !exchange?.received) return error("旧簿仅可回填已收到的留言。",403);
   if (self) return error("不能给自己写印象。");
   const first = clean(body.first,180), now = clean(body.now,180);
   const wish=graduation?clean(body.wish,180):"";

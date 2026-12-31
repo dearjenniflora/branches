@@ -123,10 +123,16 @@ export default {
           if (!username) return json({ error: "请重新登录" }, 401, corsHeaders);
         }
         if (body.action === "impressions") {
-          const key = username ? "account/"+username :
-            typeof body.device === "string" && /^[a-f0-9]{64}$/.test(body.device) ? "device/"+body.device : null;
+          if (!username) return json({error:"请先登录枝间。"},401,corsHeaders);
+          // A prior browser key can reopen its own existing books only. Never attach it to an account.
+          let key="account/"+username;
+          if (body.legacy===true) {
+            if (body.operation==="create" || typeof body.device!=="string" || !/^[a-f0-9]{64}$/.test(body.device))
+              return json({error:"请用创建旧簿的浏览器打开。"},403,corsHeaders);
+            key="device/"+body.device;
+          }
           try {
-            return await impressions(env.DB, body, key && await sha256("impressions/"+key), corsHeaders);
+            return await impressions(env.DB, body, await sha256("impressions/"+key), corsHeaders);
           } catch {
             return json({error:"印象簿暂时无法打开，请稍后重试。"}, 503, corsHeaders);
           }

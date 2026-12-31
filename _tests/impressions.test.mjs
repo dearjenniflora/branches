@@ -7,11 +7,12 @@ function setup() {
   const env={
     DB:store([new URL("../migrations/004_impressions.sql",import.meta.url),new URL("../migrations/008_graduation.sql",import.meta.url)]),
     ACCOUNTS:{fetch(req){
-      const ok=req.headers.get("Authorization")==="Bearer valid";
-      return Response.json(ok?{username:"小禾"}:{},{status:ok?200:401});
+      const auth=req.headers.get("Authorization")||"";
+      const ok=auth==="Bearer valid"||/^Bearer test-[0-9a-f]{64}$/.test(auth);
+      return Response.json(ok?{username:auth==="Bearer valid"?"小禾":auth.slice(7)}:{},{status:ok?200:401});
     }}
   };
-  async function call(device,operation,fields={},status=200,session="") {
+  async function call(device,operation,fields={},status=200,session="test-"+device) {
     const headers={"Content-Type":"application/json"};
     if(session)headers.Authorization="Bearer "+session;
     const request=new Request("https://example.org/",{
@@ -113,4 +114,29 @@ test("graduation exchanges use the invitation cohort, independently of year-end 
   assert.equal((await call(a,"read",{id})).cards[0].replied,1);
   assert.equal((await call(a,"read",{id:annual.id})).cards[0].replied,0);
   assert.equal((await call(b,"read",{id:bGrad.id})).cards[0].wish,"");
+});
+
+test("impression operations require a signed-in user, even with a browser key",async()=>{
+  const {call}=setup();
+  for(const operation of ["books","read","create","send","visit","toggle"]){
+    await call(a,operation,{...card,legacy:true},401,"");
+    await call(a,operation,{...card},401,"expired");
+  }
+  await call(a,"create",{...card,legacy:true},403);
+  const {book}=await call(a,"create",card);
+  await call(b,"send",{...card,id:book.id,legacy:true},403);
+});
+test("legacy ownership stays on the original device after login",async()=>{
+  const {call,env}=setup();
+  const hash=Buffer.from(await crypto.subtle.digest("SHA-256",new TextEncoder().encode("impressions/device/"+a))).toString("hex");
+  const id="e".repeat(32),year=new Date(Date.now()+8*3600000).getUTCFullYear();
+  await env.DB.prepare("INSERT INTO impression_books(id,owner_hash,year,name) VALUES (?,?,?,?)").bind(id,hash,year,"旧簿").run();
+  const {book}=await call(b,"send",{...card,id});
+  await call(a,"read",{id},403);
+  await call(c,"read",{id,legacy:true},403);
+  assert.equal((await call(a,"books",{legacy:true})).books[0].id,id);
+  assert.equal((await call(a,"read",{id,legacy:true})).cards.length,1);
+  await call(a,"send",{...card,id:book.id,legacy:true});
+  assert.equal((await call(b,"read",{id:book.id})).cards[0].replied,1);
+  assert.equal((await call(a,"books")).books.length,0);
 });

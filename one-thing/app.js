@@ -71,15 +71,31 @@ async function login(intent,done){
  if(desc?.tagName==='P')desc.textContent='与圣诞邮局共用枝间账号。换手机登录也能找到纸条和回信。';
  const submit=host.querySelector('[type=submit]');
  if(submit)submit.textContent='登录 / 自动注册';
- host.querySelector('#postal-user')?.focus({preventScroll:true});
+ const email=host.querySelector('#postal-user');
+ if(email){email.type='email';email.focus({preventScroll:true})}
 }
 function gate(intent){
  show('gate',tag('一件小事　/　2027')+'<h1>'+esc(state.owner||'朋友')+'的邀请</h1><p>登录后'+intent+'，就能在枝间收件箱等到后续。署名留空，对方看不到你的身份。</p>'+buttons(act('login','注册 / 登录','primary')));
  listen('login',()=>login(intent,route));
  return login(intent,route).catch(()=>toast('暂时无法加载登录表单，请重试。'))
 }
+async function startInvitation(){
+ const seq=rev;
+ show('sign-in',tag('人生支线票　/　2027')+'<h1>登录后创建<mark>邀请票</mark></h1><div id="auth">正在打开登录页…</div>'+act('sample','看一封回信 ↗'));
+ const host=$('#auth'),sample=$('#sample');
+ sample.onclick=()=>goto('#sample');
+ try{
+  const {signInFirst}=await import('../assets/invite-login.js?v=1');
+  await signInFirst(host,sample,'创建邀请票','使用枝间账号，换设备也能找到朋友写的小事和你的回信。',()=>{if(seq===rev)route()});
+ }catch{
+  if(seq!==rev)return;
+  host.innerHTML='<p>暂时无法打开登录页。</p>'+act('retry','重新加载','primary');
+  $('#retry').onclick=route;
+ }
+}
 function create(){
  Object.assign(state,{owner:'',hint:Math.floor(Math.random()*prompts.length),art:1,url:''});
+ if(!postalAccount())return startInvitation();
  show('invite',`<div class="intro">${tag('人生支线票　 /　2027')}<h1>请朋友给你的 2027<br><mark>安排一件小事吧！</mark></h1></div>
  <p>朋友扫码写下小事。等你做了，给 TA 寄一封回信，讲讲那天的故事。</p>
  <label for="owner">我的署名</label><input id="owner" maxlength="10" placeholder="朋友怎么称呼你？">
@@ -178,6 +194,10 @@ async function route(){
  let [role,id,extra,token]=location.hash.slice(1).split('/');
  document.querySelectorAll('nav a').forEach(el=>el.classList.toggle('current',el.hash===(!role||role==='new'?'#new':'#mine')));
  if(!role||role==='new')return create();
+ if(!postalAccount()&&role!=='sample'&&role!=='restore'){
+  if(role==='mine')return gate('查看我的 2027');
+  if(role==='i')return gate('写纸条');
+ }
  if(role==='mine')return mine().catch(e=>{if(seq===rev){if(e.status===401)return gate('查看我的 2027');show('list','<p>'+esc(e.message)+'</p>'+act('refresh','再试一次'));listen('refresh',route)}});
  if(role==='sample'){Object.assign(state,{owner:'',url:''});return letter(null,demo)}
  const restore=role==='restore';

@@ -229,3 +229,19 @@ dialog:has(.poster-panel) .close{width:40px;height:40px;right:6px;top:6px;line-h
   dialog:has(.poster-panel){padding-block:10px 5px}
   .poster-panel img{margin-top:8px}
 }
+
+.account-entry :is(.eyebrow,h1){display:none}
+.account-entry #postal-member{margin-top:16px}
+.account-entry #auth p{margin:7px 0 12px;color:var(--muted);font-size:14px}
+.account-entry #auth .muted{font-size:12px;line-height:1.6}
+.account-entry #auth .form-status:not(:empty){color:var(--red)}
+.account-entry #auth input+label{margin-top:12px}
+.account-entry .example{margin:12px auto 0}
+@media(max-width:790px){
+  .spread:has(.account-entry) .cover{display:grid;grid-template-columns:1fr 35%;padding:12px 0;text-align:left}
+  .spread:has(.account-entry) .cover h1{font-size:23px;justify-self:start;margin:0;align-self:start}
+  .spread:has(.account-entry) .cover .year{align-self:end}
+  .spread:has(.account-entry) .cover p{display:none}
+  .spread:has(.account-entry) .cover img{grid-area:1/2/3/3;width:100%}
+  .spread:has(.account-entry) .page{padding-block:16px}
+}
