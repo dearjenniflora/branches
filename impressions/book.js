@@ -11,12 +11,12 @@ const art=grad=>grad?'<img class="cats" src="graduation.jpg" alt="两只戴着�
 function setScene(grad,switchable=true) {
   document.body.classList.toggle("graduation",grad);
   document.title=(grad?"毕业纪念册":"年末印象簿")+" · 枝间";
-  document.querySelector('meta[name=theme-color]').content=grad?"#e1efe2":"#eeeaff";
+  document.querySelector('meta[name=theme-color]').content=grad?"#e1efe2":"#e4edf8";
   const picker=document.querySelector(".editions");
   picker.hidden=!switchable;
   picker.querySelectorAll("a").forEach((a,i)=>a.setAttribute("aria-current",!!i===grad?"page":"false"));
 }
-const cats = '<img class="cats" src="snapshots.svg" alt="初见时害羞，熟悉后戴着墨镜开派对的小猫">';
+const cats = '<img class="cats" src="friends.jpg" alt="两只围着围巾的小猫一起写印象簿">';
 const nickname = '<label class="nickname">你的昵称<input required maxlength="16" name="name" autocomplete="nickname" placeholder="朋友们怎么称呼你？"></label>';
 const demo = [
   ["小A","总戴着耳机坐在最后一排，感觉很难搭话。","现在我一戴耳机，你就凑过来问：“分我一只？”"],
@@ -43,7 +43,6 @@ function pop(title,html) {
 function storageHint(created=false,grad=false) {
   const u=api.account();
   if (u) return "已登录枝间账号 "+esc(u.username)+"，可跨设备查看。";
-  if (!grad) return created?"访客印象簿仅在此浏览器可见，清除数据会失去访问权。":'访客只能用此浏览器查看，清除数据会失去访问权。<br>换设备查看请先<a href="../#account" target="_blank" rel="noopener">登录枝间 ↗</a>';
   if (created) return "这是访客"+(grad?"毕业册":"印象簿")+"，请用此浏览器在未登录时查看。<br>清除浏览器数据会失去访问权。";
   return '访客'+(grad?'毕业册':'印象簿')+'仅凭本浏览器找回，清除数据会失去访问权。<br>想换设备查看？请先<a href="../#account" target="_blank" rel="noopener">登录枝间 ↗</a>';
 }
@@ -74,110 +73,88 @@ function pair(card) {
     <section><b>现印象</b><p>${esc(card.now)}</p></section></div>`+
     (card.wish?`<div class="wish"><b>毕业赠言</b><p>${esc(card.wish)}</p></div>`:"");
 }
-function annualLanding(books) {
-  const previous=books.map(b=>`<a href="#book/${b.id}">${b.year} 年印象簿 ↗</a>`).join("　");
-  root.innerHTML=`<section class="party">
-    <a href="#sample" class="preview" aria-label="翻看印象簿示例"><canvas width="1080" height="1440" role="img" aria-label="初印象和现印象跨年邀请函示例"></canvas></a>
-    <div class="create">
-      <h1>跨年夜，<br>来互写<mark>印象</mark>吧！</h1>
-      <p class="lead">朋友扫码写给你，你也能回填给 TA。<br>每份都能单独保存，也能整本导出。</p>
-      ${previous?'<div class="owned">翻开我的　'+previous+'</div>':""}
-      ${ticket.buttons()}
-      <form>${nickname}<button class="primary">生成我的邀请海报　↗</button></form>
-      <p class="hint">${storageHint()}</p>
-      <a class="sample" href="#sample">看看小A、小B、小C 写了什么 ↗</a>
-    </div>
-  </section>`;
-  const canvas=root.querySelector("canvas");
-  const preview=()=>ticket.paint(canvas,year).catch(()=>canvas.parentElement?.remove());
-  ticket.bind(root,preview);
-  preview();
-  const v=version;
-  submit(async fields=>{
-    const {book}=await api.request("create",{...fields,year,kind:"annual"});
-    if (version===v) location.hash="book/"+book.id+"/invite";
-  });
-}
 function landing(books,grad) {
   setScene(grad);
-  if (!grad) return annualLanding(books);
-  const sample=classmates[0];
+  const sample=grad?classmates[0]:demo[0];
   const years=Array.from({length:year+9-1900},(_,i)=>year+8-i);
   const graduationForm=`<div class="class-form">${nickname.replace("朋友们怎么称呼你？","同学怎么叫你？")}
     <label>毕业年份<select name="year">${years.map(y=>`<option value="${y}" ${y===cohort?"selected":""}>${y} 届</option>`).join("")}</select></label></div>`;
-  const previous=books.map(b=>`<a href="#book/${b.id}">${b.year} 届毕业册 ↗</a>`).join("　");
-  spread(cover("毕业纪念册",cohort,"从开学那天，到毕业这天。",true),
-    `<h2>给同学留一页</h2>
-    <p class="lead">互填初印象和现印象，留一句毕业赠言。</p>
+  const previous=books.map(b=>`<a href="#book/${b.id}">${b.year}${grad?" 届毕业册":" 年印象簿"} ↗</a>`).join("　");
+  spread(grad?cover("毕业纪念册",cohort,"从开学那天，到毕业这天。",true):cover(),
+    `<h2>${grad?"给同学留一页":"收集朋友眼中的我"}</h2>
+    <p class="lead">${grad?"互填初印象和现印象，留一句毕业赠言。":"发给朋友互填，年末一键导出整本印象簿。"}</p>
     ${previous?'<div class="owned">翻开我的　'+previous+'</div>':""}
-    <a class="sample" href="#sample/graduation"><span>来自 ${sample.name} 的印象</span><small>翻看示例 ↗</small>${pair(sample)}</a>
-    <form>${graduationForm}<button class="primary">邀请同学写毕业册　→</button></form>
+    <a class="sample" href="${grad?"#sample/graduation":"#sample"}"><span>来自 ${sample.name} 的印象</span><small>翻看示例 ↗</small>${pair(sample)}</a>
+    <form>${grad?graduationForm:nickname}<button class="primary">${grad?"邀请同学写毕业册":"生成我的邀请"}　→</button></form>
     <p class="hint">${storageHint(false,grad)}</p>`);
-  const select=root.querySelector("select");
-  select.onchange=()=>{
-    root.querySelector(".year").textContent="✦　"+select.value+" 届　✦";
-    const known=books.find(b=>b.year===Number(select.value));
-    const input=root.querySelector("input");
-    input.disabled=!!known;
-    input.value=known?.name || input.dataset.draft || "";
-    root.querySelector("form button").textContent=known?"翻开我的毕业册　→":"邀请同学写毕业册　→";
-  };
-  root.querySelector("input").oninput=e=>e.target.dataset.draft=e.target.value;
-  select.onchange();
+  if (grad) {
+    const select=root.querySelector("select");
+    select.onchange=()=>{
+      root.querySelector(".year").textContent="✦　"+select.value+" 届　✦";
+      const known=books.find(b=>b.year===Number(select.value));
+      const input=root.querySelector("input");
+      input.disabled=!!known;
+      input.value=known?.name || input.dataset.draft || "";
+      root.querySelector("form button").textContent=known?"翻开我的毕业册　→":"邀请同学写毕业册　→";
+    };
+    root.querySelector("input").oninput=e=>e.target.dataset.draft=e.target.value;
+    select.onchange();
+  }
   const v=version;
   submit(async fields=>{
-    const y=Number(fields.year);
+    const y=grad?Number(fields.year):year;
     const known=books.find(b=>b.year===y);
     if (known) {location.hash="book/"+known.id;return;}
-    const {book}=await api.request("create",{...fields,year:y,kind:"graduation"});
+    const {book}=await api.request("create",{...fields,year:y,kind:grad?"graduation":"annual"});
     if (version===v) location.hash="book/"+book.id+"/invite";
   });
-}
-function poster(book,url,local) {
-  pop("跨年邀请海报",`<div class="studio">
-    <img alt="正在生成专属邀请海报…" width="1080" height="1440">
-    ${ticket.buttons()}
-    <a class="primary save" hidden download="${book.year}-跨年邀请.png">保存海报 ↓</a>
-    <p class="hint">${local?"本机预览，二维码仅供本机测试":"也可以长按图片保存，朋友扫码就能写给你。"}</p>
-    <div class="link-row"><input readonly aria-label="邀请链接" value="${esc(url)}"><button class="copy">复制链接</button></div>
-    <button class="text share" hidden>分享链接 ↗</button>
-  </div>`);
-  const studio=modal.querySelector(".studio"),img=studio.querySelector("img"),save=studio.querySelector(".save");
-  let seq=0;
-  async function refresh(){
-    const current=++seq;
-    save.hidden=true;
-    img.hidden=false;
-    img.removeAttribute("src");
-    try{
-      const canvas=await ticket.paint(document.createElement("canvas"),book.year,book.name,url);
-      if(current!==seq||!studio.isConnected)return;
-      save.href=img.src=canvas.toDataURL("image/png");
-      img.alt=book.name+"的跨年邀请海报";
-      save.hidden=false;
-    }catch{
-      if(current!==seq)return;
-      img.hidden=true;
-      studio.querySelector(".hint").textContent="海报暂时无法生成，请复制下方链接邀请朋友。";
-    }
-  }
-  ticket.bind(studio,refresh);
-  refresh();
 }
 function invite(book) {
   const url=new URL("#write/"+book.id,location.href).href;
   const local=["localhost","127.0.0.1"].includes(location.hostname);
   const grad=isGrad(book);
   const message=grad?"从开学到毕业，我在你眼里变了吗？来我的 "+book.year+" 届毕业册留一页，我也可以回填给你。":"刚认识我的时候，你觉得我是个什么样的人？现在呢？写给我，我也可以回填给你。";
-  if(!grad) poster(book,url,local);
-  else pop("邀请同学写毕业册",`<p>${message}</p>
-    <input readonly aria-label="邀请链接" value="${esc(url)}"><p class="hint">${local?"本机预览链接，请用本机另一浏览器或无痕窗口试填。":"链接显示你的昵称和届别，只有你能读到留言。"}</p>
+  pop(grad?"邀请同学写毕业册":"邀请朋友写印象",`<p>${message}</p>
+    <input readonly aria-label="邀请链接" value="${esc(url)}"><p class="hint">${local?"本机预览链接，请用本机另一浏览器或无痕窗口试填。":grad?"链接显示你的昵称和届别，只有你能读到留言。":"链接只展示你的昵称。收到的印象仅你可读。"}</p>
     <button class="primary copy">复制邀请链接</button><button class="text share" hidden>分享给朋友 ↗</button>`);
+  if (!grad) {
+    modal.insertAdjacentHTML("beforeend",`<button class="text poster">生成跨年邀请海报 ↓</button>
+      <div class="keepsake export-settings" hidden>
+        <label>海报配色<select class="export-scope"><option>冬日蓝</option><option>暖莓红</option><option>松柏绿</option></select></label>
+        <img alt="跨年邀请海报" width="1080" height="1440" style="display:block;max-width:38dvh;margin:0 auto" hidden>
+        <a class="primary save" hidden download="${book.year}-跨年邀请.png">保存海报 ↓</a>
+        <p class="hint"></p>
+      </div>`);
+    const panel=modal.querySelector(".keepsake"),open=modal.querySelector(".poster");
+    const img=panel.querySelector("img"),save=panel.querySelector(".save"),hint=panel.querySelector(".hint");
+    const select=panel.querySelector("select");
+    let revision=0;
+    async function refresh(){
+      const current=++revision;
+      open.hidden=true;
+      panel.hidden=false;
+      img.hidden=save.hidden=true;
+      hint.textContent="正在生成海报…";
+      try {
+        const canvas=await ticket.paint(document.createElement("canvas"),book.year,book.name,url,select.selectedIndex);
+        if (current!==revision||!panel.isConnected||!modal.open) return;
+        save.href=img.src=canvas.toDataURL("image/png");
+        img.hidden=save.hidden=false;
+        hint.textContent=local?"本机预览，二维码仅供本机测试。":"也可以长按图片保存。";
+        save.scrollIntoView({block:"nearest"});
+      } catch {
+        if(current!==revision)return;
+        hint.textContent="暂时无法生成海报，可以复制邀请链接。";
+        open.hidden=false;
+      }
+    }
+    select.onchange=open.onclick=refresh;
+  }
   const input=modal.querySelector("input");
   input.onclick=()=>input.select();
   modal.querySelector(".copy").onclick=async()=>{
-    try { await navigator.clipboard.writeText(url); modal.querySelector(".copy").textContent="已复制 ✓"; }
-    catch { input.focus();input.select();modal.querySelector(".copy").textContent="请长按复制"; }
+    try { await navigator.clipboard.writeText(url); modal.querySelector(".copy").textContent="邀请链接已复制 ✓"; }
+    catch { input.focus();input.select();modal.querySelector(".copy").textContent="已选中，请长按复制链接"; }
   };
   if (!local && navigator.share) {
     const share=modal.querySelector(".share");
@@ -226,9 +203,9 @@ function writeCard({mine,target,sent,received,allowed}) {
   }
   spread(cover(bookName(target),target.year,received?"这一次，换你写给我。":grad?"还记得我们第一次坐在同一间教室吗？":"刚认识我的那天，你还记得吗？",grad),
     `<h2>${received?"回填给":"写给"} ${who}</h2>
-    <p class="lead">只有 ${who} 能查看和导出你的留言。</p>
-    <form><div class="pair writing">${field("first","初印象",grad?"刚开学那会儿…":"刚认识你时…")}
-    ${field("now","现印象",grad?"快毕业了，才发现…":"熟了才发现…")}</div>
+    <p class="lead">写下的印象只有 ${who} 能看和导出。</p>
+    <form><div class="pair writing">${field("first","初印象",grad?"刚开学那会儿…":"初见时，觉得 TA…")}
+    ${field("now","现印象",grad?"快毕业了，才发现…":"熟悉以后，发现 TA…")}</div>
     ${grad?'<label>毕业赠言（选填）<small>0 / 180</small><textarea name="wish" maxlength="180" rows="2" placeholder="毕业以后，我们约好…"></textarea></label>':""}
     ${mine?'<p>署名　<strong>'+esc(mine.name)+'</strong></p>':nickname}
     <button class="primary">${received?"送出回填":"送出印象，邀请 TA 回填"}　→</button></form>
@@ -254,7 +231,7 @@ function album({book,cards},focus,sample=false) {
   root.innerHTML=`<div class="album">
     <header class="summary"><div><div class="year">${book.year}${grad?" 届":""}　/　${sample?"示例"+shortName(book):bookName(book)}</div>
     <h1>${esc(book.name)}的${shortName(book)}</h1><p>收到 <strong>${cards.length}</strong> 份印象　·　已互填 <strong>${cards.length-pending}</strong> 份</p></div>${art(grad)}</header>
-    <div class="actions">${sample?`<a class="primary" href="#${grad?"graduation":""}">创建我的${shortName(book)} →</a>`:'<button class="primary" id="invite">'+(book.open?(grad?"邀请同学":"邀请海报 ↗"):"恢复接收")+'</button>'}
+    <div class="actions">${sample?`<a class="primary" href="#${grad?"graduation":""}">创建我的${shortName(book)} →</a>`:'<button class="primary" id="invite">'+(book.open?(grad?"邀请同学":"邀请朋友"):"恢复接收")+'</button>'}
     <button class="outline" id="export" ${cards.length?"":"disabled"}>导出印象 ↓</button></div>
     ${sample?'<p class="hint">以下为虚构示例，可以试试导出。</p>':'<p class="hint">'+(book.open?"仅自己可见":"已暂停接收新印象，朋友仍可回填")+'　<button id="refresh">刷新</button>'+(book.open?'　<button id="pause">暂停接收</button>':'')+'</p>'}
     ${cards.length?`<div class="tabs"><button aria-pressed="true">全部 ${cards.length}</button><button aria-pressed="false">待回填 ${pending}</button></div>`:""}
