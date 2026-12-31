@@ -74,27 +74,30 @@ async function paintPage(book,pages,n,hide) {
   canvas.width=1080;canvas.height=page.height;
   const ctx=canvas.getContext("2d");
   const grad=isGrad(book);
-  const blue=grad?"#276754":"#315b91",ink=grad?"#22483f":"#263f61",red=grad?"#a34827":"#b44c40";
+  const blue=grad?"#276754":"#4634d4",ink=grad?"#22483f":"#211932",red=grad?"#a34827":"#aa1c52";
   function type(text,x,y,font,color=ink,width=940) {
     ctx.fillStyle=color;ctx.font=font;ctx.fillText(text,x,y,width);
   }
   function box(x,y,w,h,r,color) {
     ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();
   }
-  box(0,0,1080,page.height,0,grad?"#d8ecdc":"#d4e5f8");
+  box(0,0,1080,page.height,0,grad?"#d8ecdc":"#dcd4ff");
   box(25,25,1030,page.height-50,30,"#fffbf2");
-  const img=document.querySelector(".summary img");
+  const direct=book.kind==="postcard";
+  const img=document.querySelector(direct?".cover img":".summary img");
   try {
     await img.decode();
     ctx.save();
-    ctx.filter="brightness(1.075)";
-    ctx.globalCompositeOperation="multiply";
-    ctx.drawImage(img,638,63,365,243);
+    if (grad) {
+      ctx.filter="brightness(1.075)";
+      ctx.globalCompositeOperation="multiply";
+      ctx.drawImage(img,638,63,365,243);
+    } else ctx.drawImage(img,618,76,390,220);
     ctx.restore();
   } catch { /* Keep the text export available without the illustration. */ }
   type("✦  "+book.year+(grad?" 届":"")+"    /    枝 间",82,113,"bold 31px serif",red);
-  type(bookName(book),78,200,'bold 76px "Songti SC",serif');
-  type(book.name+"收到的印象",82,269,'36px "PingFang SC",sans-serif',blue,524);
+  type(direct?"跨年印象卡":bookName(book),78,200,grad?'bold 76px "Songti SC",serif':'bold 76px sans-serif');
+  type(direct?"从初见到现在，我眼里的你":book.name+"收到的印象",82,269,'36px "PingFang SC",sans-serif',blue,524);
   let y=330;
   for (const entry of page.entries) {
     box(72,y,930,2,1,"#d1d7dd");
@@ -111,7 +114,7 @@ async function paintPage(book,pages,n,hide) {
     for (const [index,{key,lines}] of entry.columns.entries()) {
       const x=index===0?82:568;
       const first=key==="first";
-      box(x,y+107,127,55,10,grad?(first?"#dfefdc":"#ffe7c2"):(first?"#dbe9fa":"#ffe2d9"));
+      box(x,y+107,127,55,10,grad?(first?"#dfefdc":"#ffe7c2"):(first?"#e0d9ff":"#ffe0eb"));
       type(impressionLabels[key],x+17,y+146,"bold 31px sans-serif",first?blue:red);
       for (const [row,line] of lines.entries()) {
         type(line,x,y+218+row*56,exportFont,ink,entry.width);

@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="610" viewBox="0 0 1080 610">
+<defs>
+ <g id="spark" fill="#fffbe9"><path d="M0-41Q5-4 35 0Q5 3 0 41Q-4 4-35 0Q-5-4 0-41"/></g>
+ <path id="star" d="M0-52 16-18 53-14 25 12 31 48 0 29-34 46-25 9-52-19-15-20Z" fill="#ffdb32" stroke="#211932" stroke-width="7" stroke-linejoin="round"/>
+ <g id="frame" stroke="#211932" stroke-width="8">
+  <rect x="10" y="13" rx="14" width="398" height="452" fill="#211932"/>
+  <rect rx="14" width="398" height="452" fill="#fff9e7"/>
+ </g>
+ <g id="kitty" stroke="#211932" stroke-width="8" fill="#fff9e7" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M90 344Q94 247 201 246Q292 248 312 344"/>
+  <path d="M90 160 91 70Q92 50 111 64L165 101Q201 94 239 100L297 59Q310 52 311 68L310 163C375 268 280 286 202 283C115 288 30 257 90 160Z"/>
+  <path d="M108 137 109 86 143 111M260 110 295 85 294 136" stroke="none" fill="#fc96b5"/>
+  <path d="m91 221-39-7m41 23-37 8m254-23 38-6m-40 23 37 10" fill="none" stroke-width="6"/>
+  <path d="m126 228 15-2m119-1 16 2" stroke="#ff6448" stroke-width="13"/>
+  <path d="m194 217 14 0-7 6Z" stroke-width="5" fill="#211932"/>
+ </g>
+ <g id="fire" stroke-width="7" fill="none" stroke-linecap="round">
+  <path stroke="#ffda39" d="M0-30v-63M32-12l48-37m-112 37-50-38M0 29v64M32 13l49 38m-113-38-49 38"/>
+  <path stroke="#ff9fbf" d="m-23-30-17-36M23-30l17-36m0 65h43m-166 0h44M-23 30l-18 31M24 34l17 27"/>
+ </g>
+</defs>
+<use href="#fire" transform="translate(79 106) rotate(-18) scale(.82)"/>
+<use href="#fire" transform="translate(979 411) rotate(18) scale(1.04)"/>
+<use href="#spark" transform="translate(49 303) scale(.7)"/>
+<use href="#spark" transform="translate(440 54) scale(.58)"/>
+<use href="#spark" transform="translate(1030 249) scale(.65)"/>
+<use href="#spark" transform="translate(532 484) scale(.72)"/>
+<use href="#star" transform="translate(982 96) rotate(16)"/>
+<use href="#star" transform="translate(98 525) rotate(-18) scale(.94)"/>
+<g stroke="#211932" stroke-width="7" stroke-linejoin="round">
+<g transform="translate(90 109) rotate(-9 200 220)">
+ <use href="#frame"/>
+ <rect x="22" y="22" width="354" height="325" rx="5" fill="#b1e4fb"/>
+ <use href="#kitty"/>
+ <ellipse cx="159" cy="200" rx="10" ry="15" fill="#211932" stroke="none"/>
+ <ellipse cx="240" cy="200" rx="10" ry="15" fill="#211932" stroke="none"/>
+ <path d="M201 223q-5 19-25 8m25-8q8 18 25 8" fill="none" stroke-width="6" stroke-linecap="round"/>
+ <path d="m110 274 69 26q24 16 41 0l72-28 15 23-73 37-29-18-25 18-80-34Z" fill="#8568fa"/>
+ <path d="M56 347v-15c-4-46 74-51 76-3v18Zm210 0v-16c0-44 77-43 76 0v16Z" fill="#fff9e7"/>
+ <path d="M83 331v13m23-13v13m187-14v14m22-14v14M23 347h352" stroke-linecap="round" stroke-width="5"/>
+ <path d="M116 9 132-30 285-17 275 22Z" fill="#ffdc3c" stroke-width="5"/>
+ <use href="#spark" transform="translate(62 124) scale(.52)" stroke="none"/>
+</g>
+<g transform="translate(591 74) rotate(9 200 220)">
+ <use href="#frame"/>
+ <rect x="22" y="22" width="354" height="325" rx="5" fill="#ff9abc"/>
+ <use href="#kitty"/>
+ <path d="M176 233Q203 247 227 232Q220 278 191 263Q181 259 176 233Z" fill="#ff5d42" stroke-width="6"/>
+ <path d="M98 163Q155 151 193 167L188 192Q181 232 125 209Q111 199 106 182ZM210 167Q252 151 305 160L299 185Q288 227 236 210Q215 209 210 167Z" fill="#211932"/>
+ <path d="M190 171q10-7 21 0" fill="none"/>
+ <path d="m123 184 13-15m-3 25 20-25m87 21 16-21m-4 29 21-29" stroke="#fffae9" stroke-width="6" stroke-linecap="round"/>
+ <path d="M145 113 175-43 247 88Q204 113 145 113Z" fill="#ffda39"/>
+ <path d="m153 75 71-26-12-22-54 18Z" fill="#ff5840" stroke-width="4"/>
+ <circle cx="175" cy="-42" r="19" fill="#ff6244"/>
+ <path d="M109 277q90 30 181-3l18 41q-103 42-216 0Z" fill="#ff5c41"/>
+ <path d="M78 345Q29 303 51 265Q73 245 98 271L124 301M288 332Q293 260 334 255Q382 263 323 345" fill="#fff9e7" stroke-linecap="round"/>
+ <path d="M23 347h352" stroke-linecap="round"/>
+ <use href="#spark" transform="translate(61 106) scale(.63)" stroke="none"/>
+ <use href="#spark" transform="translate(326 141) scale(.47)" stroke="none"/>
+</g>
+<g transform="translate(543 306) rotate(-10)">
+ <path d="M-106-16H23L22-56 110 1 22 60 23 23H-106Z" fill="#ffdd38" stroke-width="9"/>
+</g>
+</g>
+</svg>

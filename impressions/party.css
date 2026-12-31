@@ -1,0 +1,97 @@
+body:not(.graduation){
+  --blue:#4430cd;--ink:#211932;--muted:#57516a;--red:#ab204f;--paper:#fffdf4;
+  --serif:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  --line:2px solid var(--ink);--yellow:#ffdf39;
+  background-color:#eeeaff;
+  background-image:linear-gradient(#5834b010 1px,transparent 1px),linear-gradient(90deg,#5834b010 1px,transparent 1px);
+  background-size:28px 28px
+}
+:where(body:not(.graduation)) nav{border-bottom:var(--line);height:78px;font-weight:700}
+body:not(.graduation) .brand{transform:rotate(-2deg);font-weight:900}
+body:not(.graduation) .editions{border:var(--line);background:var(--paper);margin-top:20px;padding:3px}
+body:not(.graduation) .editions a{padding:5px 12px}
+@media(min-width:880px){
+  body:not(.graduation) .editions{position:absolute;top:17px;left:50%;transform:translateX(-50%);margin:0}
+  body:not(.graduation) .editions+main{margin-top:clamp(42px,7vh,96px)}
+}
+.party{display:grid;grid-template-columns:1.07fr 1fr;align-items:center;gap:8%;max-width:964px;margin:auto}
+.preview{display:block;transform:rotate(-3deg);filter:drop-shadow(6px 7px 0 var(--ink));width:min(100%,51vh);min-width:330px;margin:auto}
+.preview canvas{width:100%;height:auto;display:block}
+.create h1{font-weight:900;font-size:clamp(42px,4vw,57px);letter-spacing:-.045em;line-height:1.22}
+.create mark{color:inherit;background:linear-gradient(transparent 65%,var(--yellow) 65%);white-space:nowrap}
+.create .lead{margin:16px 0 22px;font-weight:500;color:var(--ink);font-size:16px;line-height:1.75}
+.swatches{display:flex;gap:9px;margin:14px 0 20px}
+.swatches button{flex:1;background:var(--paper);border:1.5px solid var(--ink);border-radius:9px;font-weight:700;font-size:14px;min-height:42px;display:flex;gap:7px;justify-content:center;align-items:center}
+.swatches i{width:16px;height:16px;border:1px solid var(--ink);border-radius:50%}
+.swatches [aria-pressed=true]{box-shadow:2px 3px var(--ink);background:white;outline:1px solid var(--ink)}
+.create .sample,.create .sample:hover{background:none;border:0;box-shadow:none;transform:none;color:var(--blue);text-align:center;padding:8px 0;margin:5px 0 0;font-weight:700}
+.create .sample:before{display:none}
+.create .sample:hover{text-decoration:underline}
+.create .hint{line-height:1.6}
+body:not(.graduation) :is(input,textarea,.writing textarea){background:white;border:1.5px solid var(--ink);border-radius:9px}
+body:not(.graduation) :is(input,textarea):focus{outline:3px solid #958aff;outline-offset:1px}
+body:not(.graduation) :is(.primary,.outline){border:var(--line);background:var(--yellow);box-shadow:4px 4px var(--ink);color:var(--ink);font-weight:800}
+body:not(.graduation) .outline{background:white}
+body:not(.graduation) .primary:hover{background:#ffea78;transform:translateY(-1px)}
+body:not(.graduation) :is(.outline,.swatches button):hover{background:#e4dfff;color:var(--ink)}
+body:not(.graduation) :is(.spread,.album,.error,dialog){outline:0;border:var(--line);box-shadow:6px 7px var(--ink);border-radius:20px}
+body:not(.graduation) .spread{min-height:460px}
+body:not(.graduation) .rings{display:none}
+body:not(.graduation) .cover{background:#4634d4;color:var(--paper);border-radius:17px 0 0 17px;border-right:2px dashed var(--ink)}
+body:not(.graduation) .cover .year{color:var(--yellow)}
+body:not(.graduation) .cover h1:after{border-color:#ff98c5}
+body:not(.graduation) .cats{filter:none;mix-blend-mode:normal;aspect-ratio:108/61}
+body:not(.graduation) .page{background:none;padding:36px 8%}
+body:not(.graduation) .pair b{background:#e0d9ff;color:#3720b1}
+body:not(.graduation) .pair>:nth-child(2) b{background:#ffe0eb;color:#9c1544}
+body:not(.graduation) .year{font-weight:800;color:var(--blue);letter-spacing:1px}
+body:not(.graduation) .album .hint button{padding:5px}
+body:not(.graduation) .album:has(.empty):not(:has(.tabs)) #export{display:none}
+body:not(.graduation) .summary div{min-width:0}
+body:not(.graduation) .summary .cats{flex:none}
+body:not(.graduation) .avatar{background:var(--yellow);color:var(--ink);border:var(--line)}
+body:not(.graduation) .tabs{margin-top:18px}
+body:not(.graduation) article a{background:#eae4ff;border:1px solid var(--blue)}
+body:not(.graduation) dialog:has(.studio){padding:16px 24px 24px;width:min(426px,93%);max-height:94dvh}
+dialog:has(.studio) h2{font-size:20px;text-align:center}
+.studio img{display:block;margin:12px auto;width:min(100%,37dvh);height:auto;border:0}
+.studio .swatches{margin:14px auto 0}
+.studio .swatches button{font-size:13px;min-height:37px}
+.studio .hint{margin:13px 0 9px}
+.link-row{display:flex;gap:10px;align-items:center}
+.link-row input{padding:7px 10px;margin:0;min-width:0;font:14px/1.55 monospace}
+.link-row button{color:var(--blue);min-height:40px;font-size:14px;font-weight:700;flex:none}
+.studio .text{margin-top:6px}
+@media(max-width:790px){
+  body:not(.graduation) nav{height:56px;gap:13px}
+  body:not(.graduation) .editions{margin-top:13px;font-size:12px}
+  body:not(.graduation) .editions a{padding:4px 10px;min-width:88px}
+  body:not(.graduation) .editions:not([hidden])+main{margin-top:20px}
+  .party{display:flex;flex-direction:column;gap:20px;max-width:400px}
+  .preview{min-width:0;width:clamp(172px,28svh,260px);filter:drop-shadow(4px 5px 0 var(--ink))}
+  .create{width:100%}
+  .create h1{text-align:center;font-size:clamp(23px,6.7vw,31px)}
+  .create h1 br{display:none}
+  .create .lead{text-align:center;font-size:13px;line-height:1.6;margin:7px 0 12px}
+  .swatches{margin:12px 0 13px;gap:7px}
+  .swatches button{font-size:13px;min-height:38px;gap:5px}
+  .swatches i{width:14px;height:14px}
+  .create .hint{margin-top:13px}
+  .create label{font-size:13px}
+  .create input{margin-top:3px}
+  body:not(.graduation) .cover{border-radius:17px 17px 0 0;margin:0;border-right:0}
+  body:not(.graduation) .spread:has(textarea) .cover{display:none}
+  body:not(.graduation) .spread .page{padding:23px 5%}
+  body:not(.graduation) .album{padding:20px 5%}
+  body:not(.graduation) .summary p{font-size:12px}
+  body:not(.graduation) .summary .cats{width:31%}
+  body:not(.graduation) dialog:has(.studio){padding-inline:14px}
+}
+@media(max-width:790px) and (max-height:710px){
+  .preview{width:clamp(108px,21svh,150px)}
+  .party{gap:14px}
+  .create .lead{margin-block:4px}
+  .create .swatches{margin:7px 0 9px}
+  .create .lead{font-size:12px}
+  body:not(.graduation) .editions:not([hidden])+main{margin-top:13px}
+}
