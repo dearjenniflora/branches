@@ -26,17 +26,19 @@ const ticket=(()=>{
     box(55,62,970,1309,36,"#d6ccbc");
     box(55,58,970,1308,36,"#fffbf2");
 
-    const invitation=grad?name+" 邀你写 "+year+" 届毕业册":name?name+" 邀你互写印象":"跨年夜，来互写印象吧";
-    line("✦  "+invitation+"  ✦",540,164,52,ink,863);
-    line("初印象",302,321,118,blue,370);
-    line("现印象",778,321,118,red,370);
-    c.lineCap="round";c.lineJoin="round";c.strokeStyle="#a5855e";c.lineWidth=8;
-    c.stroke(new Path2D("M499 275 Q532 265 579 273 M555 250 L582 273 L553 295"));
+    const occasion=grad?year+" 届  ·  毕业季":year+".12.31  ·  跨年夜";
+    const invitation=grad?name+" 邀你写毕业册":name?name+" 邀你互写印象":"今晚，来互写印象吧";
+    line("✦   "+occasion+"   ✦",540,147,47,red,860);
+    line(invitation,540,231,53,ink,864);
+    line("初印象",291,374,116,blue,360);
+    line("VS",540,352,71,"#976f42",113,"center","Georgia,serif");
+    line("现印象",789,374,116,red,360);
     c.save();c.globalCompositeOperation="multiply";c.filter="brightness(1.075)";
-    c.drawImage(img,135,362,810,540);c.restore();
+    c.drawImage(img,162,410,756,504);c.restore();
     c.beginPath();c.setLineDash([10,16]);c.lineWidth=3;c.strokeStyle="#d1bfa2";
     c.moveTo(109,950);c.lineTo(971,950);c.stroke();
-    line("扫码互写",332,1190,94,blue,428);
+    line("扫码写下你对我的",334,1127,55,blue,456);
+    line("初印象和现印象",334,1222,65,blue,464);
     const pitch=Math.min(8,Math.floor(392/(code.size+8)));
     // Align the standard QR grid to whole modules at 1/2 and 3/8 scale.
     const left=Math.round(796-code.size*pitch/2),top=Math.round(1156-code.size*pitch/2);

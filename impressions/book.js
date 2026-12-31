@@ -146,7 +146,7 @@ function invite(book) {
       save.href=img.src=canvas.toDataURL("image/png");
       await img.decode();
       img.hidden=save.hidden=false;
-      status.textContent="长按图片保存";
+      status.textContent="微信内长按保存海报";
     } catch {
       status.textContent="海报暂时无法生成，请重试或复制下方链接。";
       retry.hidden=false;
