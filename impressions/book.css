@@ -211,3 +211,19 @@ dialog .outline{margin:12px 0}
   .class-form{grid-template-columns:minmax(0,1fr) 96px;gap:8px}
   .graduation .writing textarea{height:112px}
 }
+
+/* The poster is ready to save as soon as the invitation opens. */
+dialog:has(.poster-panel){padding:16px 20px 10px;max-height:94dvh;width:min(424px,94%)}
+dialog:has(.poster-panel) h2{font-size:19px;text-align:center;padding:0 24px}
+dialog:has(.poster-panel) .close{width:40px;height:40px;right:6px;top:6px;line-height:1}
+.poster-panel{text-align:center}
+.poster-panel img{display:block;width:min(100%,max(156px,calc((94dvh - 202px)*.75)));height:auto;margin:12px auto 0;border:0;border-radius:8px}
+.poster-status{margin:7px 0;color:var(--muted);font-size:12px;line-height:18px}
+.poster-panel .save{margin:0 auto 6px}
+.poster-link{display:flex;align-items:center;max-width:302px;gap:10px;margin:auto}
+.poster-link input{font-size:12px;line-height:1.5;color:var(--muted);background:transparent;text-overflow:ellipsis;min-width:0;margin:0;border:0;padding:5px 0;border-radius:0}
+.poster-link button{flex:none;font-size:12px;padding:9px 0;color:var(--blue);text-decoration:underline;text-underline-offset:3px}
+@media(max-height:620px){
+  dialog:has(.poster-panel){padding-block:10px 5px}
+  .poster-panel img{margin-top:8px}
+}
