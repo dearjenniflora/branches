@@ -111,17 +111,16 @@ function landing(books,grad) {
 }
 function invite(book) {
   const url=new URL("#write/"+book.id,location.href).href;
-  const local=["localhost","127.0.0.1"].includes(location.hostname);
   const title=isGrad(book)?"毕业册邀请海报":"印象簿邀请海报";
   pop(title,`<div class="poster-panel">
     <img alt="${esc(book.name)}邀请你互写初印象和现印象" width="1080" height="1440" hidden>
     <div class="poster-status" role="status">正在生成海报…</div>
     <button type="button" class="outline retry" hidden>重新生成海报</button>
-    <a class="primary save" download="${book.year}-${title}.png" hidden>保存海报 ↓</a>
     <div class="poster-link">
-      <input readonly aria-label="邀请链接" value="${esc(url)}">
+      <a class="save" download="${book.year}-${title}.png" hidden>保存海报</a>
       <button type="button" class="copy" aria-live="polite">复制邀请链接</button>
     </div>
+    <input hidden readonly aria-label="邀请链接" value="${esc(url)}">
   </div>`);
   const panel=modal.querySelector(".poster-panel");
   const img=panel.querySelector("img"),save=panel.querySelector(".save");
@@ -133,6 +132,7 @@ function invite(book) {
       await navigator.clipboard.writeText(url);
       copy.textContent="已复制 ✓";
     } catch {
+      input.hidden=false;
       input.focus();input.select();input.setSelectionRange(0,url.length);
       copy.textContent="已选中，请复制";
     }
@@ -146,7 +146,7 @@ function invite(book) {
       save.href=img.src=canvas.toDataURL("image/png");
       await img.decode();
       img.hidden=save.hidden=false;
-      status.textContent=local?"本机预览，二维码仅供本机测试。":"也可以长按图片保存";
+      status.textContent="长按图片保存";
     } catch {
       status.textContent="海报暂时无法生成，请重试或复制下方链接。";
       retry.hidden=false;
