@@ -146,9 +146,9 @@ async function refreshLibrary() {
   })))];
   if (reserveClient.active()) work.push(reserveClient.mine().then(({groves,leaves,notes})=>
     groves.length||leaves.length||notes.length ? [{id:"reserve",slug:"reserve",pending:notes.filter(n=>!n.seen).length,href:"./reserve/#mine"}] : []));
-  if (ticketEntries().length) {
-    work.push(import("./one-thing/mail.js?v=1").then(async m=>{
-      const items=m.archive().slice(0,4);
+  if (user || ticketEntries().length) {
+    work.push(import("./one-thing/mail.js?v=2").then(async m=>{
+      const items=await m.tickets(true);
       const replies=await Promise.allSettled(items.map(m.inbox));
       return replies.map((result,i)=>{
         const {id,role}=items[i];

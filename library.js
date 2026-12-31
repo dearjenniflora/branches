@@ -123,8 +123,12 @@ function saveParticipation(event) {
   refreshPersonalPage();
 }
 
-function lakeEntries(manage) {
-  const things=ticketEntries().filter(a=>a.role===(manage?"m":"r")).map(a=>
+async function syncedTickets(mail=false) {
+  if(!currentUser()&&!ticketEntries().length)return [];
+  return (await import("./one-thing/mail.js?v=2")).tickets(mail);
+}
+async function lakeEntries(manage) {
+  const things=(await syncedTickets()).filter(a=>a.role===(manage?"m":"r")).map(a=>
     listLink("./one-thing/#"+a.role+"/"+a.id,(a.name||(manage?"我":"朋友"))+"的 2027",manage?"一件小事 · 看纸条，写回信":"一件小事 · 查看回信"));
   const rows = read("branches.lake.list", []);
   if (!Array.isArray(rows)) return things;
@@ -132,13 +136,13 @@ function lakeEntries(manage) {
     .map(r => listLink("./echo-lake/#"+(manage?"m/":"q/")+r.id,r.q,"回音湖 · 仅本机","lantern")));
 }
 
-function joinedView() {
+async function joinedView() {
   return `<div class="paper-panel"><h2>朋友的邀请</h2>
     <p>自愿保存公开邀请链接，方便下次回来。仅此浏览器可见。</p>
     <form onsubmit="saveParticipation(event)"><input required aria-label="公开邀请链接" placeholder="粘贴朋友发来的公开链接" autocomplete="off">
       <div class="desk-input"><input name="label" aria-label="备注" placeholder="备注（选填）" maxlength="48"><button class="btn btn-secondary">保存链接</button></div></form>
     ${joinedLinks().map(row => listLink(row.href,row.title,new Date(row.time).toLocaleDateString("zh-CN"),row.href.startsWith("#")?"letter":"lantern")).join("")}
-    ${lakeEntries(false).join("")}
+    ${(await lakeEntries(false)).join("")}
     <h2>匿名回执</h2><p>仅按需查询此浏览器最近的提问进度，不关联账号。共用设备请注意隐私。</p>
     <div id="receipts"><button class="desk-action" onclick="loadReceipts(this)">查看本机提问回执 ↗</button></div></div>`;
 }
@@ -204,7 +208,7 @@ async function inviteView() {
   for (const b of books.value || []) rows.unshift(listLink("./impressions/#book/"+b.id,b.name+(b.kind==="graduation"?"的毕业册":"的年末印象簿"),b.year+(b.kind==="graduation"?" 届 · ":" · ")+(currentUser()?"已同步":"仅本机")));
   for (const g of forest.value?.groves || []) rows.unshift(listLink("./reserve/#g/"+g.id,g.title,"人类经验保留地 · "+(g.collecting?"征集中":"已暂停")));
   if (forest.status==="rejected") rows.push(retryPanel());
-  rows.push(...lakeEntries(true));
+  rows.push(...await lakeEntries(true));
   for (const tree of trees.value || []) rows.push(listLink("./christmas/?owner="+tree.id,tree.name+"的圣诞树",
     "圣诞邮局 · "+(tree.account?"已同步":"仅本机"),"lantern"));
   if (books.status==="rejected" || boxes.status==="rejected" || trees.status==="rejected") rows.push(retryPanel());
@@ -237,7 +241,7 @@ async function refreshPersonalPage() {
   try {
     if (section==="invites") html = await inviteView();
     else if (section==="saved") html = favouriteList();
-    else if (section==="joined") html = listLink("./reserve/#mine/1","我的经验","人类经验保留地 · 看投稿与纸条") + joinedView();
+    else if (section==="joined") html = listLink("./reserve/#mine/1","我的经验","人类经验保留地 · 看投稿与纸条") + await joinedView();
     else if (section==="settings") html = localSettings();
     else html = await purchaseView(section);
   } catch { html = retryPanel(); }
@@ -302,7 +306,9 @@ async function loadInbox(page,seq,append=false) {
   else {
     if (currentUser()) tasks.push(()=>accountMessages());
     if (reserveClient.active()) tasks.push(()=>reserveClient.inbox());
-    for (const ticket of ticketEntries()) tasks.push(async()=> (await import("./one-thing/mail.js?v=1")).inbox(ticket));
+    try {
+      for (const ticket of await syncedTickets(true)) tasks.push(async()=> (await import("./one-thing/mail.js?v=2")).inbox(ticket));
+    } catch {tasks.push(()=>Promise.reject(new Error("无法读取小事")));}
     try {
       for (const book of await impressionClient.books()) tasks.push(()=>impressionMail(book));
     } catch (error) { tasks.push(()=>Promise.reject(error)); }

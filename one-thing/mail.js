@@ -1,4 +1,11 @@
-// One unguessable capability per invitation and role. No account cookies.
+import {postalAccount,saveAccount} from '../christmas/client.js?v=20';
+// Only pre-account tickets use browser capabilities.
+export async function tickets(mail=false){
+ const local=archive();
+ if(!postalAccount())return local;
+ const {items}=await api({},'tickets',{mail});
+ return [...items.filter(a=>valid(a.id)&&['r','m'].includes(a.role)&&typeof a.name==='string'),...local].sort((a,b)=>b.when-a.when)
+}
 const prefix='branches.thing.';
 const memory=new Map();
 export const valid=id=>typeof id==='string'&&/^[a-f0-9]{32}$/.test(id);
@@ -26,21 +33,26 @@ export function forget(a){
  }
 }
 export async function api(auth,op,args={}){
- const reading=['open','thread'].includes(op);
- const body=JSON.stringify({op,id:auth.id,key:auth.key,manage:auth.role==='m',...args});
+ const reading=['open','thread','tickets'].includes(op);
+ const token=postalAccount()?.token;
+ const headers={'Content-Type':'application/json'};
+ if(token)headers.Authorization='Bearer '+token;
+ const body=JSON.stringify({op,id:auth.id,key:auth.key||secret(),legacy:!!auth.key,manage:auth.role==='m',...args});
  for(let i=0;i<2;i++){
   let res,data;
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),reading?10000:20000);
   try{
    res=await fetch('https://echo-api.dearjenniflora.com/',{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',
-    signal:controller.signal,headers:{'Content-Type':'application/json'},body});
+    signal:controller.signal,headers,body});
    data=await res.json();
   }catch{}finally{clearTimeout(timeout)}
   if(!data||res.status>=500){
    if(!i&&reading)continue;
    throw Error(reading?'暂时连不上，请重试。':'连接中断，请刷新确认是否送达。')
   }
+  if(token!==postalAccount()?.token)throw Error('账号已切换，请刷新。');
   if(!res.ok){
+   if(res.status===401&&token)saveAccount(null);
    const err=Error(res.status===404?'这张票已收回。':res.status===429?'稍后再来查看吧。':data.error||'暂时无法打开。');
    err.status=res.status;throw err
   }
@@ -70,14 +82,22 @@ export async function inbox(item){
  const auth={...item,key:credential(item.role,item.id)};
  const rows=[];
  let result;
- try{result=await api(auth,'open')}catch(e){if(e.status===404)return {rows};throw e}
+ try{result=item.notes?{owner:item.role==='m',notes:item.notes}:await api(auth,'open')}catch(e){if(e.status===404)return {rows};throw e}
  for(const raw of result.notes){
+  if(item.notes){raw.mine=!result.owner;raw.replies=Number(!!raw.reply)}
   if(!result.owner&&!raw.mine)continue;
   const n=parseNote(raw);if(!n)continue;
   let date=new Date(n.date.replace(' ','T')+'Z'),text=n.task;
   if(!result.owner){
    if(!n.replies)continue;
-   const reply=await story(auth,n);if(!reply)continue;
+   let reply;
+   if(item.notes){
+    try{
+     const [tag,story,date]=JSON.parse(raw.reply);
+     if(tag==='letter1'&&typeof story==='string'&&Number.isFinite(date))reply={story,date}
+    }catch{}
+   }else reply=await story(auth,n);
+   if(!reply)continue;
    date=new Date(reply.date);text=reply.story
   }
   const id=item.role+n.id;

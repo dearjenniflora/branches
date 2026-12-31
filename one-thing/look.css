@@ -80,3 +80,12 @@ nav a{font-size:13px;padding:6px 5px}
 main[data-screen="share"] canvas{display:block}
 main[data-screen="share"] h1,main[data-screen="share"] .tag{display:none}
 }
+
+#auth h1,#auth .eyebrow,#auth #postal-auth p:not(#postal-password-hint){display:none}
+#auth p{font-size:14px;margin:8px 0}
+#auth .button{width:100%;border-radius:8px;background:#ffdf47;border:2px solid;margin-top:10px}
+#auth .form-status{color:#992c37}
+dialog{overflow:auto}
+main[data-screen=invite] p{margin-bottom:12px}
+main[data-screen=invite] h1{font-size:clamp(28px,3vw,39px)}
+main[data-screen=share] p{margin-bottom:8px}

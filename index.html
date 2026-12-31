@@ -93,7 +93,7 @@
   <script src="seasons.js?v=postal-stars2"></script>
   <script src="impressions/client.js"></script>
   <script src="reserve/client.js?v=campus"></script>
-  <script src="social.js?v=grad3"></script>
+  <script src="social.js?v=thing-login2"></script>
   <script>
     /* =========================================================
        BRANCHES MVP
@@ -2290,7 +2290,7 @@
         if (state.currentSlug.startsWith("studio-") || state.currentSlug === "audio-to-everywhere")
           required.push("studio.js?v=seasons");
       } else if (state.view === "mine" || state.view === "inbox") {
-        required.push("library.js?v=grad1", "library.css?v=1");
+        required.push("library.js?v=thing-login2", "library.css?v=1");
       }
       if (required.some(path => !readyScreens.has(path))) {
         unmountTree?.();
